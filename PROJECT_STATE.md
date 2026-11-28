@@ -10,7 +10,7 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 | Language / UI | Kotlin 2.1.20, Jetpack Compose (BOM 2025.05.00), Material 3 |
 | Build | Gradle 8.14.3 wrapper, AGP 8.9.1, Kotlin DSL, version catalog (`gradle/libs.versions.toml`) |
 | Architecture | MVVM (lifecycle-viewmodel-compose 2.8.7), manual DI (`AppContainer`) |
-| Libraries | Room 2.7.1 (KSP 2.1.20-2.0.1), Navigation Compose 2.8.9, Coil 2.7.0, Haze 1.6.10 (backdrop blur) |
+| Libraries | Room 2.7.1 (KSP 2.1.20-2.0.1), Navigation Compose 2.8.9, material-icons-core, Coil 2.7.0, Haze 1.6.10 (backdrop blur) |
 | Networking | `HttpURLConnection` + `org.json` (no extra deps) |
 | JDK (CI) | Temurin 17 |
 
@@ -28,6 +28,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - `data/remote/SteamApi.kt`: ResolveVanityURL, GetPlayerSummaries, GetOwnedGames, GetSchemaForGame, GetPlayerAchievements, GetGlobalAchievementPercentagesForApp.
 - `data/local/`: Room DB (`games`, `achievements`), DAO with stats queries (totals, rarest, recent).
 - `data/account/AccountStore.kt`: account + API key in private SharedPreferences (`allowBackup=false`).
+- `ui/theme/`: `GlassColors` dark/light tokens, iOS type ramp, `LocalHazeState`, `GlassTheme.barStyle`.
+- `ui/components/`: GlassSurface/GlassCard, LiquidBackground, GlassButton, GlassIconButton, GlassTextField,
+  GlassSegmentedControl, GlassChip, GlassProgressBar, ProgressRing, GlassTabBar (Haze blur), SteamImage,
+  RarityBadge, StatTile, SectionHeader, LargeTitle, EmptyState, LoadingState.
 - `data/SteamRepository.kt`: sign-in validation, incremental sync (only new/played-since games, 6 parallel requests), per-game refresh.
 
 ## Done
@@ -35,7 +39,7 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] Step 2: Data layer (Steam API client, Room cache, account store, repository, DI container).
 
 ## Next
-- [ ] Step 3: Liquid Glass design system (theme tokens, reusable glass components).
+- [x] Step 3: Liquid Glass design system (theme tokens, reusable glass components).
 - [ ] Step 4: Screens + ViewModels: Setup, Library, Game detail, Stats, Settings; navigation; floating glass tab bar.
 
 ## Notes
