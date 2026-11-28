@@ -7,23 +7,37 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 |---|---|
 | Package / applicationId | `com.steamtracker` |
 | minSdk / target / compile | 31 / 35 / 35 |
-| Language / UI | Kotlin 2.1.20, Jetpack Compose (BOM 2024.12.01), Material 3 |
+| Language / UI | Kotlin 2.1.20, Jetpack Compose (BOM 2025.05.00), Material 3 |
 | Build | Gradle 8.14.3 wrapper, AGP 8.9.1, Kotlin DSL, version catalog (`gradle/libs.versions.toml`) |
-| Architecture | MVVM (lifecycle-viewmodel-compose 2.8.7) |
+| Architecture | MVVM (lifecycle-viewmodel-compose 2.8.7), manual DI (`AppContainer`) |
+| Libraries | Room 2.7.1 (KSP 2.1.20-2.0.1), Navigation Compose 2.8.9, Coil 2.7.0, Haze 1.6.10 (backdrop blur) |
+| Networking | `HttpURLConnection` + `org.json` (no extra deps) |
 | JDK (CI) | Temurin 17 |
 
 ## CI
 - `.github/workflows/build.yml`: `assembleDebug` on push to `main`, PRs, manual dispatch.
 - APK artifact: `steam-tracker-debug-apk` (30-day retention), on the workflow run page.
 
+## Product decisions (owner-approved)
+- Achievement tracker for Steam (feature set similar to Tenacity; own name/design).
+- Sign-in: user enters Steam profile (SteamID64 / profile URL / custom URL) + own Steam Web API key in app; stored on device only.
+- MVP: game library + progress, per-game achievement list, rarity + stats, offline cache.
+- Design: Claude designs an iOS 26-style "Liquid Glass" look; owner reviews the APK.
+
+## Architecture
+- `data/remote/SteamApi.kt`: ResolveVanityURL, GetPlayerSummaries, GetOwnedGames, GetSchemaForGame, GetPlayerAchievements, GetGlobalAchievementPercentagesForApp.
+- `data/local/`: Room DB (`games`, `achievements`), DAO with stats queries (totals, rarest, recent).
+- `data/account/AccountStore.kt`: account + API key in private SharedPreferences (`allowBackup=false`).
+- `data/SteamRepository.kt`: sign-in validation, incremental sync (only new/played-since games, 6 parallel requests), per-game refresh.
+
 ## Done
 - [x] Step 1: Gradle skeleton, placeholder Compose screen, CI workflow.
+- [x] Step 2: Data layer (Steam API client, Room cache, account store, repository, DI container).
 
 ## Next
-- [ ] Step 2: MVVM package structure (ui / data / domain), navigation.
-- [ ] Step 3: Liquid Glass design system (theme tokens, reusable glass components). **Needs design spec from owner.**
-- [ ] Step 4+: Screens and Steam Web API integration.
+- [ ] Step 3: Liquid Glass design system (theme tokens, reusable glass components).
+- [ ] Step 4: Screens + ViewModels: Setup, Library, Game detail, Stats, Settings; navigation; floating glass tab bar.
 
 ## Notes
-- The Claude cloud container blocks `dl.google.com` (Android SDK + Google Maven), so builds are verified on GitHub Actions only.
+- The Claude cloud container blocks `dl.google.com` (Android SDK + Google Maven) and Steam hosts, so builds are verified on GitHub Actions only.
 - Debug APK is signed with the default debug key; release signing not configured yet.
