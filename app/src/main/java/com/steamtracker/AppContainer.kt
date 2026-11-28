@@ -5,6 +5,7 @@ import com.steamtracker.data.SteamRepository
 import com.steamtracker.data.account.AccountStore
 import com.steamtracker.data.local.AppDatabase
 import com.steamtracker.data.remote.SteamApi
+import com.steamtracker.data.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,6 +18,12 @@ class AppContainer(context: Context) {
         api = SteamApi(),
         dao = database.steamDao(),
         accounts = AccountStore(context),
+        scope = appScope,
+    )
+    val updates = UpdateManager(
+        context = context,
+        repository = BuildConfig.UPDATE_REPO,
+        currentVersion = BuildConfig.VERSION_NAME,
         scope = appScope,
     )
 }

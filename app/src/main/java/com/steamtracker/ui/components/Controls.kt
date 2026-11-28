@@ -1,0 +1,288 @@
+package com.steamtracker.ui.components
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.steamtracker.ui.theme.AppTheme
+import com.steamtracker.ui.theme.Radius
+
+enum class ButtonVariant { Primary, Tinted, Gray, Danger }
+
+/** Capsule button (Agricompte Button): filled primary, tinted, gray or destructive. */
+@Composable
+fun AppButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: ButtonVariant = ButtonVariant.Primary,
+    icon: ImageVector? = null,
+    large: Boolean = true,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val c = AppTheme.colors
+    val (bg, fg) = when (variant) {
+        ButtonVariant.Primary -> c.primary to Color.White
+        ButtonVariant.Tinted -> c.primarySoft to c.primary
+        ButtonVariant.Gray -> c.surface to c.text
+        ButtonVariant.Danger -> c.dangerSoft to c.danger
+    }
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .heightIn(min = if (large) 52.dp else 40.dp)
+            .squishy(interaction)
+            .clip(Ui.Pill)
+            .background(bg)
+            .then(
+                if (variant == ButtonVariant.Primary) {
+                    Modifier.background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.5f to Color.Transparent))
+                } else Modifier
+            )
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled && !loading, onClick = onClick)
+            .padding(horizontal = 22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(22.dp), color = fg, strokeWidth = 2.5.dp)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (icon != null) Icon(icon, null, tint = fg.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(if (large) 21.dp else 18.dp))
+                Text(
+                    text,
+                    style = (if (large) AppTheme.type.body else AppTheme.type.subheadline).copy(fontWeight = FontWeight.SemiBold),
+                    color = fg.copy(alpha = if (enabled) 1f else 0.4f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+/** Round iOS 26 glass button with only an icon (back, close…). */
+@Composable
+fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, prominent: Boolean = false) {
+    val c = AppTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .size(44.dp)
+            .squishy(interaction, 1.12f)
+            .shadow(if (c.isDark) 8.dp else 6.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black.copy(alpha = if (c.isDark) 0.5f else 0.12f))
+            .clip(CircleShape)
+            .background(if (prominent) c.primary else c.glassButton)
+            .border(Ui.Hairline, if (prominent) Color.White.copy(alpha = 0.18f) else c.glassButtonBorder, CircleShape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription, tint = if (prominent) Color.White else c.text, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** White field on the grouped background (Agricompte input). */
+@Composable
+fun AppTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    background: Color = AppTheme.colors.surface,
+    height: Dp = 52.dp,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    clearable: Boolean = false,
+) {
+    val c = AppTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(if (height < 48.dp) Radius.sm else Radius.md))
+            .background(background)
+            .padding(horizontal = if (height < 48.dp) 10.dp else 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (leadingIcon != null) Icon(leadingIcon, null, tint = c.muted, modifier = Modifier.size(20.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) {
+                Text(placeholder, style = AppTheme.type.body, color = c.muted.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = AppTheme.type.body.copy(color = c.text),
+                cursorBrush = SolidColor(c.primary),
+                visualTransformation = visualTransformation,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (clearable && value.isNotEmpty()) {
+            Box(
+                Modifier.size(18.dp).clip(CircleShape).background(c.faint).clickable { onValueChange("") },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Clear, "Clear", tint = c.surface, modifier = Modifier.size(12.dp)) }
+        }
+    }
+}
+
+/** iOS search field: gray capsule on the grouped background. */
+@Composable
+fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    AppTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = placeholder,
+        modifier = modifier,
+        leadingIcon = Icons.Rounded.Search,
+        background = AppTheme.colors.field,
+        height = 40.dp,
+        clearable = true,
+    )
+}
+
+/** iOS segmented control: gray track, white thumb that slides to the selection. */
+@Composable
+fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(Ui.Pill)
+            .background(c.field)
+            .padding(2.dp),
+    ) {
+        val segment = maxWidth / options.size
+        val x by animateDpAsState(segment * selectedIndex, spring(dampingRatio = 0.8f, stiffness = 500f), label = "thumb")
+        Box(
+            Modifier
+                .offset(x = x)
+                .width(segment)
+                .fillMaxHeight()
+                .shadow(4.dp, Ui.Pill, ambientColor = Color.Black, spotColor = Color.Black.copy(alpha = 0.12f))
+                .clip(Ui.Pill)
+                .background(c.thumb),
+        )
+        Row(Modifier.fillMaxSize()) {
+            options.forEachIndexed { index, label ->
+                val selected = index == selectedIndex
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(Ui.Pill)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(index) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label,
+                        style = AppTheme.type.subheadline.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
+                        color = c.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Filter chip: white capsule, filled with the accent when active. */
+@Composable
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .heightIn(min = 38.dp)
+            .squishy(interaction)
+            .clip(Ui.Pill)
+            .background(if (selected) c.primary else c.surface)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 15.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = AppTheme.type.subheadline.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+            color = if (selected) Color.White else c.text,
+        )
+    }
+}
+
+enum class Tone { Danger, Success, Warning, Neutral, Primary, Gold, Purple }
+
+/** Small colored capsule label (Agricompte Pill). */
+@Composable
+fun Pill(text: String, tone: Tone, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    val c = AppTheme.colors
+    val (fg, bg) = when (tone) {
+        Tone.Danger -> c.danger to c.dangerSoft
+        Tone.Success -> c.success to c.successSoft
+        Tone.Warning -> c.warning to c.warningSoft
+        Tone.Neutral -> c.textSoft to c.surfaceAlt
+        Tone.Primary -> c.primary to c.primarySoft
+        Tone.Gold -> c.gold to c.goldSoft
+        Tone.Purple -> c.purple to c.purpleSoft
+    }
+    Row(
+        modifier.clip(Ui.Pill).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(12.dp))
+        Text(text, style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = fg, maxLines = 1)
+    }
+}

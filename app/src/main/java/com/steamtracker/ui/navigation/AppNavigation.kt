@@ -2,6 +2,7 @@ package com.steamtracker.ui.navigation
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -23,19 +24,19 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.steamtracker.SteamTrackerApp
+import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.components.GlassTabBar
-import com.steamtracker.ui.components.LiquidBackground
 import com.steamtracker.ui.components.TabItem
 import com.steamtracker.ui.screens.game.GameDetailScreen
 import com.steamtracker.ui.screens.library.LibraryScreen
 import com.steamtracker.ui.screens.settings.SettingsScreen
 import com.steamtracker.ui.screens.setup.SetupScreen
 import com.steamtracker.ui.screens.stats.StatsScreen
+import com.steamtracker.ui.theme.AppTheme
 import com.steamtracker.ui.theme.LocalHazeState
+import com.steamtracker.ui.update.UpdatePrompt
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
-import androidx.compose.ui.platform.LocalContext
 
 private object Routes {
     const val LIBRARY = "library"
@@ -51,12 +52,14 @@ private val tabs = listOf(
     Routes.SETTINGS to TabItem("Settings", Icons.Rounded.Settings),
 )
 
-/** Root: setup flow when signed out, tabbed app when signed in. */
+/** Root: setup when signed out, tabbed app when signed in; update prompts over both. */
 @Composable
 fun SteamTrackerRoot() {
-    val repository = (LocalContext.current.applicationContext as SteamTrackerApp).container.repository
-    val account by repository.account.collectAsStateWithLifecycle()
-    if (account == null) SetupScreen() else MainScaffold()
+    val account by appContainer().repository.account.collectAsStateWithLifecycle()
+    Box(Modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+        if (account == null) SetupScreen() else MainScaffold()
+        UpdatePrompt()
+    }
 }
 
 @Composable
@@ -64,12 +67,11 @@ private fun MainScaffold() {
     val navController = rememberNavController()
     val hazeState = remember { HazeState() }
     val backStack by navController.currentBackStackEntryAsState()
-    val route = backStack?.destination?.route
-    val tabIndex = tabs.indexOfFirst { it.first == route }
+    val tabIndex = tabs.indexOfFirst { it.first == backStack?.destination?.route }
 
     CompositionLocalProvider(LocalHazeState provides hazeState) {
         Box(Modifier.fillMaxSize()) {
-            LiquidBackground(Modifier.hazeSource(hazeState)) {
+            Box(Modifier.fillMaxSize().background(AppTheme.colors.bg).hazeSource(hazeState)) {
                 AppNavHost(navController)
             }
             if (tabIndex >= 0) {
@@ -96,10 +98,7 @@ private fun AppNavHost(navController: NavHostController) {
         composable(Routes.STATS) { StatsScreen(onGameClick = { navController.navigate(Routes.game(it)) }) }
         composable(Routes.SETTINGS) { SettingsScreen() }
         composable(Routes.GAME, arguments = listOf(navArgument("appId") { type = NavType.IntType })) { entry ->
-            GameDetailScreen(
-                appId = entry.arguments?.getInt("appId") ?: 0,
-                onBack = { navController.popBackStack() },
-            )
+            GameDetailScreen(appId = entry.arguments?.getInt("appId") ?: 0, onBack = { navController.popBackStack() })
         }
     }
 }

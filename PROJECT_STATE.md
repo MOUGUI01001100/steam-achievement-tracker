@@ -7,49 +7,60 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 |---|---|
 | Package / applicationId | `com.steamtracker` |
 | minSdk / target / compile | 31 / 35 / 35 |
+| Version | `appVersion` in `app/build.gradle.kts` (versionCode derived: 1.2.3 → 10203) |
 | Language / UI | Kotlin 2.1.20, Jetpack Compose (BOM 2025.05.00), Material 3 |
 | Build | Gradle 8.14.3 wrapper, AGP 8.9.1, Kotlin DSL, version catalog (`gradle/libs.versions.toml`) |
 | Architecture | MVVM (lifecycle-viewmodel-compose 2.8.7), manual DI (`AppContainer`) |
-| Libraries | Room 2.7.1 (KSP 2.1.20-2.0.1), Navigation Compose 2.8.9, material-icons-core, Coil 2.7.0, Haze 1.6.10 (backdrop blur) |
+| Libraries | Room 2.7.1 (KSP 2.1.20-2.0.1), Navigation Compose 2.8.9, material-icons-core, Coil 2.7.0, Haze 1.6.10 (tab bar blur) |
 | Networking | `HttpURLConnection` + `org.json` (no extra deps) |
 | JDK (CI) | Temurin 17 |
 
-## CI
-- `.github/workflows/build.yml`: `assembleDebug` on push to `main`, PRs, manual dispatch.
-- APK artifact: `steam-tracker-debug-apk` (30-day retention), on the workflow run page.
-
 ## Product decisions (owner-approved)
 - Achievement tracker for Steam (feature set similar to Tenacity; own name/design).
-- Sign-in: user enters Steam profile (SteamID64 / profile URL / custom URL) + own Steam Web API key in app; stored on device only.
+- Sign-in: Steam profile (SteamID64 / profile URL / custom URL) + own Steam Web API key, stored on device only.
 - MVP: game library + progress, per-game achievement list, rarity + stats, offline cache.
-- Design: Claude designs an iOS 26-style "Liquid Glass" look; owner reviews the APK.
+- Design: same iOS 26 look as the owner's Agricompte app (grouped lists, icon tiles, deep-blue hero card,
+  floating glass capsule tab bar, iOS 26 alerts). Follows system light/dark.
+- Updates: native in-app updater from GitHub Releases (Agricompte's EAS Update only works for Expo apps).
+
+## CI / releases
+- `.github/workflows/check.yml`: compiles (`compileReleaseKotlin`) on every push/PR. No APK.
+- `.github/workflows/release.yml`: runs when `app/build.gradle.kts` changes on `main`, or manually.
+  If `v<appVersion>` has no release yet: builds the signed release APK and publishes GitHub Release `v<appVersion>`
+  with `steam-tracker-<version>.apk`. Otherwise does nothing.
+- Signing: secrets `SIGNING_KEYSTORE_BASE64` + `SIGNING_PASSWORD`; the keystore is restored inside the job only,
+  never committed (`signing/` is git-ignored). Owner still to choose how the key is created (pending).
+- **To ship an update: bump `appVersion`.** The installed app finds it on next launch/resume.
 
 ## Architecture
 - `data/remote/SteamApi.kt`: ResolveVanityURL, GetPlayerSummaries, GetOwnedGames, GetSchemaForGame, GetPlayerAchievements, GetGlobalAchievementPercentagesForApp.
 - `data/local/`: Room DB (`games`, `achievements`), DAO with stats queries (totals, rarest, recent).
 - `data/account/AccountStore.kt`: account + API key in private SharedPreferences (`allowBackup=false`).
-- `ui/theme/`: `GlassColors` dark/light tokens, iOS type ramp, `LocalHazeState`, `GlassTheme.barStyle`.
-- `ui/components/`: GlassSurface/GlassCard, LiquidBackground, GlassButton, GlassIconButton, GlassTextField,
-  GlassSegmentedControl, GlassChip, GlassProgressBar, ProgressRing, GlassTabBar (Haze blur), SteamImage,
-  RarityBadge, StatTile, SectionHeader, LargeTitle, EmptyState, LoadingState.
-- `data/SteamRepository.kt`: sign-in validation, incremental sync (only new/played-since games, 6 parallel requests,
-  runs in app scope via `startSync`), per-game refresh. Auto-sync when last sync > 6 h.
+- `data/SteamRepository.kt`: sign-in validation, incremental sync (new/played-since games, 6 parallel requests,
+  app scope via `startSync`), per-game refresh. Auto-sync when last sync > 6 h.
+- `data/update/UpdateManager.kt`: checks `releases/latest` of `BuildConfig.UPDATE_REPO` on launch/resume (2 min throttle),
+  downloads the APK to cache, installs via FileProvider (`REQUEST_INSTALL_PACKAGES`).
+- `ui/theme/`: `AppColors` light/dark (Agricompte palette), `Radius`, iOS type ramp, `LocalHazeState`, `AppTheme.barStyle`.
+- `ui/components/`: Card, HeroCard, HeroStat, Group/GroupTitle/GroupFooter/GroupDivider, GroupCell (lazy groups),
+  IconTile, ListRow, AppButton, GlassIconButton, AppTextField, SearchField, SegmentedControl, Chip, Pill/Tone,
+  ProgressBar, ProgressRing, GlassTabBar, SteamImage, RarityPill, LargeTitle, EmptyState, LoadingState, IOSAlert.
 - `ui/navigation/AppNavigation.kt`: Setup when signed out; otherwise NavHost (library, stats, settings, game/{appId})
-  inside a Haze source with the floating `GlassTabBar`.
-- `ui/screens/*`: Setup, Library (search, filter, sort, summary ring, sync banner, pull-to-refresh),
-  Game detail (hero, progress ring, filter/sort, hidden reveal, rarity, unlock dates), Stats (tiles, rarest, recent),
-  Settings (account, sync/full resync, profile link, sign out). Each has a ViewModel created via `appViewModel {}`.
+  inside a Haze source with the floating tab bar. `UpdatePrompt` overlays both.
+- `ui/screens/*`: Setup, Library, Game detail, Stats, Settings (+ ViewModels via `appViewModel {}`).
 
 ## Done
-- [x] Step 1: Gradle skeleton, placeholder Compose screen, CI workflow.
-- [x] Step 2: Data layer (Steam API client, Room cache, account store, repository, DI container).
-- [x] Step 3: Liquid Glass design system (theme tokens, reusable glass components).
-- [x] Step 4: Screens + ViewModels: Setup, Library, Game detail, Stats, Settings; navigation; floating glass tab bar.
+- [x] Step 1: Gradle skeleton, CI.
+- [x] Step 2: Data layer.
+- [x] Step 3: Design system (first Liquid Glass version, replaced in step 5).
+- [x] Step 4: Screens, ViewModels, navigation.
+- [x] Step 5: Agricompte look, check/release workflows, in-app updater.
 
 ## Next
-- [ ] Owner tests the APK on a device and reports issues / design feedback.
-- [ ] Possible follow-ups: app icon, release signing, unit tests for parsing/sorting, background sync (WorkManager).
+- [ ] Owner: decide signing-key setup and add the secrets, make repo public (needed for the app to download releases), run "Release APK".
+- [ ] Owner: uninstall the old debug build once (different signature), install v1.0.0 from the release.
+- [ ] Follow-ups: app icon, unit tests (parsing, version compare, sorting), Agricompte refraction shader for the tab bar (API 33+).
 
 ## Notes
 - The Claude cloud container blocks `dl.google.com` (Android SDK + Google Maven) and Steam hosts, so builds are verified on GitHub Actions only.
-- Debug APK is signed with the default debug key; release signing not configured yet.
+- The session cannot manage repo secrets or settings; the owner does those in the GitHub UI.
+- R8 shrinking is off until the release build can be tested on a device.

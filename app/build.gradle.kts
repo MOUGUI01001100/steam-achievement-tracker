@@ -5,6 +5,17 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+/** Single source of truth for the version: bump it to publish an update (see release workflow). */
+val appVersion = "1.0.0"
+
+/** 1.2.3 -> 10203, so versionCode always grows with versionName. */
+fun versionCodeOf(name: String): Int =
+    name.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
+
+/** Release signing comes from the environment (GitHub secret); see .github/workflows/release.yml. */
+val signingPassword: String? = System.getenv("SIGNING_PASSWORD")
+val signingStore = rootProject.file("signing/release.p12")
+
 android {
     namespace = "com.steamtracker"
     compileSdk = 35
@@ -13,14 +24,30 @@ android {
         applicationId = "com.steamtracker"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionCodeOf(appVersion)
+        versionName = appVersion
+        buildConfigField("String", "UPDATE_REPO", "\"MOUGUI01001100/steam-achievement-tracker\"")
+    }
+
+    signingConfigs {
+        // One fixed key, so each new APK installs over the previous one.
+        if (signingPassword != null && signingStore.exists()) {
+            create("release") {
+                storeFile = signingStore
+                storePassword = signingPassword
+                keyAlias = "steamtracker"
+                keyPassword = signingPassword
+                storeType = "pkcs12"
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
+            // Shrinking stays off until it can be tested on a device.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -17,4 +17,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Like Agricompte: look for a new version on launch and whenever the app comes back.
+        (application as SteamTrackerApp).container.updates.check()
+    }
 }

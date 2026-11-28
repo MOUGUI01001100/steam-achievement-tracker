@@ -15,100 +15,167 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 
-/** Color tokens for the Liquid Glass design system. */
+/**
+ * iOS 26 palette (same tokens as Agricompte): grouped background, white/gray surfaces,
+ * system colors, and a deep blue "wallet" hero card.
+ */
 @Immutable
-data class GlassColors(
+data class AppColors(
     val isDark: Boolean,
-    val backgroundTop: Color,
-    val backgroundBottom: Color,
-    val blobs: List<Color>,
-    val glassFill: Color,
-    val glassFillStrong: Color,
-    val glassSelection: Color,
-    val glassBorderTop: Color,
-    val glassBorderBottom: Color,
-    val sheen: Color,
-    val hazeTint: Color,
-    val textPrimary: Color,
-    val textSecondary: Color,
-    val textTertiary: Color,
-    val accent: Color,
-    val accentSecondary: Color,
-    val onAccent: Color,
-    val gold: Color,
-    val success: Color,
+    val bg: Color,
+    val surface: Color,
+    val surfaceAlt: Color,
+    val field: Color,
+    val thumb: Color,
+    val pressedRow: Color,
+    val primary: Color,
+    val primarySoft: Color,
+    val text: Color,
+    val textSoft: Color,
+    val muted: Color,
+    val faint: Color,
+    val divider: Color,
     val danger: Color,
-    val track: Color,
+    val dangerSoft: Color,
+    val dangerFill: Color,
+    val success: Color,
+    val successSoft: Color,
+    val successFill: Color,
+    val warning: Color,
+    val warningSoft: Color,
+    val warningFill: Color,
+    val gold: Color,
+    val goldSoft: Color,
+    val purple: Color,
+    val purpleSoft: Color,
+    val floating: Color,
+    val floatingBorder: Color,
+    val glassButton: Color,
+    val glassButtonBorder: Color,
+    val barTint: Color,
+    val shadow: Color,
+    val heroTop: Color,
+    val heroBottom: Color,
+    val heroSolid: Color,
+    val tileGray: Color,
+    val tileIndigo: Color,
+    val tileOrange: Color,
+    val tileTeal: Color,
 )
 
-val DarkGlassColors = GlassColors(
-    isDark = true,
-    backgroundTop = Color(0xFF070B1A),
-    backgroundBottom = Color(0xFF03050C),
-    blobs = listOf(Color(0xCC1A6BFF), Color(0xAA7B4DFF), Color(0x8822D3C5)),
-    glassFill = Color(0x1AFFFFFF),
-    glassFillStrong = Color(0x29FFFFFF),
-    glassSelection = Color(0x33FFFFFF),
-    glassBorderTop = Color(0x66FFFFFF),
-    glassBorderBottom = Color(0x0DFFFFFF),
-    sheen = Color(0x14FFFFFF),
-    hazeTint = Color(0x400A0F22),
-    textPrimary = Color(0xF2FFFFFF),
-    textSecondary = Color(0x99EBEBF5),
-    textTertiary = Color(0x66EBEBF5),
-    accent = Color(0xFF0A84FF),
-    accentSecondary = Color(0xFF5E5CE6),
-    onAccent = Color.White,
-    gold = Color(0xFFFFD60A),
-    success = Color(0xFF30D158),
-    danger = Color(0xFFFF453A),
-    track = Color(0x1FFFFFFF),
-)
-
-val LightGlassColors = GlassColors(
+val LightColors = AppColors(
     isDark = false,
-    backgroundTop = Color(0xFFF2F5FC),
-    backgroundBottom = Color(0xFFE6EBF5),
-    blobs = listOf(Color(0x995AA9FF), Color(0x80B49CFF), Color(0x7066E3D3)),
-    glassFill = Color(0x80FFFFFF),
-    glassFillStrong = Color(0xB3FFFFFF),
-    glassSelection = Color(0xE6FFFFFF),
-    glassBorderTop = Color(0xF2FFFFFF),
-    glassBorderBottom = Color(0x4DFFFFFF),
-    sheen = Color(0x66FFFFFF),
-    hazeTint = Color(0x66FFFFFF),
-    textPrimary = Color(0xF2000000),
-    textSecondary = Color(0x993C3C43),
-    textTertiary = Color(0x4D3C3C43),
-    accent = Color(0xFF007AFF),
-    accentSecondary = Color(0xFF5856D6),
-    onAccent = Color.White,
-    gold = Color(0xFFE8A400),
-    success = Color(0xFF34C759),
-    danger = Color(0xFFFF3B30),
-    track = Color(0x1A000000),
+    bg = Color(0xFFF2F2F7),
+    surface = Color(0xFFFFFFFF),
+    surfaceAlt = Color(0xFFEFEFF4),
+    field = Color(0xFFE3E3E8),
+    thumb = Color(0xFFFFFFFF),
+    pressedRow = Color(0xFFE5E5EA),
+    primary = Color(0xFF007AFF),
+    primarySoft = Color(0xFFE5F0FF),
+    text = Color(0xFF000000),
+    textSoft = Color(0xFF3C3C43),
+    muted = Color(0xFF6C6C71),
+    faint = Color(0xFFC4C4C7),
+    divider = Color(0xFFD8D8DC),
+    danger = Color(0xFFE0352B),
+    dangerSoft = Color(0xFFFFEAE8),
+    dangerFill = Color(0xFFFF3B30),
+    success = Color(0xFF248A3D),
+    successSoft = Color(0xFFE3F6E8),
+    successFill = Color(0xFF34C759),
+    warning = Color(0xFFC46A00),
+    warningSoft = Color(0xFFFFF2DE),
+    warningFill = Color(0xFFFF9500),
+    gold = Color(0xFFB07800),
+    goldSoft = Color(0xFFFFF4D6),
+    purple = Color(0xFF8944C8),
+    purpleSoft = Color(0xFFF3E8FC),
+    floating = Color(0xF7FAFAFC),
+    floatingBorder = Color(0x0F000000),
+    glassButton = Color(0xDBFFFFFF),
+    glassButtonBorder = Color(0x0D000000),
+    barTint = Color(0x8CF6F8FB),
+    shadow = Color(0xFF0F172A),
+    heroTop = Color(0xFF004C9E),
+    heroBottom = Color(0xFF002042),
+    heroSolid = Color(0xFF00336B),
+    tileGray = Color(0xFF8E8E93),
+    tileIndigo = Color(0xFF5856D6),
+    tileOrange = Color(0xFFFF9500),
+    tileTeal = Color(0xFF30B0C7),
 )
 
-private val LocalGlassColors = staticCompositionLocalOf { DarkGlassColors }
+val DarkColors = AppColors(
+    isDark = true,
+    bg = Color(0xFF000000),
+    surface = Color(0xFF1C1C1E),
+    surfaceAlt = Color(0xFF2C2C2E),
+    field = Color(0xFF1C1C1E),
+    thumb = Color(0xFF636366),
+    pressedRow = Color(0xFF3A3A3C),
+    primary = Color(0xFF0A84FF),
+    primarySoft = Color(0xFF0B2643),
+    text = Color(0xFFFFFFFF),
+    textSoft = Color(0xFFD8D8DE),
+    muted = Color(0xFF8D8D93),
+    faint = Color(0xFF5A5A5F),
+    divider = Color(0xFF38383A),
+    danger = Color(0xFFFF6961),
+    dangerSoft = Color(0xFF3B1715),
+    dangerFill = Color(0xFFFF453A),
+    success = Color(0xFF30D158),
+    successSoft = Color(0xFF0F2E1A),
+    successFill = Color(0xFF30D158),
+    warning = Color(0xFFFFB340),
+    warningSoft = Color(0xFF3A2808),
+    warningFill = Color(0xFFFF9F0A),
+    gold = Color(0xFFFFD60A),
+    goldSoft = Color(0xFF3A3005),
+    purple = Color(0xFFBF5AF2),
+    purpleSoft = Color(0xFF2E1A3A),
+    floating = Color(0xF72C2C30),
+    floatingBorder = Color(0x1FFFFFFF),
+    glassButton = Color(0x1CFFFFFF),
+    glassButtonBorder = Color(0x1AFFFFFF),
+    barTint = Color(0x8C1C1C20),
+    shadow = Color(0xFF000000),
+    heroTop = Color(0xFF004C9E),
+    heroBottom = Color(0xFF002042),
+    heroSolid = Color(0xFF00336B),
+    tileGray = Color(0xFF8E8E93),
+    tileIndigo = Color(0xFF5E5CE6),
+    tileOrange = Color(0xFFFF9F0A),
+    tileTeal = Color(0xFF40C8E0),
+)
 
-/** Backdrop the floating glass bars blur. Null when no blur source is installed. */
+/** Concentric corner radii, as in Agricompte (xs pills/fields … xl sheets). */
+object Radius {
+    val xs = 10.dp
+    val sm = 12.dp
+    val md = 20.dp
+    val lg = 28.dp
+    val xl = 34.dp
+}
+
+private val LocalAppColors = staticCompositionLocalOf { LightColors }
+
+/** Content the floating tab bar blurs. Null when no blur source is installed. */
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
-object GlassTheme {
-    val colors: GlassColors
-        @Composable @ReadOnlyComposable get() = LocalGlassColors.current
-    val typography: GlassTypography get() = GlassTypography
+object AppTheme {
+    val colors: AppColors
+        @Composable @ReadOnlyComposable get() = LocalAppColors.current
+    val type: GlassTypography get() = GlassTypography
 
-    /** Frosted style for bars that float over content (real backdrop blur via Haze). */
+    /** Frosted style of the floating tab bar. */
     val barStyle: HazeStyle
-        @Composable @ReadOnlyComposable get() = colors.let {
-            HazeStyle(
-                backgroundColor = it.backgroundBottom,
-                tints = listOf(HazeTint(it.hazeTint)),
-                blurRadius = 28.dp,
-                noiseFactor = 0.04f,
-            )
-        }
+        @Composable @ReadOnlyComposable get() = HazeStyle(
+            backgroundColor = colors.bg,
+            tints = listOf(HazeTint(colors.barTint)),
+            blurRadius = 22.dp,
+            noiseFactor = 0f,
+        )
 }
 
 @Composable
@@ -116,23 +183,21 @@ fun SteamTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val glass = if (darkTheme) DarkGlassColors else LightGlassColors
+    val c = if (darkTheme) DarkColors else LightColors
     val scheme = if (darkTheme) {
         darkColorScheme(
-            primary = glass.accent, onPrimary = glass.onAccent, secondary = glass.accentSecondary,
-            background = glass.backgroundBottom, surface = glass.backgroundTop,
-            onBackground = glass.textPrimary, onSurface = glass.textPrimary,
-            onSurfaceVariant = glass.textSecondary, error = glass.danger,
+            primary = c.primary, onPrimary = Color.White, background = c.bg, surface = c.surface,
+            surfaceContainerHigh = c.surface, onBackground = c.text, onSurface = c.text,
+            onSurfaceVariant = c.muted, error = c.danger,
         )
     } else {
         lightColorScheme(
-            primary = glass.accent, onPrimary = glass.onAccent, secondary = glass.accentSecondary,
-            background = glass.backgroundBottom, surface = glass.backgroundTop,
-            onBackground = glass.textPrimary, onSurface = glass.textPrimary,
-            onSurfaceVariant = glass.textSecondary, error = glass.danger,
+            primary = c.primary, onPrimary = Color.White, background = c.bg, surface = c.surface,
+            surfaceContainerHigh = c.surface, onBackground = c.text, onSurface = c.text,
+            onSurfaceVariant = c.muted, error = c.danger,
         )
     }
-    CompositionLocalProvider(LocalGlassColors provides glass) {
+    CompositionLocalProvider(LocalAppColors provides c) {
         MaterialTheme(colorScheme = scheme, typography = GlassTypography.material, content = content)
     }
 }
