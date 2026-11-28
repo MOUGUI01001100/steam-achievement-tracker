@@ -29,7 +29,7 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   If `v<appVersion>` has no release yet: builds the signed release APK and publishes GitHub Release `v<appVersion>`
   with `steam-tracker-<version>.apk`. Otherwise does nothing.
 - Signing: secrets `SIGNING_KEYSTORE_BASE64` + `SIGNING_PASSWORD`; the keystore is restored inside the job only,
-  never committed (`signing/` is git-ignored). Owner still to choose how the key is created (pending).
+  never committed (`signing/` is git-ignored). Key created once with the manual `create-signing-key.yml` workflow (artifact → secret).
 - **To ship an update: bump `appVersion`.** The installed app finds it on next launch/resume.
 
 ## Architecture

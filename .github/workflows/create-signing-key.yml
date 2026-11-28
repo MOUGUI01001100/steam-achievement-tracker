@@ -1,0 +1,42 @@
+# ONE-TIME: creates the release signing key. Run while the repository is still private.
+# 1. Add the secret SIGNING_PASSWORD (Settings > Secrets and variables > Actions): a long password you keep.
+# 2. Actions > "Create signing key" > Run workflow.
+# 3. Download the "signing-key" artifact, open signing-key-base64.txt, copy all of its text into a new
+#    secret named SIGNING_KEYSTORE_BASE64. Then delete the artifact (or let it expire after 1 day).
+# Never run this again after the first release: a new key cannot update the installed app.
+name: Create signing key
+
+on:
+  workflow_dispatch:
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    env:
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+    steps:
+      - name: Check password secret
+        run: |
+          if [ ${#SIGNING_PASSWORD} -lt 12 ]; then
+            echo "::error::Add the secret SIGNING_PASSWORD (at least 12 characters) first."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate key
+        run: |
+          keytool -genkeypair -keystore release.p12 -storetype PKCS12 -alias steamtracker \
+            -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Steam Tracker" \
+            -storepass "$SIGNING_PASSWORD" -keypass "$SIGNING_PASSWORD"
+          base64 -w0 release.p12 > signing-key-base64.txt
+          rm release.p12
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: signing-key
+          path: signing-key-base64.txt
+          retention-days: 1
