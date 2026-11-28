@@ -9,12 +9,15 @@ import com.steamtracker.data.remote.OwnedGameDto
 import com.steamtracker.data.remote.ProfileInput
 import com.steamtracker.data.remote.SteamApi
 import com.steamtracker.data.remote.SteamException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -30,12 +33,21 @@ class SteamRepository(
     private val api: SteamApi,
     private val dao: SteamDao,
     private val accounts: AccountStore,
+    /** App-lifetime scope so a sync survives screen changes. */
+    private val scope: CoroutineScope,
 ) {
     val account: StateFlow<Account?> = accounts.account
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
     private val syncMutex = Mutex()
+    private var syncJob: Job? = null
+
+    /** Starts a background sync unless one is already running. */
+    fun startSync(full: Boolean = false) {
+        if (syncJob?.isActive == true) return
+        syncJob = scope.launch { syncLibrary(full) }
+    }
 
     fun observeLibrary() = dao.observeGamesWithAchievements()
     fun observeGame(appId: Int) = dao.observeGame(appId)
@@ -60,6 +72,8 @@ class SteamRepository(
     }
 
     suspend fun signOut() {
+        syncJob?.cancel()
+        syncJob?.join()
         accounts.clear()
         dao.clearAchievements()
         dao.clearGames()
@@ -103,6 +117,9 @@ class SteamRepository(
             }
             accounts.save(account.copy(lastSync = System.currentTimeMillis()))
             _syncState.value = SyncState.Idle
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            _syncState.value = SyncState.Idle
+            throw e
         } catch (e: Exception) {
             _syncState.value = SyncState.Failed(e.userMessage())
         } finally {

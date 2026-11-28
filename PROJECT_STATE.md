@@ -32,15 +32,23 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - `ui/components/`: GlassSurface/GlassCard, LiquidBackground, GlassButton, GlassIconButton, GlassTextField,
   GlassSegmentedControl, GlassChip, GlassProgressBar, ProgressRing, GlassTabBar (Haze blur), SteamImage,
   RarityBadge, StatTile, SectionHeader, LargeTitle, EmptyState, LoadingState.
-- `data/SteamRepository.kt`: sign-in validation, incremental sync (only new/played-since games, 6 parallel requests), per-game refresh.
+- `data/SteamRepository.kt`: sign-in validation, incremental sync (only new/played-since games, 6 parallel requests,
+  runs in app scope via `startSync`), per-game refresh. Auto-sync when last sync > 6 h.
+- `ui/navigation/AppNavigation.kt`: Setup when signed out; otherwise NavHost (library, stats, settings, game/{appId})
+  inside a Haze source with the floating `GlassTabBar`.
+- `ui/screens/*`: Setup, Library (search, filter, sort, summary ring, sync banner, pull-to-refresh),
+  Game detail (hero, progress ring, filter/sort, hidden reveal, rarity, unlock dates), Stats (tiles, rarest, recent),
+  Settings (account, sync/full resync, profile link, sign out). Each has a ViewModel created via `appViewModel {}`.
 
 ## Done
 - [x] Step 1: Gradle skeleton, placeholder Compose screen, CI workflow.
 - [x] Step 2: Data layer (Steam API client, Room cache, account store, repository, DI container).
+- [x] Step 3: Liquid Glass design system (theme tokens, reusable glass components).
+- [x] Step 4: Screens + ViewModels: Setup, Library, Game detail, Stats, Settings; navigation; floating glass tab bar.
 
 ## Next
-- [x] Step 3: Liquid Glass design system (theme tokens, reusable glass components).
-- [ ] Step 4: Screens + ViewModels: Setup, Library, Game detail, Stats, Settings; navigation; floating glass tab bar.
+- [ ] Owner tests the APK on a device and reports issues / design feedback.
+- [ ] Possible follow-ups: app icon, release signing, unit tests for parsing/sorting, background sync (WorkManager).
 
 ## Notes
 - The Claude cloud container blocks `dl.google.com` (Android SDK + Google Maven) and Steam hosts, so builds are verified on GitHub Actions only.

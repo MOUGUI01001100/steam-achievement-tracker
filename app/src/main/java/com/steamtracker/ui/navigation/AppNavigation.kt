@@ -1,0 +1,111 @@
+package com.steamtracker.ui.navigation
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.steamtracker.SteamTrackerApp
+import com.steamtracker.ui.components.GlassTabBar
+import com.steamtracker.ui.components.LiquidBackground
+import com.steamtracker.ui.components.TabItem
+import com.steamtracker.ui.screens.game.GameDetailScreen
+import com.steamtracker.ui.screens.library.LibraryScreen
+import com.steamtracker.ui.screens.settings.SettingsScreen
+import com.steamtracker.ui.screens.setup.SetupScreen
+import com.steamtracker.ui.screens.stats.StatsScreen
+import com.steamtracker.ui.theme.LocalHazeState
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import androidx.compose.ui.platform.LocalContext
+
+private object Routes {
+    const val LIBRARY = "library"
+    const val STATS = "stats"
+    const val SETTINGS = "settings"
+    const val GAME = "game/{appId}"
+    fun game(appId: Int) = "game/$appId"
+}
+
+private val tabs = listOf(
+    Routes.LIBRARY to TabItem("Library", Icons.Rounded.Home),
+    Routes.STATS to TabItem("Stats", Icons.Rounded.Star),
+    Routes.SETTINGS to TabItem("Settings", Icons.Rounded.Settings),
+)
+
+/** Root: setup flow when signed out, tabbed app when signed in. */
+@Composable
+fun SteamTrackerRoot() {
+    val repository = (LocalContext.current.applicationContext as SteamTrackerApp).container.repository
+    val account by repository.account.collectAsStateWithLifecycle()
+    if (account == null) SetupScreen() else MainScaffold()
+}
+
+@Composable
+private fun MainScaffold() {
+    val navController = rememberNavController()
+    val hazeState = remember { HazeState() }
+    val backStack by navController.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+    val tabIndex = tabs.indexOfFirst { it.first == route }
+
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+        Box(Modifier.fillMaxSize()) {
+            LiquidBackground(Modifier.hazeSource(hazeState)) {
+                AppNavHost(navController)
+            }
+            if (tabIndex >= 0) {
+                GlassTabBar(
+                    items = tabs.map { it.second },
+                    selectedIndex = tabIndex,
+                    onSelect = { navController.navigateToTab(tabs[it].first) },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppNavHost(navController: NavHostController) {
+    NavHost(
+        navController = navController,
+        startDestination = Routes.LIBRARY,
+        enterTransition = { fadeIn() },
+        exitTransition = { fadeOut() },
+    ) {
+        composable(Routes.LIBRARY) { LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }) }
+        composable(Routes.STATS) { StatsScreen(onGameClick = { navController.navigate(Routes.game(it)) }) }
+        composable(Routes.SETTINGS) { SettingsScreen() }
+        composable(Routes.GAME, arguments = listOf(navArgument("appId") { type = NavType.IntType })) { entry ->
+            GameDetailScreen(
+                appId = entry.arguments?.getInt("appId") ?: 0,
+                onBack = { navController.popBackStack() },
+            )
+        }
+    }
+}
+
+private fun NavHostController.navigateToTab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}

@@ -5,13 +5,18 @@ import com.steamtracker.data.SteamRepository
 import com.steamtracker.data.account.AccountStore
 import com.steamtracker.data.local.AppDatabase
 import com.steamtracker.data.remote.SteamApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Manual dependency injection: one instance of each dependency for the whole app. */
 class AppContainer(context: Context) {
     private val database = AppDatabase.create(context)
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val repository = SteamRepository(
         api = SteamApi(),
         dao = database.steamDao(),
         accounts = AccountStore(context),
+        scope = appScope,
     )
 }

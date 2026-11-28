@@ -1,0 +1,95 @@
+package com.steamtracker.ui.screens.library
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.steamtracker.data.SteamRepository
+import com.steamtracker.data.SyncState
+import com.steamtracker.data.account.Account
+import com.steamtracker.data.local.Game
+import com.steamtracker.data.local.LibraryTotals
+import com.steamtracker.data.local.isPerfect
+import com.steamtracker.data.local.progress
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+enum class LibrarySort(val label: String) { Recent("Recently played"), Progress("Progress"), Unlocked("Recent unlocks"), Name("Name") }
+enum class LibraryFilter(val label: String) { All("All"), InProgress("In progress"), Perfect("Perfect"), NotStarted("Not started") }
+
+data class LibraryUiState(
+    val loaded: Boolean = false,
+    val account: Account? = null,
+    val games: List<Game> = emptyList(),
+    val totals: LibraryTotals? = null,
+    val query: String = "",
+    val sort: LibrarySort = LibrarySort.Recent,
+    val filter: LibraryFilter = LibraryFilter.All,
+    val sync: SyncState = SyncState.Idle,
+)
+
+private data class Controls(val query: String, val sort: LibrarySort, val filter: LibraryFilter)
+
+class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
+    private val query = MutableStateFlow("")
+    private val sort = MutableStateFlow(LibrarySort.Recent)
+    private val filter = MutableStateFlow(LibraryFilter.All)
+    private val controls = combine(query, sort, filter, ::Controls)
+
+    val state: StateFlow<LibraryUiState> = combine(
+        repository.observeLibrary(),
+        controls,
+        repository.syncState,
+        repository.account,
+        repository.observeTotals(),
+    ) { games, ctl, sync, account, totals ->
+        LibraryUiState(
+            loaded = true,
+            account = account,
+            games = games.applyControls(ctl),
+            totals = totals,
+            query = ctl.query,
+            sort = ctl.sort,
+            filter = ctl.filter,
+            sync = sync,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
+
+    init {
+        val lastSync = repository.account.value?.lastSync ?: 0
+        if (System.currentTimeMillis() - lastSync > STALE_AFTER_MS) repository.startSync()
+    }
+
+    fun onQueryChange(value: String) { query.value = value }
+    fun onSortChange(value: LibrarySort) { sort.value = value }
+    fun onFilterChange(value: LibraryFilter) { filter.value = value }
+    fun refresh() = repository.startSync()
+
+    private fun List<Game>.applyControls(ctl: Controls): List<Game> {
+        val q = ctl.query.trim()
+        return asSequence()
+            .filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+            .filter {
+                when (ctl.filter) {
+                    LibraryFilter.All -> true
+                    LibraryFilter.InProgress -> it.unlockedAchievements > 0 && !it.isPerfect
+                    LibraryFilter.Perfect -> it.isPerfect
+                    LibraryFilter.NotStarted -> it.unlockedAchievements == 0
+                }
+            }
+            .sortedWith(
+                when (ctl.sort) {
+                    LibrarySort.Recent -> compareByDescending<Game> { it.lastPlayed }.thenBy { it.name.lowercase() }
+                    LibrarySort.Progress -> compareByDescending<Game> { it.progress }.thenByDescending { it.unlockedAchievements }
+                    LibrarySort.Unlocked -> compareByDescending<Game> { it.lastUnlockTime }.thenBy { it.name.lowercase() }
+                    LibrarySort.Name -> compareBy { it.name.lowercase() }
+                }
+            )
+            .toList()
+    }
+
+    private companion object {
+        const val STALE_AFTER_MS = 6 * 60 * 60 * 1000L
+    }
+}
