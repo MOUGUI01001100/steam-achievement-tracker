@@ -12,6 +12,9 @@ import java.net.URLEncoder
 /** Failures surfaced to the UI with a user-readable message. */
 sealed class SteamException(message: String) : Exception(message) {
     class InvalidKey : SteamException("The Steam Web API key was rejected. Check it and try again.")
+    class HelperUnavailable : SteamException(
+        "Steam Tracker's sign-in service isn't working right now. Try again later, or add your own API key.",
+    )
     class ProfileNotFound : SteamException("No Steam profile matches that ID or URL.")
     class PrivateProfile : SteamException("Your Steam profile's game details are private. Set them to Public in Steam privacy settings.")
     class Network(cause: Throwable) : SteamException("Couldn't reach Steam: ${cause.message ?: "network error"}")
@@ -127,7 +130,9 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
     }
 
     private suspend fun get(path: String, vararg params: Pair<String, String>): JSONObject = withContext(Dispatchers.IO) {
-        val query = params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
+        // A blank key means "no key": the sign-in helper (proxy) adds its own.
+        val query = params.filterNot { (k, v) -> k == "key" && v.isBlank() }
+            .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
         val conn = try {
             (URL("$baseUrl$path?$query").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000

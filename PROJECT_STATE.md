@@ -17,7 +17,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 
 ## Product decisions (owner-approved)
 - Achievement tracker for Steam (feature set similar to Tenacity; own name/design).
-- Sign-in: Steam profile (SteamID64 / profile URL / custom URL) + own Steam Web API key, stored on device only.
+- Sign-in: Steam profile (SteamID64 / profile URL / custom URL) only; own Steam Web API key optional ("Use my own API key").
+  Without a key, requests go through the owner's sign-in helper (Cloudflare Worker in `proxy/`, owner's key as Worker secret).
+  If `STEAM_PROXY_URL` is not set at build time, the key is required as in 1.0.0.
 - MVP: game library + progress, per-game achievement list, rarity + stats, offline cache.
 - Design: same iOS 26 look as the owner's Agricompte app (grouped lists, icon tiles, deep-blue hero card,
   floating glass capsule tab bar, iOS 26 alerts). Follows system light/dark.
@@ -35,7 +37,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 ## Architecture
 - `data/remote/SteamApi.kt`: ResolveVanityURL, GetPlayerSummaries, GetOwnedGames, GetSchemaForGame, GetPlayerAchievements, GetGlobalAchievementPercentagesForApp.
 - `data/local/`: Room DB (`games`, `achievements`), DAO with stats queries (totals, rarest, recent).
-- `data/account/AccountStore.kt`: account + API key in private SharedPreferences (`allowBackup=false`).
+- `data/account/AccountStore.kt`: account + optional API key in private SharedPreferences (`allowBackup=false`); blank key = helper.
+- `proxy/worker.js`: sign-in helper; forwards only the 5 keyed Steam methods, caches schemas 1 day. Setup: `proxy/README.md`.
+  Address reaches the app via repo variable `STEAM_PROXY_URL` → release.yml env → `BuildConfig.STEAM_PROXY_URL`.
 - `data/SteamRepository.kt`: sign-in validation, incremental sync (new/played-since games, 6 parallel requests,
   app scope via `startSync`), per-game refresh. Auto-sync when last sync > 6 h.
 - `data/update/UpdateManager.kt`: checks `releases/latest` of `BuildConfig.UPDATE_REPO` on launch/resume (2 min throttle),
@@ -54,10 +58,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] Step 3: Design system (first Liquid Glass version, replaced in step 5).
 - [x] Step 4: Screens, ViewModels, navigation.
 - [x] Step 5: Agricompte look, check/release workflows, in-app updater.
+- [x] Release v1.0.0 published (secrets set, repo public).
+- [x] 1.1.0: sign in with only a Steam ID / URL (sign-in helper), API key optional.
 
 ## Next
-- [ ] Owner: decide signing-key setup and add the secrets, make repo public (needed for the app to download releases), run "Release APK".
-- [ ] Owner: uninstall the old debug build once (different signature), install v1.0.0 from the release.
+- [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: app icon, unit tests (parsing, version compare, sorting), Agricompte refraction shader for the tab bar (API 33+).
 
 ## Notes

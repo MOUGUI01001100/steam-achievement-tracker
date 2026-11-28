@@ -30,7 +30,10 @@ sealed interface SyncState {
 }
 
 class SteamRepository(
+    /** Talks to api.steampowered.com with the user's own key. */
     private val api: SteamApi,
+    /** Talks to the sign-in helper, which adds the app owner's key; null when no helper is configured. */
+    private val helperApi: SteamApi?,
     private val dao: SteamDao,
     private val accounts: AccountStore,
     /** App-lifetime scope so a sync survives screen changes. */
@@ -56,19 +59,47 @@ class SteamRepository(
     fun observeRarest(limit: Int = 25) = dao.observeRarestUnlocked(limit)
     fun observeRecent(limit: Int = 25) = dao.observeRecentUnlocks(limit)
 
-    /** Validates the profile + key against Steam and stores the account. */
+    /** True when users can sign in with only their profile (no API key of their own). */
+    val canSignInWithoutKey: Boolean get() = helperApi != null
+
+    /**
+     * Validates the profile (and the key, if one is given) against Steam and stores the account.
+     * A blank [apiKey] signs in through the sign-in helper.
+     */
     suspend fun signIn(profile: String, apiKey: String): Result<Account> = runCatching {
         val key = apiKey.trim()
-        require(key.matches(Regex("[A-Fa-f0-9]{32}"))) { "An API key is 32 letters and digits (0-9, A-F)." }
+        if (key.isEmpty()) {
+            require(helperApi != null) { "Enter your Steam Web API key." }
+        } else {
+            require(key.matches(Regex("[A-Fa-f0-9]{32}"))) { "An API key is 32 letters and digits (0-9, A-F)." }
+        }
         val input = ProfileInput.parse(profile)
             ?: throw IllegalArgumentException("Enter a SteamID64, profile URL or custom URL name.")
-        val steamId = when (input) {
-            is ProfileInput.Id64 -> input.id
-            is ProfileInput.Vanity -> api.resolveVanityUrl(key, input.name)
+        withApi(key) { steam ->
+            val steamId = when (input) {
+                is ProfileInput.Id64 -> input.id
+                is ProfileInput.Vanity -> steam.resolveVanityUrl(key, input.name)
+            }
+            val summary = steam.getPlayerSummary(key, steamId)
+            Account(summary.steamId, key, summary.personaName, summary.avatarUrl, summary.profileUrl)
+        }.also(accounts::save)
+    }
+
+    /**
+     * Runs [block] with the right client for [key]: the user's own key goes straight to Steam,
+     * a blank key goes through the helper. Helper failures that would read as "your key is wrong"
+     * are reported as the helper being unavailable instead.
+     */
+    private suspend fun <T> withApi(key: String, block: suspend (SteamApi) -> T): T {
+        if (key.isNotEmpty()) return block(api)
+        val helper = helperApi ?: throw SteamException.HelperUnavailable()
+        return try {
+            block(helper)
+        } catch (e: SteamException.InvalidKey) {
+            throw SteamException.HelperUnavailable()
+        } catch (e: SteamException.Http) {
+            if (e.code == 404 || e.code == 429 || e.code >= 500) throw SteamException.HelperUnavailable() else throw e
         }
-        val summary = api.getPlayerSummary(key, steamId)
-        Account(summary.steamId, key, summary.personaName, summary.avatarUrl, summary.profileUrl)
-            .also(accounts::save)
     }
 
     suspend fun signOut() {
@@ -89,7 +120,7 @@ class SteamRepository(
         if (!syncMutex.tryLock()) return
         try {
             _syncState.value = SyncState.Running(0, 0)
-            val owned = api.getOwnedGames(account.apiKey, account.steamId)
+            val owned = withApi(account.apiKey) { it.getOwnedGames(account.apiKey, account.steamId) }
             val existing = dao.getAllGames().associateBy { it.appId }
 
             dao.upsertGames(owned.map { dto -> mergeGame(dto, existing[dto.appId]) })
@@ -150,9 +181,11 @@ class SteamRepository(
     )
 
     private suspend fun fetchGameAchievements(account: Account, dto: OwnedGameDto) {
-        val schema = api.getSchemaAchievements(account.apiKey, dto.appId)
+        val key = account.apiKey
+        val schema = withApi(key) { it.getSchemaAchievements(key, dto.appId) }
         val player = if (schema.isEmpty()) emptyList()
-        else api.getPlayerAchievements(account.apiKey, account.steamId, dto.appId).orEmpty()
+        else withApi(key) { it.getPlayerAchievements(key, account.steamId, dto.appId) }.orEmpty()
+        // Global percentages need no key, so they always go straight to Steam.
         val global = if (schema.isEmpty()) emptyMap()
         else runCatching { api.getGlobalPercentages(dto.appId) }.getOrDefault(emptyMap())
 

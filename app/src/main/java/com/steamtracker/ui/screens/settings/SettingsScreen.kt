@@ -148,7 +148,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = appViewModel { SettingsViewMod
     if (confirmSignOut) {
         IOSAlert(
             title = "Sign out?",
-            message = "Your API key and all saved achievements will be removed from this phone.",
+            message = "Your saved account, any API key and all saved achievements will be removed from this phone.",
             actions = listOf(
                 AlertAction("Cancel", onClick = { confirmSignOut = false }),
                 AlertAction("Sign out", destructive = true, onClick = { confirmSignOut = false; viewModel.signOut() }),
