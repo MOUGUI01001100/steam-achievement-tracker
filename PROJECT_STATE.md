@@ -146,6 +146,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.15.2: rare glow brighter and bigger: minimum sizes (ray band ≥ 11dp, halo blur ≥ 5dp), higher alphas;
   achievement icons 52dp. Worker redeployed with `l` on GetPlayerAchievements (version b9d4e942).
 
+- [x] 1.15.3: owner-supplied RareGlow.kt (rebuilt from Steam's community-page CSS): rays masked by a generated
+  spiky texture turning backwards every 18 s, gold conic sweep inside turning forwards every 6 s, soft-square mask,
+  Steam's two icon shadows. Ray mask raised to 256 px; masks pre-built at start-up (`prewarmRareGlow`).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

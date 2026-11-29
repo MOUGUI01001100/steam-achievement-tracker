@@ -4,12 +4,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import com.steamtracker.ui.screens.game.prewarmRareGlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.steamtracker.ui.navigation.SteamTrackerRoot
 import com.steamtracker.ui.theme.SteamTrackerTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Rare-achievement glow masks are generated in code; build them in the background now.
+        lifecycleScope.launch(Dispatchers.Default) { prewarmRareGlow() }
         enableEdgeToEdge()
         setContent {
             SteamTrackerTheme {
