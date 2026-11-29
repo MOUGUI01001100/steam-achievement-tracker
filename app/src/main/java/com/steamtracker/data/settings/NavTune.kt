@@ -48,6 +48,18 @@ data class NavTune(
     val tintMid: Float = 0.6f,
     val tintEnd: Float = 0.78f,
     val showAt: Float = 28f,
+    // Next up card (C1: glass panel + ring)
+    val cardHeight: Float = 236f,
+    val cardRadius: Float = 30f,
+    val panelRadius: Float = 24f,
+    val panelTint: Float = 0.42f,
+    val panelRefraction: Float = 20f,
+    val panelBezel: Float = 16f,
+    val panelBlur: Float = 10f,
+    val ringSize: Float = 58f,
+    val ringStroke: Float = 5f,
+    val titleSize: Float = 20f,
+    val showTag: Float = 1f,
 ) {
     fun get(key: String): Float = values()[key] ?: 0f
 
@@ -59,6 +71,17 @@ data class NavTune(
         "pill" to pill, "lens" to lens, "magnify" to magnify, "slide" to slide,
         "topHeight" to topHeight, "topLevels" to topLevels, "topBlur" to topBlur, "topReach" to topReach,
         "tintTop" to tintTop, "tintMid" to tintMid, "tintEnd" to tintEnd, "showAt" to showAt,
+        "cardHeight" to cardHeight,
+        "cardRadius" to cardRadius,
+        "panelRadius" to panelRadius,
+        "panelTint" to panelTint,
+        "panelRefraction" to panelRefraction,
+        "panelBezel" to panelBezel,
+        "panelBlur" to panelBlur,
+        "ringSize" to ringSize,
+        "ringStroke" to ringStroke,
+        "titleSize" to titleSize,
+        "showTag" to showTag,
     )
 
     /** Returns a copy with [changes] applied; unknown keys and non-finite values are ignored. */
@@ -73,6 +96,17 @@ data class NavTune(
             v.getValue("label"), v.getValue("pill"), v.getValue("lens"), v.getValue("magnify"), v.getValue("slide"),
             v.getValue("topHeight"), v.getValue("topLevels"), v.getValue("topBlur"), v.getValue("topReach"),
             v.getValue("tintTop"), v.getValue("tintMid"), v.getValue("tintEnd"), v.getValue("showAt"),
+            v.getValue("cardHeight"),
+            v.getValue("cardRadius"),
+            v.getValue("panelRadius"),
+            v.getValue("panelTint"),
+            v.getValue("panelRefraction"),
+            v.getValue("panelBezel"),
+            v.getValue("panelBlur"),
+            v.getValue("ringSize"),
+            v.getValue("ringStroke"),
+            v.getValue("titleSize"),
+            v.getValue("showTag"),
         )
     }
 
@@ -103,7 +137,7 @@ data class NavTune(
     }
 }
 
-enum class TuneSection(val title: String) { Glass("Liquid glass"), Bar("Bar"), Pill("Active tab pill"), Top("Top blur") }
+enum class TuneSection(val title: String) { Glass("Liquid glass"), Bar("Bar"), Pill("Active tab pill"), Top("Top blur"), Card("Next up card") }
 
 /** Range, step, decimals and label of each setting (same ranges as Agricompte). */
 data class TuneSpec(val key: String, val label: String, val min: Float, val max: Float, val step: Float, val digits: Int, val section: TuneSection) {
@@ -143,6 +177,17 @@ val TuneSpecs = listOf(
     TuneSpec("tintMid", "Veil in the middle", 0f, 1f, 0.01f, 2, TuneSection.Top),
     TuneSpec("tintEnd", "Where the veil ends", 0.1f, 1f, 0.01f, 2, TuneSection.Top),
     TuneSpec("showAt", "Show after scrolling (dp)", 0f, 120f, 1f, 0, TuneSection.Top),
+    TuneSpec("cardHeight", "Card height (dp)", 160f, 340f, 2f, 0, TuneSection.Card),
+    TuneSpec("cardRadius", "Card corners (dp)", 0f, 44f, 1f, 0, TuneSection.Card),
+    TuneSpec("panelRadius", "Panel corners (dp)", 0f, 40f, 1f, 0, TuneSection.Card),
+    TuneSpec("panelTint", "Panel darkness", 0f, 1f, 0.01f, 2, TuneSection.Card),
+    TuneSpec("panelRefraction", "Panel edge bending (dp)", 0f, 50f, 0.5f, 1, TuneSection.Card),
+    TuneSpec("panelBezel", "Panel curved edge (dp)", 2f, 40f, 0.5f, 1, TuneSection.Card),
+    TuneSpec("panelBlur", "Panel blur (dp)", 0f, 30f, 0.5f, 1, TuneSection.Card),
+    TuneSpec("ringSize", "Ring size (dp)", 40f, 84f, 1f, 0, TuneSection.Card),
+    TuneSpec("ringStroke", "Ring thickness (dp)", 2f, 10f, 0.5f, 1, TuneSection.Card),
+    TuneSpec("titleSize", "Title size (sp)", 14f, 28f, 0.5f, 1, TuneSection.Card),
+    TuneSpec("showTag", "Show NEXT UP tag (0/1)", 0f, 1f, 1f, 0, TuneSection.Card),
 )
 
 /**

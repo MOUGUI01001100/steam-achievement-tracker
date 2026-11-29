@@ -38,7 +38,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.steamtracker.data.local.Game
+import com.steamtracker.data.local.isPerfect
+import com.steamtracker.data.local.progress
 import com.steamtracker.data.settings.NavTune
+import com.steamtracker.ui.screens.library.NextUpCard
 import com.steamtracker.data.settings.TuneSection
 import com.steamtracker.data.settings.TuneSpec
 import com.steamtracker.data.settings.TuneSpecs
@@ -107,10 +111,12 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 
         TuneSection.entries.forEach { section ->
             if (section == TuneSection.Top) PreviewTiles()
+            if (section == TuneSection.Card) CardPreview()
             Group(
                 title = section.title,
                 footer = when (section) {
                     TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
+                    TuneSection.Card -> "The card above is a live preview of your Next up game."
                     TuneSection.Top -> "On this screen the top blur is always on, so you can see changes. Elsewhere it appears after scrolling. The blur needs Android 13 or newer."
                     else -> null
                 },
@@ -145,6 +151,17 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth(),
         )
     }
+}
+
+/** Live preview of the Library's Next up card, with the user's own Next up game. */
+@Composable
+private fun CardPreview() {
+    val games by appContainer().repository.observeLibrary().collectAsState(initial = emptyList())
+    val game = games
+        .filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 && !it.isPerfect }
+        .maxWithOrNull(compareBy<Game> { it.progress }.thenBy { it.lastPlayed })
+    if (game != null) NextUpCard(game, onClick = {})
+    else GroupFooter("Sync your library to preview the card: it shows the started game closest to 100%.")
 }
 
 /** A strip of bright colours, easy to read through the glass and the blur. */
