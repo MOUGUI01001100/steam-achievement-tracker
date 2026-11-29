@@ -65,7 +65,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.3.0: liquid glass tab bar (Agricompte shader ported to Compose, `ui/components/LiquidGlass.kt`, Android 13+;
   Haze blur fallback on 12). Bar and sliding pill are lenses; pill magnifies on press. Values = Lahcen's Agricompte tune.
 - [x] 1.4.0: Settings › Navigation bar: sliders for every glass/bar/pill value (as Agricompte), presets, copy values,
-  reset; separate dark/light tunes (`data/settings/NavTune.kt`, SharedPreferences). Lahcen sends values → update the defaults there.
+  reset; separate dark/light tunes (`data/settings/NavTune.kt`, SharedPreferences).
+- [x] 1.5.0: remote settings without an APK: `config/remote.json` (raw.githubusercontent, main) is read on every
+  launch/resume (`data/settings/RemoteConfig.kt`, cached offline). **Lahcen sends tab bar values → edit
+  config/remote.json only, no version bump.** Raise `navbar.revision` to override values saved on phones.
+  Only code/layout changes need a new APK (bump appVersion).
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.

@@ -123,9 +123,14 @@ val TuneSpecs = listOf(
     TuneSpec("slide", "Slide duration (ms)", 150f, 1200f, 10f, 0, TuneSection.Pill),
 )
 
-/** Stores the dark and light tunes in private SharedPreferences, as JSON. */
+/**
+ * Stores the dark and light tunes in private SharedPreferences, as JSON. The defaults are the built-in
+ * values with any remote overrides (see [RemoteConfig]) on top; values saved on the phone win over both.
+ */
 class NavTuneStore(context: Context) {
     private val prefs = context.getSharedPreferences("navbar_tune", Context.MODE_PRIVATE)
+    private var remoteDark: Map<String, Float> = emptyMap()
+    private var remoteLight: Map<String, Float> = emptyMap()
     private val _dark = MutableStateFlow(read(true))
     private val _light = MutableStateFlow(read(false))
     val dark: StateFlow<NavTune> = _dark.asStateFlow()
@@ -145,8 +150,19 @@ class NavTuneStore(context: Context) {
         (if (isDark) _dark else _light).value = default(isDark)
     }
 
+    /** New remote defaults. [replaceSaved] drops the values saved on the phone so the new ones show. */
+    @Synchronized
+    fun setRemoteDefaults(dark: Map<String, Float>, light: Map<String, Float>, replaceSaved: Boolean) {
+        remoteDark = dark
+        remoteLight = light
+        if (replaceSaved) prefs.edit().remove(key(true)).remove(key(false)).apply()
+        _dark.value = read(true)
+        _light.value = read(false)
+    }
+
     private fun key(isDark: Boolean) = if (isDark) "dark" else "light"
-    private fun default(isDark: Boolean) = if (isDark) NavTune.DarkDefault else NavTune.LightDefault
+    private fun default(isDark: Boolean) =
+        if (isDark) NavTune.DarkDefault.with(remoteDark) else NavTune.LightDefault.with(remoteLight)
 
     /** Any missing or unreadable value falls back to the default. */
     private fun read(isDark: Boolean): NavTune {
