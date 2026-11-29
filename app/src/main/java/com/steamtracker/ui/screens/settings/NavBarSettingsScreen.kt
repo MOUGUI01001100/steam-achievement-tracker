@@ -76,6 +76,7 @@ import com.steamtracker.ui.components.GroupFooter
 import com.steamtracker.ui.components.LargeTitle
 import com.steamtracker.ui.components.LocalGlassBackdrop
 import com.steamtracker.ui.components.ForceTopBlur
+import com.steamtracker.ui.components.FloatingButtons
 import com.steamtracker.ui.components.Ui
 import com.steamtracker.ui.theme.AppTheme
 import kotlin.math.roundToInt
@@ -102,13 +103,34 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
         .filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 && !it.isPerfect }
         .maxWithOrNull(compareBy<Game> { it.progress }.thenBy { it.lastPlayed })
     val density = LocalDensity.current
-    val pinTop = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() + 8.dp.toPx() }
+    // Pinned previews sit under the floating back button: status bar + 8 + 44 (button) + 8.
+    val pinTop = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() + 60.dp.toPx() }
+    val gap = with(density) { 24.dp.toPx() }
     val cardPx = with(density) { tune.cardHeight.dp.toPx() }
-    var previewTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    var sectionBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    val pinned = nextUp != null && previewTop < pinTop && sectionBottom > pinTop + cardPx + with(density) { 24.dp.toPx() }
-    // Live preview: the top blur stays on here, whatever the scroll position (off while the card is pinned over it).
-    ForceTopBlur(on = !pinned)
+    val buttonsPx = with(density) { (tune.roundSize + tune.pillHeight + 12f).dp.toPx() }
+    var cardTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var cardEnd by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var buttonsTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var buttonsEnd by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val pinCard = nextUp != null && cardTop < pinTop && cardEnd > pinTop + cardPx + gap
+    val pinButtons = buttonsTop < pinTop && buttonsEnd > pinTop + buttonsPx + gap
+    // Live preview: the top blur stays on here, whatever the scroll position (off while a preview is pinned over it).
+    ForceTopBlur(on = !pinCard && !pinButtons)
+    // Floating back button, and the pinned previews under it. They are drawn above the page, so the
+    // round buttons there show the real liquid glass.
+    FloatingButtons(
+        left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) },
+        below = {
+            Box(Modifier.padding(horizontal = Ui.ScreenPadding)) {
+                AnimatedVisibility(pinCard, enter = fadeIn() + slideInVertically { -it / 3 }, exit = fadeOut() + slideOutVertically { -it / 3 }) {
+                    Box(Modifier.shadow(18.dp, RoundedCornerShape(tune.cardRadius.dp))) { if (nextUp != null) NextUpCard(nextUp, onClick = {}) }
+                }
+                AnimatedVisibility(pinButtons, enter = fadeIn() + slideInVertically { -it / 3 }, exit = fadeOut() + slideOutVertically { -it / 3 }) {
+                    ButtonsPreview()
+                }
+            }
+        },
+    )
 
     Box(Modifier.fillMaxSize()) {
     Column(
@@ -117,10 +139,9 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
             .verticalScroll(scroll)
             .statusBarsPadding()
             .padding(horizontal = Ui.ScreenPadding)
-            .padding(top = 8.dp, bottom = Ui.TabBarSpace + 40.dp),
+            .padding(top = 60.dp, bottom = Ui.TabBarSpace + 40.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
-        GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
         LargeTitle("Glass & blur", subtitle = "Changes show live on the tab bar and the top blur.")
 
         GlassStatus()
@@ -144,18 +165,22 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 
         TuneSection.entries.forEach { section ->
             if (section == TuneSection.Top) PreviewTiles()
-            if (section == TuneSection.Buttons) ButtonsPreview()
+            if (section == TuneSection.Buttons) {
+                Box(Modifier.onGloballyPositioned { buttonsTop = it.positionInRoot().y }) { ButtonsPreview() }
+            }
             if (section == TuneSection.Card) {
-                Box(Modifier.onGloballyPositioned { previewTop = it.positionInRoot().y }) { CardPreview(nextUp) }
+                Box(Modifier.onGloballyPositioned { cardTop = it.positionInRoot().y }) { CardPreview(nextUp) }
             }
             Group(
-                modifier = if (section == TuneSection.Card) {
-                    Modifier.onGloballyPositioned { sectionBottom = it.positionInRoot().y + it.size.height }
-                } else Modifier,
+                modifier = when (section) {
+                    TuneSection.Card -> Modifier.onGloballyPositioned { cardEnd = it.positionInRoot().y + it.size.height }
+                    TuneSection.Buttons -> Modifier.onGloballyPositioned { buttonsEnd = it.positionInRoot().y + it.size.height }
+                    else -> Modifier
+                },
                 title = section.title,
                 footer = when (section) {
                     TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
-                    TuneSection.Buttons -> "Round buttons: search and back. Pill buttons: Sync now, Copy values, Reset… Menus: the All games and sort menus on Library."
+                    TuneSection.Buttons -> "The preview pins at the top while you scroll these sliders; there the round buttons show the real liquid glass (Android 13+). Round buttons: search and back. Pill buttons: Sync now, Copy values, Reset… Menus: the All games and sort menus on Library."
                     TuneSection.Card -> "The card is a live preview of your Next up game. It stays pinned at the top while you scroll these sliders."
                     TuneSection.Top -> "On this screen the top blur is always on, so you can see changes. Elsewhere it appears after scrolling. The blur needs Android 13 or newer."
                     else -> null
@@ -191,16 +216,6 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth(),
         )
     }
-        AnimatedVisibility(
-            visible = pinned,
-            enter = fadeIn() + slideInVertically { -it / 3 },
-            exit = fadeOut() + slideOutVertically { -it / 3 },
-            modifier = Modifier.statusBarsPadding().padding(horizontal = Ui.ScreenPadding).padding(top = 8.dp),
-        ) {
-            Box(Modifier.shadow(18.dp, RoundedCornerShape(tune.cardRadius.dp))) {
-                if (nextUp != null) NextUpCard(nextUp, onClick = {})
-            }
-        }
     }
 }
 

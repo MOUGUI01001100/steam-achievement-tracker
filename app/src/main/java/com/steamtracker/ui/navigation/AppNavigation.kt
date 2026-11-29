@@ -28,6 +28,9 @@ import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.components.GlassTabBar
 import com.steamtracker.ui.components.LocalGlassBackdrop
 import com.steamtracker.ui.components.LocalTopBlur
+import com.steamtracker.ui.components.FloatingBarLayer
+import com.steamtracker.ui.components.FloatingBarState
+import com.steamtracker.ui.components.LocalFloatingBar
 import com.steamtracker.ui.components.TopBlurState
 import com.steamtracker.ui.components.TopEdgeBlur
 import com.steamtracker.ui.components.glassBackdropSource
@@ -77,12 +80,13 @@ private fun MainScaffold() {
     // Android 13+: the tab bar bends the page (liquid glass). Older: frosted blur via Haze.
     val backdrop = rememberGlassBackdrop()
     val topBlur = remember { TopBlurState() }
+    val floating = remember { FloatingBarState() }
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     // The navigation bar settings keep the tab bar on screen as a live preview.
     val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR) Routes.SETTINGS else route) }
 
-    CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur) {
+    CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur, LocalFloatingBar provides floating) {
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
@@ -97,6 +101,8 @@ private fun MainScaffold() {
             }
             // iOS 26 scroll edge: blurred, fading band under the status bar once the page has scrolled.
             TopEdgeBlur(backdrop, visible = topBlur.scrolled, modifier = Modifier.align(Alignment.TopCenter))
+            // Floating top buttons (and pinned previews): above the page, so their glass can bend it.
+            FloatingBarLayer(floating, Modifier.align(Alignment.TopCenter))
             if (tabIndex >= 0) {
                 GlassTabBar(
                     items = tabs.map { it.second },

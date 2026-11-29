@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -87,9 +88,11 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         // The art (recorded for the panel's glass). Header image underneath, wider library hero over it.
         Box(Modifier.fillMaxSize().glassBackdropSource(art)) {
-            AsyncImage(game.headerUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.4f))))
+            // artFocus 0 = show the top of the art, 1 = the bottom.
+            val focus = BiasAlignment(0f, tune.artFocus.coerceIn(0f, 1f) * 2f - 1f)
+            AsyncImage(game.headerUrl, null, contentScale = ContentScale.Crop, alignment = focus, modifier = Modifier.fillMaxSize())
+            AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, alignment = focus, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = tune.artDim.coerceIn(0f, 1f)))))
         }
 
         if (tune.showTag >= 0.5f) {
@@ -102,7 +105,8 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .padding(14.dp)
                     .clip(Ui.Pill)
-                    .background(Color(0xFF16161A).copy(alpha = 0.55f))
+                    .then(if (tune.tagGlass >= 0.5f) Modifier.liquidGlass(art, 100.dp, panelLook) else Modifier)
+                    .background(Color(0xFF16161A).copy(alpha = if (tune.tagGlass >= 0.5f && art != null) tune.panelTint.coerceIn(0f, 1f) else 0.55f))
                     .border(1.dp, Color.White.copy(alpha = 0.18f), Ui.Pill)
                     .padding(horizontal = 11.dp, vertical = 6.dp),
             )
@@ -111,7 +115,7 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
         Row(
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(12.dp)
+                .padding(tune.panelMargin.dp)
                 .fillMaxWidth()
                 .clip(panelShape)
                 .liquidGlass(art, tune.panelRadius.dp, panelLook)
@@ -121,7 +125,7 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
                     Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.08f))),
                     panelShape,
                 )
-                .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = tune.panelPad.dp + 6.dp, end = tune.panelPad.dp, top = tune.panelPad.dp, bottom = tune.panelPad.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -142,7 +146,7 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
                         if (game.playtimeMinutes > 0) append(" · ${formatPlaytime(game.playtimeMinutes.toLong())}")
                     },
                     color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 13.sp,
+                    fontSize = tune.subtitleSize.sp,
                     maxLines = 1,
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -152,9 +156,9 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
                 size = tune.ringSize.dp,
                 stroke = tune.ringStroke.dp,
                 color = Green,
-                track = Color.White.copy(alpha = 0.18f),
+                track = Color.White.copy(alpha = tune.ringTrack.coerceIn(0f, 1f)),
             ) {
-                Text("$pct%", color = Color.White, fontSize = (tune.ringSize / 4.2f).sp, fontWeight = FontWeight.ExtraBold)
+                Text("$pct%", color = Color.White, fontSize = tune.ringText.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }

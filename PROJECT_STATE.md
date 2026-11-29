@@ -81,6 +81,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   the release asset name steam-tracker-<version>.apk — keep release.yml naming.
 - [x] 1.8.0: Buttons section in Glass & blur (round glass buttons, pill buttons, pop-up menus; live preview);
   `round*`, `pill*` (pillHeight/Corner/Text/Press), `menu*` keys in NavTune + remote.json. `AppDropdownMenu` for menus.
+- [x] 1.9.0: floating top buttons (`ui/components/FloatingBar.kt`): screens call `FloatingButtons(left, right, below)`;
+  drawn above the page (outside the glass source) so round GlassIconButtons there are real liquid glass
+  (`roundGlass`, `roundRefraction/Bezel/Blur`). Library: search + avatar ring float top-right; back buttons float.
+  Glass & blur pins Card and Buttons previews in the floating layer. More card keys: subtitleSize, ringTrack,
+  ringText, panelPad, panelMargin, artDim, artFocus, tagGlass. Menus stay frosted (popup = separate window).
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.

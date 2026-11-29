@@ -58,7 +58,19 @@
       "menuRadius": 14,
       "menuOpacity": 1,
       "menuBorder": 0.1,
-      "menuShadow": 8
+      "menuShadow": 8,
+      "subtitleSize": 13,
+      "ringTrack": 0.18,
+      "ringText": 13,
+      "panelPad": 12,
+      "panelMargin": 12,
+      "artDim": 0.4,
+      "artFocus": 0.5,
+      "tagGlass": 1,
+      "roundGlass": 1,
+      "roundRefraction": 12,
+      "roundBezel": 14,
+      "roundBlur": 1
     },
     "light": {
       "refraction": 30,
@@ -117,7 +129,19 @@
       "menuRadius": 14,
       "menuOpacity": 1,
       "menuBorder": 0.06,
-      "menuShadow": 8
+      "menuShadow": 8,
+      "subtitleSize": 13,
+      "ringTrack": 0.18,
+      "ringText": 13,
+      "panelPad": 12,
+      "panelMargin": 12,
+      "artDim": 0.4,
+      "artFocus": 0.5,
+      "tagGlass": 1,
+      "roundGlass": 1,
+      "roundRefraction": 12,
+      "roundBezel": 14,
+      "roundBlur": 1
     }
   }
 }
