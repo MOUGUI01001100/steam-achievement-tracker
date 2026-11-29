@@ -17,6 +17,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,10 +44,17 @@ import com.steamtracker.data.settings.NavTune
 import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.theme.AppTheme
 
-/** Whether the current screen has scrolled far enough for the top blur to show. */
+/**
+ * Whether a screen wants the top blur (it has scrolled far enough, or forces it). Each screen keeps its
+ * own entry: during a screen change the old screen leaves after the new one arrived, and removing its
+ * entry must not switch off the new screen's blur (that bug hid the blur on Glass & blur in 1.6.1).
+ */
 @Stable
 class TopBlurState {
-    var scrolled by mutableStateOf(false)
+    private val requests = mutableStateMapOf<Any, Boolean>()
+    val scrolled: Boolean get() = requests.values.any { it }
+    internal fun set(owner: Any, on: Boolean) { requests[owner] = on }
+    internal fun remove(owner: Any) { requests.remove(owner) }
 }
 
 val LocalTopBlur = staticCompositionLocalOf<TopBlurState?> { null }
@@ -75,8 +83,9 @@ fun ForceTopBlur() = Report(true)
 @Composable
 private fun Report(scrolled: Boolean) {
     val state = LocalTopBlur.current ?: return
-    LaunchedEffect(scrolled) { state.scrolled = scrolled }
-    DisposableEffect(state) { onDispose { state.scrolled = false } }
+    val owner = remember { Any() }
+    LaunchedEffect(scrolled) { state.set(owner, scrolled) }
+    DisposableEffect(state) { onDispose { state.remove(owner) } }
 }
 
 @Composable
