@@ -106,6 +106,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.13.1: home card shows the game with the most recent unlock (`List<Game>.latestUnlockGame()`, also used by
   the settings preview); tag "LATEST UNLOCK", or "JUST PERFECTED" with gold ring when that game is 100%.
 
+- [x] 1.13.2: library rows = concept B1: 100% games show the 26dp badge instead of the %, and a gold
+  "Perfect · N of N · date" line; other rows show the % only.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

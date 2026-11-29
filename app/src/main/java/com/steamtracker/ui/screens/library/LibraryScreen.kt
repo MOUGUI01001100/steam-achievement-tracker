@@ -46,6 +46,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.steamtracker.ui.formatUnixDate
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -290,27 +294,47 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
 private fun GameRow(game: Game, onClick: () -> Unit) {
     val c = AppTheme.colors
     val pct = (game.progress * 100).roundToInt()
+    val family = if (game.shared) " · Family" else ""
+    val perfectLine: (@Composable () -> Unit)? = if (game.isPerfect) {
+        {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = PerfectGold, fontWeight = FontWeight.SemiBold)) { append("Perfect") }
+                    append(" · ${game.totalAchievements} of ${game.totalAchievements}")
+                    if (game.lastUnlockTime > 0) append(" · ${formatUnixDate(game.lastUnlockTime)}")
+                    append(family)
+                },
+                style = AppTheme.type.footnote.copy(fontSize = 14.sp, lineHeight = 19.sp),
+                color = c.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    } else {
+        null
+    }
+    // Concept B1: a perfect game shows the Steam-style badge where the percentage would be,
+    // and a gold "Perfect · 99 of 99 · 12 Nov" line.
     ListRow(
         title = game.name,
         titleMaxLines = 1,
         subtitle = when {
+            game.isPerfect -> null
             game.totalAchievements <= 0 -> formatPlaytime(game.playtimeMinutes.toLong())
             game.unlockedAchievements == 0 -> "${game.totalAchievements} achievements · not started"
             else -> "${game.unlockedAchievements} of ${game.totalAchievements}" +
-                if (game.playtimeMinutes > 0) " · ${formatPlaytime(game.playtimeMinutes.toLong())}" else ""
-        }.let { if (game.shared) "$it · Family" else it },
+                (if (game.playtimeMinutes > 0) " · ${formatPlaytime(game.playtimeMinutes.toLong())}" else "")
+        }?.let { it + family },
+        below = perfectLine,
         leading = { SteamImage(game.headerUrl, null, Modifier.size(width = 76.dp, height = 36.dp), shape = RoundedCornerShape(8.dp)) },
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (game.isPerfect) PerfectBadge(16.dp)
+            if (game.isPerfect) {
+                PerfectBadge(26.dp)
+            } else {
                 Text(
                     "$pct%",
                     style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
-                    color = when {
-                        game.isPerfect -> c.success
-                        game.unlockedAchievements == 0 -> c.muted
-                        else -> c.text
-                    },
+                    color = if (game.unlockedAchievements == 0) c.muted else c.text,
                 )
             }
         },
@@ -318,3 +342,5 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
         chevron = false,
     )
 }
+
+private val PerfectGold = Color(0xFFE0A21B)
