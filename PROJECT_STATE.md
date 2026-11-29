@@ -129,6 +129,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.14.3: banner corners back to 12dp; 100% banner shows the game's unlocked achievement icons (rarest first)
   faintly tiled and tilted behind the stars, like Steam's pattern (`bannerIcons` in GameDetailUiState).
 
+- [x] 1.14.4: banner motion rebuilt from frame-by-frame analysis of the Steam recording: background art static,
+  blue-tinted, ~32% then masked to the top right; stars spawn at fixed top-edge spots 38dp apart, grow to ~9dp, fall
+  down-left (−8dp x, +10dp y) shrinking/fading over 0.7s, own rhythms + a burst every 6s; glint hops over 8 badge
+  points every 0.75s. One 60s clock, all periods divide 60.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
