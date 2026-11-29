@@ -62,6 +62,7 @@ class SteamRepository(
     fun observeAchievements(appId: Int) = dao.observeAchievements(appId)
     fun observeTotals() = dao.observeTotals()
     fun observeAllGameIds() = dao.observeGameIds().map { it.toSet() }
+    fun observeRareCounts() = dao.observeRareCounts().map { list -> list.associate { it.appId to it.rare } }
     fun observeRarest(limit: Int = 25) = dao.observeRarestUnlocked(limit)
     fun observeRecent(limit: Int = 25) = dao.observeRecentUnlocks(limit)
 

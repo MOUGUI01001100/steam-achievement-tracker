@@ -184,7 +184,7 @@ fun LibraryScreen(
             }
             itemsIndexed(rows, key = { _, g -> g.appId }) { index, game ->
                 GroupCell(index, rows.size, Modifier.animateItem(), dividerStart = 105.dp) {
-                    GameRow(game, onClick = { onGameClick(game.appId) })
+                    GameRow(game, state.rareByApp[game.appId] ?: 0, onClick = { onGameClick(game.appId) })
                 }
             }
         }
@@ -289,7 +289,7 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun GameRow(game: Game, onClick: () -> Unit) {
+private fun GameRow(game: Game, rare: Int, onClick: () -> Unit) {
     val c = AppTheme.colors
     val pct = (game.progress * 100).roundToInt()
     val family = if (game.shared) " · Family" else ""
@@ -297,9 +297,13 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
         {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = PerfectGold, fontWeight = FontWeight.SemiBold)) { append("Perfect") }
-                    append(" · ${game.totalAchievements} of ${game.totalAchievements}")
-                    if (game.lastUnlockTime > 0) append(" · ${formatUnixDate(game.lastUnlockTime)}")
+                    // Concept P5: "Perfected in 81 h · 8 rare".
+                    if (game.playtimeMinutes > 0) append("Perfected in ${formatPlaytime(game.playtimeMinutes.toLong())}")
+                    else {
+                        append("Perfect")
+                        if (game.lastUnlockTime > 0) append(" · ${formatUnixDate(game.lastUnlockTime)}")
+                    }
+                    if (rare > 0) withStyle(SpanStyle(color = RareYellow, fontWeight = FontWeight.SemiBold)) { append(" · $rare rare") }
                     append(family)
                 },
                 style = AppTheme.type.footnote.copy(fontSize = 14.sp, lineHeight = 19.sp),
@@ -311,8 +315,8 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
     } else {
         null
     }
-    // Concept B1: a perfect game shows the Steam-style badge where the percentage would be,
-    // and a gold "Perfect · 99 of 99 · 12 Nov" line.
+    // Concept P5 "Medallion": a perfect game's art gets a breathing blue frame and a passing sheen,
+    // and the badge (in place of the percentage) a twinkling sparkle.
     ListRow(
         title = game.name,
         titleMaxLines = 1,
@@ -324,10 +328,13 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
                 (if (game.playtimeMinutes > 0) " · ${formatPlaytime(game.playtimeMinutes.toLong())}" else "")
         }?.let { it + family },
         below = perfectLine,
-        leading = { SteamImage(game.headerUrl, null, Modifier.size(width = 76.dp, height = 36.dp), shape = RoundedCornerShape(8.dp)) },
+        leading = {
+            if (game.isPerfect) PerfectThumb(game.headerUrl, seed = game.appId)
+            else SteamImage(game.headerUrl, null, Modifier.size(width = 76.dp, height = 36.dp), shape = RoundedCornerShape(8.dp))
+        },
         trailing = {
             if (game.isPerfect) {
-                PerfectBadge(26.dp)
+                TwinkleBadge(26.dp, seed = game.appId)
             } else {
                 Text(
                     "$pct%",
@@ -341,4 +348,4 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
     )
 }
 
-private val PerfectGold = Color(0xFFE0A21B)
+private val RareYellow = Color(0xFFE8B04A)

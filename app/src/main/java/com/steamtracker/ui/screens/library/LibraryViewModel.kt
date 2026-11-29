@@ -34,6 +34,8 @@ data class LibraryUiState(
     val sort: LibrarySort = LibrarySort.Recent,
     val filter: LibraryFilter = LibraryFilter.All,
     val sync: SyncState = SyncState.Idle,
+    /** appId → unlocked achievements under 10% of players. */
+    val rareByApp: Map<Int, Int> = emptyMap(),
 )
 
 private data class Controls(val query: String, val sort: LibrarySort, val filter: LibraryFilter)
@@ -44,14 +46,18 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
     private val filter = MutableStateFlow(LibraryFilter.All)
     private val controls = combine(query, sort, filter, ::Controls)
 
+    // Games together with their rare-achievement counts (combine takes five flows at most).
+    private val gamesWithRare = combine(repository.observeLibrary(), repository.observeRareCounts()) { g, r -> g to r }
+
     val state: StateFlow<LibraryUiState> = combine(
-        repository.observeLibrary(),
+        gamesWithRare,
         controls,
         repository.syncState,
         repository.account,
         repository.observeTotals(),
-    ) { games, ctl, sync, account, totals ->
+    ) { (games, rare), ctl, sync, account, totals ->
         LibraryUiState(
+            rareByApp = rare,
             loaded = true,
             account = account,
             games = games.applyControls(ctl),

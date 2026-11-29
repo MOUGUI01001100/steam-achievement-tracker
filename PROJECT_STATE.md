@@ -150,6 +150,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   spiky texture turning backwards every 18 s, gold conic sweep inside turning forwards every 6 s, soft-square mask,
   Steam's two icon shadows. Ray mask raised to 256 px; masks pre-built at start-up (`prewarmRareGlow`).
 
+- [x] 1.16.0: home list 100% rows = concept P5 "Medallion" (`library/PerfectMedallion.kt`): art with a Steam-blue
+  frame whose glow breathes (3 s), a sheen crossing every 4.5 s, badge with a twinkling sparkle; rows staggered by
+  app id. Subtitle "Perfected in 81 h · 8 rare" (per-game rare counts from `observeRareCounts`).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
