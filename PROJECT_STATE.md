@@ -140,6 +140,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   tap to reveal; descriptions come from GetPlayerAchievements `l=english` (worker route now allows `l`; redeploy).
   Game page refetches once per launch if a hidden achievement has no description.
 
+- [x] 1.15.1: rare glow redone from frame measurements: no hard rim; three blurred layers (wide halo 45%, 30 thin
+  rays as one pattern turning anticlockwise 18°/s, tight bright edge). Uses Modifier.blur (minSdk 31).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
