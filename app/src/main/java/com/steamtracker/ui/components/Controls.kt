@@ -48,6 +48,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.steamtracker.ui.theme.AppTheme
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.unit.sp
+import com.steamtracker.data.settings.NavTune
+import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.theme.Radius
 
 enum class ButtonVariant { Primary, Tinted, Gray, Danger }
@@ -65,6 +73,9 @@ fun AppButton(
     loading: Boolean = false,
 ) {
     val c = AppTheme.colors
+    val tune = buttonTune()
+    val h = if (large) tune.pillHeight.dp else (tune.pillHeight - 12f).coerceAtLeast(32f).dp
+    val shape = RoundedCornerShape(minOf(tune.pillCorner.dp, h / 2))
     val (bg, fg) = when (variant) {
         ButtonVariant.Primary -> c.primary to Color.White
         ButtonVariant.Tinted -> c.primarySoft to c.primary
@@ -74,9 +85,9 @@ fun AppButton(
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
-            .heightIn(min = if (large) 52.dp else 40.dp)
-            .squishy(interaction)
-            .clip(Ui.Pill)
+            .heightIn(min = h)
+            .squishy(interaction, tune.pillPress)
+            .clip(shape)
             .background(bg)
             .then(
                 if (variant == ButtonVariant.Primary) {
@@ -94,7 +105,8 @@ fun AppButton(
                 if (icon != null) Icon(icon, null, tint = fg.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(if (large) 21.dp else 18.dp))
                 Text(
                     text,
-                    style = (if (large) AppTheme.type.body else AppTheme.type.subheadline).copy(fontWeight = FontWeight.SemiBold),
+                    style = (if (large) AppTheme.type.body else AppTheme.type.subheadline)
+                        .copy(fontWeight = FontWeight.SemiBold, fontSize = if (large) tune.pillText.sp else (tune.pillText - 2f).sp),
                     color = fg.copy(alpha = if (enabled) 1f else 0.4f),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -108,21 +120,49 @@ fun AppButton(
 @Composable
 fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, prominent: Boolean = false) {
     val c = AppTheme.colors
+    val tune = buttonTune()
     val interaction = remember { MutableInteractionSource() }
+    val fill = Color.White.copy(alpha = tune.roundFill.coerceIn(0f, 1f))
+    val edge = (if (c.isDark) Color.White else Color.Black).copy(alpha = tune.roundBorder.coerceIn(0f, 1f))
     Box(
         modifier
-            .size(44.dp)
-            .squishy(interaction, 1.12f)
-            .shadow(if (c.isDark) 8.dp else 6.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black.copy(alpha = if (c.isDark) 0.5f else 0.12f))
+            .size(tune.roundSize.dp)
+            .squishy(interaction, tune.roundPress)
+            .shadow(
+                (if (c.isDark) 8.dp else 6.dp) * tune.roundShadow.coerceIn(0f, 2f),
+                CircleShape,
+                ambientColor = Color.Black,
+                spotColor = Color.Black.copy(alpha = ((if (c.isDark) 0.5f else 0.12f) * tune.roundShadow).coerceIn(0f, 1f)),
+            )
             .clip(CircleShape)
-            .background(if (prominent) c.primary else c.glassButton)
-            .border(Ui.Hairline, if (prominent) Color.White.copy(alpha = 0.18f) else c.glassButtonBorder, CircleShape)
+            .background(if (prominent) c.primary else fill)
+            .border(Ui.Hairline, if (prominent) Color.White.copy(alpha = 0.18f) else edge, CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription, tint = if (prominent) Color.White else c.text, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription, tint = if (prominent) Color.White else c.text, modifier = Modifier.size(tune.roundIcon.dp))
     }
 }
+
+/** Pop-up menu styled from Settings › Glass & blur (Buttons): corners, opacity, border, shadow. */
+@Composable
+fun AppDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val c = AppTheme.colors
+    val tune = buttonTune()
+    val shape = RoundedCornerShape(tune.menuRadius.dp)
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        shape = shape,
+        containerColor = c.surface.copy(alpha = tune.menuOpacity.coerceIn(0f, 1f)),
+        shadowElevation = tune.menuShadow.dp,
+        border = BorderStroke(Ui.Hairline, (if (c.isDark) Color.White else Color.Black).copy(alpha = tune.menuBorder.coerceIn(0f, 1f))),
+        content = content,
+    )
+}
+
+@Composable
+private fun buttonTune(): NavTune = appContainer().navTune.flow(AppTheme.colors.isDark).collectAsState().value
 
 /** White field on the grouped background (Agricompte input). */
 @Composable

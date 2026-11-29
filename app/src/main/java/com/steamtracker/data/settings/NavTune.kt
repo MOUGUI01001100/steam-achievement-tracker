@@ -60,6 +60,21 @@ data class NavTune(
     val ringStroke: Float = 5f,
     val titleSize: Float = 20f,
     val showTag: Float = 1f,
+    // Buttons: round glass buttons, pill buttons, pop-up menus
+    val roundSize: Float = 44f,
+    val roundIcon: Float = 22f,
+    val roundFill: Float = 0.11f,
+    val roundBorder: Float = 0.1f,
+    val roundShadow: Float = 1f,
+    val roundPress: Float = 1.12f,
+    val pillHeight: Float = 52f,
+    val pillCorner: Float = 32f,
+    val pillText: Float = 17f,
+    val pillPress: Float = 0.96f,
+    val menuRadius: Float = 14f,
+    val menuOpacity: Float = 1f,
+    val menuBorder: Float = 0.1f,
+    val menuShadow: Float = 8f,
 ) {
     fun get(key: String): Float = values()[key] ?: 0f
 
@@ -82,6 +97,20 @@ data class NavTune(
         "ringStroke" to ringStroke,
         "titleSize" to titleSize,
         "showTag" to showTag,
+        "roundSize" to roundSize,
+        "roundIcon" to roundIcon,
+        "roundFill" to roundFill,
+        "roundBorder" to roundBorder,
+        "roundShadow" to roundShadow,
+        "roundPress" to roundPress,
+        "pillHeight" to pillHeight,
+        "pillCorner" to pillCorner,
+        "pillText" to pillText,
+        "pillPress" to pillPress,
+        "menuRadius" to menuRadius,
+        "menuOpacity" to menuOpacity,
+        "menuBorder" to menuBorder,
+        "menuShadow" to menuShadow,
     )
 
     /** Returns a copy with [changes] applied; unknown keys and non-finite values are ignored. */
@@ -107,6 +136,20 @@ data class NavTune(
             v.getValue("ringStroke"),
             v.getValue("titleSize"),
             v.getValue("showTag"),
+            v.getValue("roundSize"),
+            v.getValue("roundIcon"),
+            v.getValue("roundFill"),
+            v.getValue("roundBorder"),
+            v.getValue("roundShadow"),
+            v.getValue("roundPress"),
+            v.getValue("pillHeight"),
+            v.getValue("pillCorner"),
+            v.getValue("pillText"),
+            v.getValue("pillPress"),
+            v.getValue("menuRadius"),
+            v.getValue("menuOpacity"),
+            v.getValue("menuBorder"),
+            v.getValue("menuShadow"),
         )
     }
 
@@ -165,6 +208,7 @@ data class NavTune(
             tint = 0f, sheen = 1f, rim = 1f, shadow = 1.05f, width = 266f, height = 72f, bottom = 19f, icon = 27f, label = 12f,
             pill = 0.31f, lens = 1.21f, magnify = 1.3f, slide = 510f,
             topHeight = 87f, topLevels = 6f, topBlur = 19f, topReach = 0.26f, tintTop = 1f, tintMid = 0.5f, tintEnd = 0.6f, showAt = 28f,
+            roundFill = 0.86f, roundBorder = 0.05f, menuBorder = 0.06f,
         )
 
         /** Glass-only presets (sizes and colours unchanged), as in Agricompte. */
@@ -176,7 +220,7 @@ data class NavTune(
     }
 }
 
-enum class TuneSection(val title: String) { Glass("Liquid glass"), Bar("Bar"), Pill("Active tab pill"), Top("Top blur"), Card("Next up card") }
+enum class TuneSection(val title: String) { Glass("Liquid glass"), Bar("Bar"), Pill("Active tab pill"), Top("Top blur"), Card("Next up card"), Buttons("Buttons") }
 
 /** Range, step, decimals and label of each setting (same ranges as Agricompte). */
 data class TuneSpec(val key: String, val label: String, val min: Float, val max: Float, val step: Float, val digits: Int, val section: TuneSection) {
@@ -227,6 +271,20 @@ val TuneSpecs = listOf(
     TuneSpec("ringStroke", "Ring thickness (dp)", 2f, 10f, 0.5f, 1, TuneSection.Card),
     TuneSpec("titleSize", "Title size (sp)", 14f, 28f, 0.5f, 1, TuneSection.Card),
     TuneSpec("showTag", "Show NEXT UP tag (0/1)", 0f, 1f, 1f, 0, TuneSection.Card),
+    TuneSpec("roundSize", "Round button size (dp)", 32f, 60f, 1f, 0, TuneSection.Buttons),
+    TuneSpec("roundIcon", "Round button icon (dp)", 16f, 30f, 1f, 0, TuneSection.Buttons),
+    TuneSpec("roundFill", "Round button glass fill", 0f, 1f, 0.01f, 2, TuneSection.Buttons),
+    TuneSpec("roundBorder", "Round button border", 0f, 0.6f, 0.01f, 2, TuneSection.Buttons),
+    TuneSpec("roundShadow", "Round button shadow", 0f, 2f, 0.05f, 2, TuneSection.Buttons),
+    TuneSpec("roundPress", "Round button swell on press", 1f, 1.3f, 0.01f, 2, TuneSection.Buttons),
+    TuneSpec("pillHeight", "Pill button height (dp)", 40f, 64f, 1f, 0, TuneSection.Buttons),
+    TuneSpec("pillCorner", "Pill button corners (dp)", 0f, 32f, 1f, 0, TuneSection.Buttons),
+    TuneSpec("pillText", "Pill button text (sp)", 13f, 20f, 0.5f, 1, TuneSection.Buttons),
+    TuneSpec("pillPress", "Pill button squeeze on press", 0.85f, 1f, 0.01f, 2, TuneSection.Buttons),
+    TuneSpec("menuRadius", "Menu corners (dp)", 0f, 28f, 1f, 0, TuneSection.Buttons),
+    TuneSpec("menuOpacity", "Menu opacity", 0.5f, 1f, 0.01f, 2, TuneSection.Buttons),
+    TuneSpec("menuBorder", "Menu border", 0f, 0.5f, 0.01f, 2, TuneSection.Buttons),
+    TuneSpec("menuShadow", "Menu shadow (dp)", 0f, 24f, 1f, 0, TuneSection.Buttons),
 )
 
 /**

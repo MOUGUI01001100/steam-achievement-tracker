@@ -35,6 +35,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import com.steamtracker.ui.components.AppDropdownMenu
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -140,6 +144,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 
         TuneSection.entries.forEach { section ->
             if (section == TuneSection.Top) PreviewTiles()
+            if (section == TuneSection.Buttons) ButtonsPreview()
             if (section == TuneSection.Card) {
                 Box(Modifier.onGloballyPositioned { previewTop = it.positionInRoot().y }) { CardPreview(nextUp) }
             }
@@ -150,6 +155,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
                 title = section.title,
                 footer = when (section) {
                     TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
+                    TuneSection.Buttons -> "Round buttons: search and back. Pill buttons: Sync now, Copy values, Reset… Menus: the All games and sort menus on Library."
                     TuneSection.Card -> "The card is a live preview of your Next up game. It stays pinned at the top while you scroll these sliders."
                     TuneSection.Top -> "On this screen the top blur is always on, so you can see changes. Elsewhere it appears after scrolling. The blur needs Android 13 or newer."
                     else -> null
@@ -203,6 +209,31 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 private fun CardPreview(game: Game?) {
     if (game != null) NextUpCard(game, onClick = {})
     else GroupFooter("Sync your library to preview the card: it shows the started game closest to 100%.")
+}
+
+/** Real buttons and a menu, drawn with the current Buttons values. */
+@Composable
+private fun ButtonsPreview() {
+    val c = AppTheme.colors
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassIconButton(Icons.Rounded.Search, "Search (preview)", {})
+            GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back (preview)", {})
+            Box {
+                AppButton("Recently played", { menu = true }, variant = ButtonVariant.Tinted, large = false)
+                AppDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    listOf("Recently played", "Progress", "Recent unlocks", "Name").forEach {
+                        DropdownMenuItem(text = { Text(it, color = c.text) }, onClick = { menu = false })
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppButton("Sync now", {}, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1f))
+            AppButton("Reset", {}, variant = ButtonVariant.Gray, modifier = Modifier.weight(1f))
+        }
+    }
 }
 
 /** A strip of bright colours, easy to read through the glass and the blur. */

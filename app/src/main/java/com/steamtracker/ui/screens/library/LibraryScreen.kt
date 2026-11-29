@@ -64,6 +64,7 @@ import com.steamtracker.data.local.isPerfect
 import com.steamtracker.data.local.progress
 import com.steamtracker.ui.appViewModel
 import com.steamtracker.ui.components.AppButton
+import com.steamtracker.ui.components.AppDropdownMenu
 import com.steamtracker.ui.components.ButtonVariant
 import com.steamtracker.ui.components.Card
 import com.steamtracker.ui.components.EmptyState
@@ -227,7 +228,7 @@ private fun SectionHeader(
                 Text("$count", style = AppTheme.type.title3, color = c.muted)
                 Icon(Icons.Rounded.KeyboardArrowDown, "Filter games", tint = c.muted, modifier = Modifier.size(20.dp))
             }
-            DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
+            AppDropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
                 LibraryFilter.entries.forEach { f ->
                     DropdownMenuItem(
                         text = { Text(if (f == LibraryFilter.All) "All games" else f.label, fontWeight = if (f == filter) FontWeight.Bold else null) },
@@ -245,7 +246,7 @@ private fun SectionHeader(
                 Text(sort.label, style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.primary)
                 Icon(Icons.Rounded.KeyboardArrowDown, "Sort games", tint = c.primary, modifier = Modifier.size(18.dp))
             }
-            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+            AppDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                 LibrarySort.entries.forEach { s ->
                     DropdownMenuItem(
                         text = { Text(s.label, fontWeight = if (s == sort) FontWeight.Bold else null) },

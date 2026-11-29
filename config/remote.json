@@ -44,7 +44,21 @@
       "ringSize": 56,
       "ringStroke": 10,
       "titleSize": 20,
-      "showTag": 1
+      "showTag": 1,
+      "roundSize": 44,
+      "roundIcon": 22,
+      "roundFill": 0.11,
+      "roundBorder": 0.1,
+      "roundShadow": 1,
+      "roundPress": 1.12,
+      "pillHeight": 52,
+      "pillCorner": 32,
+      "pillText": 17,
+      "pillPress": 0.96,
+      "menuRadius": 14,
+      "menuOpacity": 1,
+      "menuBorder": 0.1,
+      "menuShadow": 8
     },
     "light": {
       "refraction": 30,
@@ -89,7 +103,21 @@
       "ringSize": 58,
       "ringStroke": 5,
       "titleSize": 20,
-      "showTag": 1
+      "showTag": 1,
+      "roundSize": 44,
+      "roundIcon": 22,
+      "roundFill": 0.86,
+      "roundBorder": 0.05,
+      "roundShadow": 1,
+      "roundPress": 1.12,
+      "pillHeight": 52,
+      "pillCorner": 32,
+      "pillText": 17,
+      "pillPress": 0.96,
+      "menuRadius": 14,
+      "menuOpacity": 1,
+      "menuBorder": 0.06,
+      "menuShadow": 8
     }
   }
 }
