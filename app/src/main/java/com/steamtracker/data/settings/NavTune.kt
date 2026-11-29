@@ -64,12 +64,12 @@ data class NavTune(
     }
 
     companion object {
-        /** Lahcen's dark-mode values from Agricompte (20/11/2026). */
+        /** Lahcen's dark-mode values, tuned in Settings › Navigation bar (29/11/2026). */
         val DarkDefault = NavTune(
-            refraction = 25f, bezel = 40f, ior = 1.85f, chroma = 0f, saturation = 2f, brightness = 0f, specular = 0.15f,
-            sharpness = 12f, lightAngle = 110f, glassBlur = 2f, restZoom = 1.2f,
-            tint = 0f, sheen = 0.1f, rim = 0.4f, shadow = 0.6f, width = 284f, height = 70f, bottom = 20f, icon = 25f, label = 12f,
-            pill = 0.08f, lens = 1.21f, magnify = 2f, slide = 510f,
+            refraction = 50f, bezel = 40f, ior = 3f, chroma = 0.1f, saturation = 1.4f, brightness = 0f, specular = 0.2f,
+            sharpness = 12f, lightAngle = -180f, glassBlur = 1f, restZoom = 1f,
+            tint = 0.2f, sheen = 0f, rim = 2f, shadow = 0.6f, width = 284f, height = 70f, bottom = 20f, icon = 25f, label = 12f,
+            pill = 0.11f, lens = 1.2f, magnify = 1.5f, slide = 600f,
         )
 
         /** Lahcen's light-mode values from Agricompte (22/11/2026). */
