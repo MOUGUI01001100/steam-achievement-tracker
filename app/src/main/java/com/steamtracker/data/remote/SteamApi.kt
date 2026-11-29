@@ -41,6 +41,9 @@ data class SchemaAchievementDto(
     val iconGrayUrl: String,
 )
 
+/** A Steam store search result. */
+data class StoreHit(val appId: Int, val name: String, val imageUrl: String)
+
 data class PlayerAchievementDto(val apiName: String, val achieved: Boolean, val unlockTime: Long)
 
 /**
@@ -87,6 +90,34 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
                 hasStats = it.optBoolean("has_community_visible_stats", true),
             )
         }
+    }
+
+    /**
+     * Games played in the last two weeks. Unlike [getOwnedGames] this also lists Steam Family
+     * (shared) games. No last-played time: callers use playtime changes instead.
+     */
+    suspend fun getRecentlyPlayedGames(key: String, steamId: String): List<OwnedGameDto> {
+        val json = get("/IPlayerService/GetRecentlyPlayedGames/v1/", "key" to key, "steamid" to steamId, "count" to "0")
+        val games = json.optJSONObject("response")?.optJSONArray("games") ?: return emptyList()
+        return games.objects().map {
+            OwnedGameDto(
+                appId = it.getInt("appid"),
+                name = it.optString("name", "App ${it.getInt("appid")}"),
+                playtimeMinutes = it.optInt("playtime_forever"),
+                lastPlayed = 0,
+                iconHash = it.optString("img_icon_url"),
+                hasStats = true,
+            )
+        }
+    }
+
+    /** Steam store search (no key). Use with a client whose base URL is the store. */
+    suspend fun searchStore(term: String): List<StoreHit> {
+        val json = get("/api/storesearch/", "term" to term, "l" to "english", "cc" to "US")
+        val items = json.optJSONArray("items") ?: return emptyList()
+        return items.objects()
+            .filter { it.optString("type", "app") == "app" }
+            .map { StoreHit(it.getInt("id"), it.optString("name"), it.optString("tiny_image")) }
     }
 
     suspend fun getSchemaAchievements(key: String, appId: Int): List<SchemaAchievementDto> {

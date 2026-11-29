@@ -9,6 +9,7 @@ import com.steamtracker.data.remote.OwnedGameDto
 import com.steamtracker.data.remote.ProfileInput
 import com.steamtracker.data.remote.SteamApi
 import com.steamtracker.data.remote.SteamException
+import com.steamtracker.data.remote.StoreHit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -17,6 +18,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -41,6 +43,9 @@ class SteamRepository(
 ) {
     val account: StateFlow<Account?> = accounts.account
 
+    /** Steam store (search only; no key). */
+    private val store = SteamApi("https://store.steampowered.com")
+
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
     private val syncMutex = Mutex()
@@ -56,6 +61,7 @@ class SteamRepository(
     fun observeGame(appId: Int) = dao.observeGame(appId)
     fun observeAchievements(appId: Int) = dao.observeAchievements(appId)
     fun observeTotals() = dao.observeTotals()
+    fun observeAllGameIds() = dao.observeGameIds().map { it.toSet() }
     fun observeRarest(limit: Int = 25) = dao.observeRarestUnlocked(limit)
     fun observeRecent(limit: Int = 25) = dao.observeRecentUnlocks(limit)
 
@@ -120,17 +126,40 @@ class SteamRepository(
         if (!syncMutex.tryLock()) return
         try {
             _syncState.value = SyncState.Running(0, 0)
-            val owned = withApi(account.apiKey) { it.getOwnedGames(account.apiKey, account.steamId) }
+            val key = account.apiKey
+            val owned = withApi(key) { it.getOwnedGames(key, account.steamId) }
+            val ownedIds = owned.map { it.appId }.toSet()
             val existing = dao.getAllGames().associateBy { it.appId }
 
-            dao.upsertGames(owned.map { dto -> mergeGame(dto, existing[dto.appId]) })
-            dao.deleteGamesNotIn(owned.map { it.appId })
+            // Steam Family games aren't "owned": pick up the ones played in the last two weeks.
+            // Optional: an older sign-in helper doesn't forward this call, so failures are ignored.
+            val now = System.currentTimeMillis() / 1000
+            val recentShared = runCatching { withApi(key) { it.getRecentlyPlayedGames(key, account.steamId) } }
+                .getOrDefault(emptyList())
+                .filter { it.appId !in ownedIds }
+                .map { dto ->
+                    val old = existing[dto.appId]
+                    // No last-played time in this call: a playtime change means "played since".
+                    dto.copy(lastPlayed = if (old == null || old.playtimeMinutes != dto.playtimeMinutes) now else old.lastPlayed)
+                }
+            val keptShared = existing.values.filter { it.shared && it.appId !in ownedIds }.map { it.appId }
+
+            dao.upsertGames(
+                owned.map { dto -> mergeGame(dto, existing[dto.appId]) } +
+                    recentShared.map { dto -> mergeGame(dto, existing[dto.appId], shared = true) },
+            )
+            dao.deleteGamesNotIn((ownedIds + recentShared.map { it.appId } + keptShared).toList())
             dao.deleteOrphanAchievements()
 
-            val toFetch = owned.filter { dto ->
+            val stale = { dto: OwnedGameDto ->
                 val old = existing[dto.appId]
-                dto.hasStats && (full || old == null || old.totalAchievements < 0 || old.syncedLastPlayed != dto.lastPlayed)
+                full || old == null || old.totalAchievements < 0 || old.syncedLastPlayed != dto.lastPlayed
             }
+            val recentIds = recentShared.map { it.appId }.toSet()
+            val toFetch = owned.filter { it.hasStats && stale(it) } +
+                recentShared.filter(stale) +
+                // A full refresh also re-reads shared games added by hand.
+                (if (full) keptShared.filter { it !in recentIds }.mapNotNull { existing[it]?.toDto() } else emptyList())
             var done = 0
             val progressLock = Mutex()
             _syncState.value = SyncState.Running(0, toFetch.size)
@@ -168,7 +197,35 @@ class SteamRepository(
         )
     }
 
-    private fun mergeGame(dto: OwnedGameDto, old: Game?) = Game(
+    /**
+     * Adds a Steam Family game the user has played (Steam's API lists only owned games).
+     * Fails with a readable message when the game has no achievements or no data on this profile.
+     */
+    suspend fun addSharedGame(hit: StoreHit): Result<Unit> = runCatching {
+        val account = accounts.account.value ?: error("Not signed in.")
+        val key = account.apiKey
+        if (dao.getAllGames().any { it.appId == hit.appId }) return@runCatching
+        val schema = withApi(key) { it.getSchemaAchievements(key, hit.appId) }
+        require(schema.isNotEmpty()) { "${hit.name} has no Steam achievements." }
+        val player = withApi(key) { it.getPlayerAchievements(key, account.steamId, hit.appId) }
+        requireNotNull(player) { "Steam has no achievement data for ${hit.name} on your profile yet. Play it once, then try again." }
+        val lastUnlock = player.maxOfOrNull { it.unlockTime } ?: 0
+        val dto = OwnedGameDto(hit.appId, hit.name, 0, lastUnlock, "", true)
+        dao.upsertGames(listOf(mergeGame(dto, null, shared = true)))
+        fetchGameAchievements(account, dto)
+    }
+
+    /** Removes a shared game that was added to the list. Owned games come back on the next sync. */
+    suspend fun removeGame(appId: Int) {
+        dao.deleteGame(appId)
+        dao.deleteOrphanAchievements()
+    }
+
+    suspend fun searchStore(term: String): Result<List<StoreHit>> = runCatching { store.searchStore(term) }
+
+    private fun Game.toDto() = OwnedGameDto(appId, name, playtimeMinutes, lastPlayed, iconHash, true)
+
+    private fun mergeGame(dto: OwnedGameDto, old: Game?, shared: Boolean = false) = Game(
         appId = dto.appId,
         name = dto.name,
         playtimeMinutes = dto.playtimeMinutes,
@@ -178,6 +235,7 @@ class SteamRepository(
         unlockedAchievements = old?.unlockedAchievements ?: 0,
         syncedLastPlayed = old?.syncedLastPlayed ?: -1,
         lastUnlockTime = old?.lastUnlockTime ?: 0,
+        shared = shared,
     )
 
     private suspend fun fetchGameAchievements(account: Account, dto: OwnedGameDto) {
