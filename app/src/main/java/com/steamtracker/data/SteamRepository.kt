@@ -57,6 +57,15 @@ class SteamRepository(
         syncJob = scope.launch { syncLibrary(full) }
     }
 
+    /**
+     * Quick sync when the app comes back to the screen, so "Recently played" follows what you just
+     * played. Only the changed games are re-read; skipped if the last sync is under [minAgeMs] old.
+     */
+    fun syncIfStale(minAgeMs: Long = 5 * 60 * 1000L) {
+        val account = accounts.account.value ?: return
+        if (System.currentTimeMillis() - account.lastSync >= minAgeMs) startSync()
+    }
+
     fun observeLibrary() = dao.observeGamesWithAchievements()
     fun observeGame(appId: Int) = dao.observeGame(appId)
     fun observeAchievements(appId: Int) = dao.observeAchievements(appId)
