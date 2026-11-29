@@ -183,6 +183,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   achievements every 10 s (`repository.checkNewUnlocks`); high-priority notification with icon, description and
   rarity per new unlock. Started on app launch, after reboot/update (`WatchRestartReceiver`); stops when turned off.
 
+- [x] 1.19.1: the Steam Family game being played right now is added to the list at once (from the profile's
+  `gameid`/`gameextrainfo`), instead of waiting for Steam's "recently played"; so notifications work for it too.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

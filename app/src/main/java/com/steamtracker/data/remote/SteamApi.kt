@@ -22,7 +22,7 @@ sealed class SteamException(message: String) : Exception(message) {
 }
 
 /** [inGameAppId] is set while the player is in a game (public profile), from Steam's "gameid". */
-data class PlayerSummaryDto(val steamId: String, val personaName: String, val avatarUrl: String, val profileUrl: String, val inGameAppId: Int? = null)
+data class PlayerSummaryDto(val steamId: String, val personaName: String, val avatarUrl: String, val profileUrl: String, val inGameAppId: Int? = null, val inGameName: String = "")
 
 data class OwnedGameDto(
     val appId: Int,
@@ -71,6 +71,7 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
             avatarUrl = p.optString("avatarfull"),
             profileUrl = p.optString("profileurl"),
             inGameAppId = p.optString("gameid").toIntOrNull(),
+            inGameName = p.optString("gameextrainfo"),
         )
     }
 

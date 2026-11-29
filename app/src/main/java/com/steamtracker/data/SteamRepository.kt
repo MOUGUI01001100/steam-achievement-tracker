@@ -87,7 +87,7 @@ class SteamRepository(
     suspend fun checkNewUnlocks(appId: Int): List<Achievement> {
         val game = dao.getAllGames().firstOrNull { it.appId == appId }
         if (game == null) {
-            startSync(quiet = true) // a game not in the list yet: pick it up, announce from next time
+            syncLibrary(quiet = true) // a game not in the list yet (e.g. Steam Family): add it, announce from next time
             return emptyList()
         }
         if (game.totalAchievements < 0) {
@@ -181,7 +181,8 @@ class SteamRepository(
         try {
             show(SyncState.Running(0, 0))
             val key = account.apiKey
-            runCatching { withApi(key) { it.getPlayerSummary(key, account.steamId) } }.onSuccess { _nowPlaying.value = it.inGameAppId }
+            val summary = runCatching { withApi(key) { it.getPlayerSummary(key, account.steamId) } }.getOrNull()
+            summary?.let { _nowPlaying.value = it.inGameAppId }
             val owned = withApi(key) { it.getOwnedGames(key, account.steamId) }
             val ownedIds = owned.map { it.appId }.toSet()
             val existing = dao.getAllGames().associateBy { it.appId }
@@ -193,6 +194,16 @@ class SteamRepository(
                 .filter { it.appId !in ownedIds }
                 // Steam gives no last-played time for shared games; their newest unlock is the best real time we have.
                 .map { dto -> dto.copy(lastPlayed = existing[dto.appId]?.lastUnlockTime ?: 0) }
+                .let { list ->
+                    // The game being played right now, from Steam Family: Steam only lists it under
+                    // "recently played" after a while, so add it straight away from the profile.
+                    val id = summary?.inGameAppId
+                    if (id == null || id in ownedIds) return@let list
+                    val now = System.currentTimeMillis() / 1000
+                    val playing = list.firstOrNull { it.appId == id }
+                        ?: OwnedGameDto(id, summary?.inGameName.orEmpty().ifBlank { existing[id]?.name ?: "Game $id" }, existing[id]?.playtimeMinutes ?: 0, 0, existing[id]?.iconHash ?: "", true)
+                    list.filter { it.appId != id } + playing.copy(lastPlayed = now)
+                }
             val recentIds = recentShared.map { it.appId }.toSet()
             val keptShared = existing.values.filter { it.shared && it.appId !in ownedIds }.map { it.appId }
 
