@@ -79,6 +79,8 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.7.1: update check uses github.com/<repo>/releases/latest redirect (no rate limit) before the API
   (anonymous API = 60 req/h per IP, mobile CGNAT ran out → "Couldn't check for updates"). APK URL assumes
   the release asset name steam-tracker-<version>.apk — keep release.yml naming.
+- [x] 1.8.0: Buttons section in Glass & blur (round glass buttons, pill buttons, pop-up menus; live preview);
+  `round*`, `pill*` (pillHeight/Corner/Text/Press), `menu*` keys in NavTune + remote.json. `AppDropdownMenu` for menus.
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
