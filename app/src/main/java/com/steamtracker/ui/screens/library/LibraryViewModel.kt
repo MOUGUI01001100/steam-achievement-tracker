@@ -6,6 +6,7 @@ import com.steamtracker.data.SteamRepository
 import com.steamtracker.data.SyncState
 import com.steamtracker.data.account.Account
 import com.steamtracker.data.local.Game
+import com.steamtracker.data.local.latestUnlockGame
 import com.steamtracker.data.local.LibraryTotals
 import com.steamtracker.data.local.isPerfect
 import com.steamtracker.data.local.progress
@@ -55,9 +56,7 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
             account = account,
             games = games.applyControls(ctl),
             totals = totals,
-            nextUp = games
-                .filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 && !it.isPerfect }
-                .maxWithOrNull(compareBy<Game> { it.progress }.thenBy { it.lastPlayed }),
+            nextUp = games.latestUnlockGame(),
             perfect = games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime },
             libraryCount = games.size,
             query = ctl.query,

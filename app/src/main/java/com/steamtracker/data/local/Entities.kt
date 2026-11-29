@@ -69,3 +69,7 @@ data class LibraryTotals(
     val playtimeMinutes: Long,
     val averageCompletion: Double?,
 )
+
+/** The game where the most recent achievement was unlocked (the home card); null before any unlock. */
+fun List<Game>.latestUnlockGame(): Game? =
+    filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 }.maxByOrNull { it.lastUnlockTime }
