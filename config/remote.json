@@ -33,7 +33,18 @@
       "tintTop": 0.72,
       "tintMid": 0.6,
       "tintEnd": 0.78,
-      "showAt": 28
+      "showAt": 28,
+      "cardHeight": 236,
+      "cardRadius": 30,
+      "panelRadius": 24,
+      "panelTint": 0.42,
+      "panelRefraction": 20,
+      "panelBezel": 16,
+      "panelBlur": 10,
+      "ringSize": 58,
+      "ringStroke": 5,
+      "titleSize": 20,
+      "showTag": 1
     },
     "light": {
       "refraction": 30,
@@ -67,7 +78,18 @@
       "tintTop": 1,
       "tintMid": 0.5,
       "tintEnd": 0.6,
-      "showAt": 28
+      "showAt": 28,
+      "cardHeight": 236,
+      "cardRadius": 30,
+      "panelRadius": 24,
+      "panelTint": 0.42,
+      "panelRefraction": 20,
+      "panelBezel": 16,
+      "panelBlur": 10,
+      "ringSize": 58,
+      "ringStroke": 5,
+      "titleSize": 20,
+      "showTag": 1
     }
   }
 }

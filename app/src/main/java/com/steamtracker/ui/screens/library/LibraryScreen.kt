@@ -134,7 +134,7 @@ fun LibraryScreen(
             }
             item(key = "sync") { SyncStatus(state.sync, onRetry = viewModel::refresh) }
             state.nextUp?.takeIf { !showSearch }?.let { game ->
-                item(key = "nextUp") { NextUpBanner(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 18.dp)) }
+                item(key = "nextUp") { NextUpCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 18.dp)) }
             }
             item(key = "section") {
                 SectionHeader(
@@ -198,92 +198,6 @@ private fun Header(
             ProgressRing(progress, size = 48.dp, stroke = 3.dp, color = c.success, track = c.surfaceAlt) {
                 if (!avatarUrl.isNullOrBlank()) SteamImage(avatarUrl, "Avatar, ${(progress * 100).roundToInt()}% complete", Modifier.size(38.dp), shape = CircleShape)
                 else Text("${(progress * 100).roundToInt()}%", style = AppTheme.type.caption, color = c.text)
-            }
-        }
-    }
-}
-
-/** Key art of the game closest to 100%, with a glass panel: name, progress, achievements left and View. */
-@Composable
-private fun NextUpBanner(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val left = game.totalAchievements - game.unlockedAchievements
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(212.dp)
-            .squishy(interaction, scaleTo = 0.98f)
-            .clip(RoundedCornerShape(Radius.lg))
-            .background(Color(0xFF1C1C1E))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-    ) {
-        // The header image is always available; the wider library hero covers it when the game has one.
-        AsyncImage(game.headerUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
-            ),
-        )
-        Text(
-            "NEXT UP",
-            color = Color.White,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.6.sp,
-            modifier = Modifier
-                .padding(14.dp)
-                .clip(Ui.Pill)
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-        )
-        Row(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(12.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Radius.md))
-                .background(Color(0xFF121216).copy(alpha = 0.72f))
-                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(Radius.md))
-                .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    game.name,
-                    color = Color.White,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProgressBar(
-                        game.progress,
-                        Modifier.weight(1f),
-                        height = 4.dp,
-                        color = Color(0xFF30D158),
-                        track = Color.White.copy(alpha = 0.18f),
-                    )
-                    Text(
-                        "${game.unlockedAchievements} of ${game.totalAchievements} · $left left",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                    )
-                }
-            }
-            Box(
-                Modifier
-                    .heightIn(min = 44.dp)
-                    .clip(Ui.Pill)
-                    .background(Color.White)
-                    .clickable(onClick = onClick)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("View", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
