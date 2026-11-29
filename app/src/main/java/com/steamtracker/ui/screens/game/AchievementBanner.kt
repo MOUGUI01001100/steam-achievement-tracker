@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +76,7 @@ private const val LOOP_S = 60f
  * top right, stars dropping out of the top edge, and a glint hopping around the badge.
  */
 @Composable
-fun AchievementBanner(game: Game, icons: List<String> = emptyList(), modifier: Modifier = Modifier) {
+fun AchievementBanner(game: Game, icons: List<String> = emptyList(), rare: Int = 0, modifier: Modifier = Modifier) {
     val perfect = game.isPerfect
     val pct = (game.progress * 100).roundToInt()
     val total = game.totalAchievements.coerceAtLeast(0)
@@ -91,6 +92,7 @@ fun AchievementBanner(game: Game, icons: List<String> = emptyList(), modifier: M
             .background(Brush.horizontalGradient(if (perfect) PanelPerfect else PanelNormal))
             .clearAndSetSemantics {
                 contentDescription = "${game.unlockedAchievements} of $total achievements unlocked, $pct percent" +
+                    (if (rare > 0) ", $rare rare" else "") +
                     if (perfect) ", perfect game" else ""
             },
     ) {
@@ -107,16 +109,22 @@ fun AchievementBanner(game: Game, icons: List<String> = emptyList(), modifier: M
                 if (perfect) Canvas(Modifier.size(width = 31.dp, height = 34.1.dp)) { drawBadgeGlint(clock) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    buildAnnotatedString {
-                        append("${game.unlockedAchievements}/$total achievements unlocked ")
-                        withStyle(SpanStyle(color = PercentGrey)) { append("($pct%)") }
-                    },
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Normal,
-                    maxLines = 1,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        buildAnnotatedString {
+                            append("${game.unlockedAchievements}/$total achievements unlocked ")
+                            withStyle(SpanStyle(color = PercentGrey)) { append("($pct%)") }
+                        },
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // Steam: rare achievements count in gold on the right.
+                    if (rare > 0) Text("$rare rare", color = RareGold, fontSize = 15.sp, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                }
                 Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)).background(Color(0x33000000))) {
                     Box(Modifier.fillMaxWidth(game.progress.coerceIn(0f, 1f)).height(9.dp).clip(RoundedCornerShape(50)).background(SteamBlue))
                 }

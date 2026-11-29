@@ -38,6 +38,7 @@ import com.steamtracker.ui.components.AlertAction
 import com.steamtracker.ui.components.IOSAlert
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -94,7 +95,7 @@ fun GameDetailScreen(
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                 ) {
                     item(key = "hero") { Banner(game) }
-                    item(key = "summary") { Summary(game, state.bannerIcons, pad.padding(top = 4.dp, bottom = 16.dp)) }
+                    item(key = "summary") { Summary(game, state.bannerIcons, state.rareCount, pad.padding(top = 4.dp, bottom = 16.dp)) }
                     item(key = "controls") {
                         Column(pad.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SegmentedControl(AchievementFilter.entries.map { it.label }, state.filter.ordinal, { viewModel.onFilterChange(AchievementFilter.entries[it]) })
@@ -154,14 +155,14 @@ private fun Banner(game: Game) {
 }
 
 @Composable
-private fun Summary(game: Game, icons: List<String>, modifier: Modifier = Modifier) {
+private fun Summary(game: Game, icons: List<String>, rare: Int, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (game.totalAchievements < 0) {
             Text("Loading achievements…", style = AppTheme.type.subheadline, color = c.muted)
         } else {
             // Steam app style: "40/51 achievements unlocked (78%)", animated stars at 100%.
-            AchievementBanner(game, icons)
+            AchievementBanner(game, icons, rare)
         }
         val info = buildString {
             if (game.shared) append("Family library")
@@ -182,23 +183,29 @@ private fun Summary(game: Game, icons: List<String>, modifier: Modifier = Modifi
 private fun AchievementRow(achievement: Achievement, revealed: Boolean, onToggleReveal: () -> Unit) {
     val c = AppTheme.colors
     val a = achievement
-    val secret = a.hidden && !a.achieved && !revealed
-    val canReveal = a.hidden && !a.achieved && a.description.isNotBlank()
+    // Steam: a locked hidden achievement is a "Hidden achievement" row; tapping it shows the details.
+    val hiddenLocked = a.hidden && !a.achieved
+    val secret = hiddenLocked && !revealed
     ListRow(
         title = if (secret) "Hidden achievement" else a.displayName,
         subtitle = when {
-            secret && canReveal -> "Tap to reveal"
-            secret -> "Details are hidden until unlocked"
-            else -> a.description
+            secret -> "Tap to reveal"
+            a.description.isNotBlank() -> a.description
+            hiddenLocked -> "Steam gives no description for this one."
+            else -> null
         },
         leading = {
-            SteamImage(
-                if (a.achieved) a.iconUrl else a.iconGrayUrl.ifBlank { a.iconUrl },
-                null,
-                Modifier.size(44.dp),
-                shape = RoundedCornerShape(10.dp),
-                grayscale = !a.achieved,
-            )
+            when {
+                secret -> Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceAlt),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Lock, null, tint = c.muted, modifier = Modifier.size(20.dp)) }
+                a.achieved && isRare(a.globalPercent) -> RareGlowIcon(a.iconUrl, 44.dp, cornerRadius = 10.dp)
+                a.achieved -> SteamImage(a.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp))
+                // Locked: Steam's own grey icon at full strength, like the Steam app.
+                a.iconGrayUrl.isNotBlank() -> SteamImage(a.iconGrayUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp))
+                else -> SteamImage(a.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp), grayscale = true)
+            }
         },
         below = {
             Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,11 +215,11 @@ private fun AchievementRow(achievement: Achievement, revealed: Boolean, onToggle
                     if (a.unlockTime > 0) Text(formatUnixDate(a.unlockTime), style = AppTheme.type.footnote, color = c.muted)
                 } else {
                     Icon(Icons.Rounded.Lock, null, tint = c.faint, modifier = Modifier.size(15.dp))
-                    Text("Locked", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.Medium), color = c.muted)
+                    Text(if (secret) "Hidden" else "Locked", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.Medium), color = c.muted)
                 }
             }
         },
-        onClick = if (canReveal) onToggleReveal else null,
+        onClick = if (hiddenLocked) onToggleReveal else null,
         chevron = false,
     )
 }

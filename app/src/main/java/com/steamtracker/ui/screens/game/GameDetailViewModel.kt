@@ -23,6 +23,8 @@ data class GameDetailUiState(
     val achievements: List<Achievement> = emptyList(),
     /** Unlocked achievement icons (rarest first) for the 100% banner's background pattern. */
     val bannerIcons: List<String> = emptyList(),
+    /** Unlocked achievements fewer than 10% of players have (Steam's "rare"). */
+    val rareCount: Int = 0,
     val filter: AchievementFilter = AchievementFilter.All,
     val sort: AchievementSort = AchievementSort.Recent,
     val revealed: Set<String> = emptySet(),
@@ -53,6 +55,7 @@ class GameDetailViewModel(private val appId: Int, private val repository: SteamR
                 .sortedBy { if (it.globalPercent < 0) 101.0 else it.globalPercent }
                 .take(10)
                 .map { it.iconUrl },
+            rareCount = list.count { it.achieved && isRare(it.globalPercent) },
             filter = ctl.filter,
             sort = ctl.sort,
             revealed = ctl.revealed,
@@ -65,8 +68,19 @@ class GameDetailViewModel(private val appId: Int, private val repository: SteamR
         // Fetch on first open if this game was never synced.
         viewModelScope.launch {
             val game = repository.observeGame(appId).first()
-            if (game != null && game.totalAchievements < 0) refresh()
+            if (game != null && game.totalAchievements < 0) {
+                refresh()
+            } else if (appId !in describedThisSession) {
+                // Older syncs had no descriptions for hidden achievements; fetch them once per launch.
+                describedThisSession += appId
+                val list = repository.observeAchievements(appId).first()
+                if (list.any { it.hidden && !it.achieved && it.description.isBlank() }) refresh()
+            }
         }
+    }
+
+    private companion object {
+        val describedThisSession = mutableSetOf<Int>()
     }
 
     fun onFilterChange(value: AchievementFilter) = controls.update { it.copy(filter = value) }
