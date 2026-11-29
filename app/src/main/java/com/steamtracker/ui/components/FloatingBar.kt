@@ -86,3 +86,34 @@ fun FloatingBarLayer(state: FloatingBarState, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * Menus and alerts drawn inside the app window (not as Android pop-up windows, which cannot see the
+ * page), above the page, so they can be liquid glass like iOS 26. Without a host (sign-in screen)
+ * callers fall back to the system pop-ups.
+ */
+@Stable
+class OverlayHost {
+    internal val entries = mutableStateListOf<State<@Composable () -> Unit>>()
+}
+
+val LocalOverlayHost = staticCompositionLocalOf<OverlayHost?> { null }
+
+/** Shows [content] in the overlay layer while this is composed. Returns false when there is no host. */
+@Composable
+fun InAppOverlay(content: @Composable () -> Unit): Boolean {
+    val host = LocalOverlayHost.current ?: return false
+    val c = rememberUpdatedState(content)
+    DisposableEffect(host) {
+        host.entries.add(c)
+        onDispose { host.entries.remove(c) }
+    }
+    return true
+}
+
+@Composable
+fun OverlayLayer(host: OverlayHost) {
+    CompositionLocalProvider(LocalInFloatingLayer provides true) {
+        host.entries.forEach { it.value() }
+    }
+}

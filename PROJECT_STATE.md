@@ -85,7 +85,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   drawn above the page (outside the glass source) so round GlassIconButtons there are real liquid glass
   (`roundGlass`, `roundRefraction/Bezel/Blur`). Library: search + avatar ring float top-right; back buttons float.
   Glass & blur pins Card and Buttons previews in the floating layer. More card keys: subtitleSize, ringTrack,
-  ringText, panelPad, panelMargin, artDim, artFocus, tagGlass. Menus stay frosted (popup = separate window).
+  ringText, panelPad, panelMargin, artDim, artFocus, tagGlass.
+- [x] 1.10.0: menus (`BoxScope.AppDropdownMenu`) and alerts (`IOSAlert`) drawn in-window via `OverlayHost`/
+  `InAppOverlay` above the page → liquid glass (`menu*`, `alert*` keys, section "Menus & alerts"); system popup/dialog
+  fallback without host (sign-in) or glass off. UpdatePrompt moved inside MainScaffold when signed in.
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.

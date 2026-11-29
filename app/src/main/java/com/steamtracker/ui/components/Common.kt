@@ -37,6 +37,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.draw.shadow
+import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.theme.AppTheme
 import com.steamtracker.ui.theme.Radius
 import java.util.Locale
@@ -138,13 +143,55 @@ fun IOSAlert(
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val c = AppTheme.colors
+    val tune = appContainer().navTune.flow(c.isDark).collectAsState().value
+    val backdrop = LocalGlassBackdrop.current
+    val shape = RoundedCornerShape(tune.alertRadius.dp)
+    // iOS 26: a liquid glass alert drawn in the app's overlay layer; the system dialog otherwise.
+    if (backdrop != null && tune.alertGlass >= 0.5f && LocalOverlayHost.current != null) {
+        val look = tune.glassLook().copy(refraction = tune.alertRefraction.dp, bezel = tune.alertBezel.dp, blur = tune.alertBlur.dp, zoom = 1f)
+        BackHandler(enabled = dismissible, onBack = onDismiss)
+        InAppOverlay {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = tune.alertDim.coerceIn(0f, 1f)))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (dismissible) onDismiss() },
+                contentAlignment = Alignment.Center,
+            ) {
+                AlertCard(
+                    title, message, actions, content,
+                    Modifier
+                        .padding(horizontal = 36.dp)
+                        .shadow(24.dp, shape)
+                        .clip(shape)
+                        .liquidGlass(backdrop, tune.alertRadius.dp, look)
+                        .background(c.surface.copy(alpha = tune.alertTint.coerceIn(0f, 1f)))
+                        .border(Ui.Hairline, Color.White.copy(alpha = if (c.isDark) 0.16f else 0.6f), shape)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+                )
+            }
+        }
+        return
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible)) {
+        AlertCard(title, message, actions, content, Modifier.clip(shape).background(c.floating))
+    }
+}
+
+@Composable
+private fun AlertCard(
+    title: String,
+    message: String?,
+    actions: List<AlertAction>,
+    content: (@Composable ColumnScope.() -> Unit)?,
+    modifier: Modifier,
+) {
+    val c = AppTheme.colors
+    run {
         Column(
-            Modifier
+            modifier
                 .widthIn(max = 320.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(32.dp))
-                .background(c.floating)
                 .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),

@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.mutableStateOf
 import com.steamtracker.ui.components.AppDropdownMenu
+import com.steamtracker.ui.components.AlertAction
+import com.steamtracker.ui.components.IOSAlert
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -165,6 +167,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 
         TuneSection.entries.forEach { section ->
             if (section == TuneSection.Top) PreviewTiles()
+            if (section == TuneSection.Popups) PopupsPreview()
             if (section == TuneSection.Buttons) {
                 Box(Modifier.onGloballyPositioned { buttonsTop = it.positionInRoot().y }) { ButtonsPreview() }
             }
@@ -180,6 +183,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
                 title = section.title,
                 footer = when (section) {
                     TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
+                    TuneSection.Popups -> "Open the menu or the alert above to see changes. Liquid glass needs Android 13 or newer; otherwise menus use the opacity, corners, border and shadow values."
                     TuneSection.Buttons -> "The preview pins at the top while you scroll these sliders; there the round buttons show the real liquid glass (Android 13+). Round buttons: search and back. Pill buttons: Sync now, Copy values, Reset… Menus: the All games and sort menus on Library."
                     TuneSection.Card -> "The card is a live preview of your Next up game. It stays pinned at the top while you scroll these sliders."
                     TuneSection.Top -> "On this screen the top blur is always on, so you can see changes. Elsewhere it appears after scrolling. The blur needs Android 13 or newer."
@@ -224,6 +228,33 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 private fun CardPreview(game: Game?) {
     if (game != null) NextUpCard(game, onClick = {})
     else GroupFooter("Sync your library to preview the card: it shows the started game closest to 100%.")
+}
+
+/** Opens a real menu and a real alert with the current Menus & alerts values. */
+@Composable
+private fun PopupsPreview() {
+    val c = AppTheme.colors
+    var menu by remember { mutableStateOf(false) }
+    var alert by remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f)) {
+            AppButton("Open menu", { menu = true }, variant = ButtonVariant.Tinted, modifier = Modifier.fillMaxWidth())
+            AppDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                listOf("All games", "In progress", "Perfect", "Not started").forEach {
+                    DropdownMenuItem(text = { Text(it, color = c.text) }, onClick = { menu = false })
+                }
+            }
+        }
+        AppButton("Show alert", { alert = true }, variant = ButtonVariant.Gray, modifier = Modifier.weight(1f))
+    }
+    if (alert) {
+        IOSAlert(
+            title = "Liquid glass alert",
+            message = "This is how alerts look with your current values.",
+            actions = listOf(AlertAction("Cancel") { alert = false }, AlertAction("OK", primary = true) { alert = false }),
+            onDismiss = { alert = false },
+        )
+    }
 }
 
 /** Real buttons and a menu, drawn with the current Buttons values. */
