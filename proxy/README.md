@@ -27,4 +27,4 @@ browser: it should show `"success":1` and a `steamid`.
 
 - All users share your key's Steam limit (about 100,000 calls a day). Schemas are cached for a day
   to save calls. Users who enter their own key in the app (Advanced) skip the Worker entirely.
-- Only the five Steam methods the app uses are forwarded.
+- Only the six Steam methods the app uses are forwarded (GetRecentlyPlayedGames added in 1.13.0 for family-shared games).

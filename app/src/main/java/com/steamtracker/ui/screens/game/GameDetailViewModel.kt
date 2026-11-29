@@ -69,6 +69,14 @@ class GameDetailViewModel(private val appId: Int, private val repository: SteamR
         it.copy(revealed = if (apiName in it.revealed) it.revealed - apiName else it.revealed + apiName)
     }
 
+    /** Removes a shared game from the list, then calls [onDone]. */
+    fun remove(onDone: () -> Unit) {
+        viewModelScope.launch {
+            repository.removeGame(appId)
+            onDone()
+        }
+    }
+
     fun refresh() {
         if (controls.value.refreshing) return
         controls.update { it.copy(refreshing = true, error = null) }

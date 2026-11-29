@@ -40,6 +40,7 @@ import com.steamtracker.ui.components.glassBackdropSource
 import com.steamtracker.ui.components.rememberGlassBackdrop
 import com.steamtracker.ui.components.TabItem
 import com.steamtracker.ui.screens.game.GameDetailScreen
+import com.steamtracker.ui.screens.library.AddGameScreen
 import com.steamtracker.ui.screens.library.LibraryScreen
 import com.steamtracker.ui.screens.settings.NavBarSettingsScreen
 import com.steamtracker.ui.screens.settings.SettingsScreen
@@ -57,6 +58,7 @@ private object Routes {
     const val SETTINGS = "settings"
     const val GAME = "game/{appId}"
     const val NAVBAR = "settings/navbar"
+    const val ADD_GAME = "library/add"
     fun game(appId: Int) = "game/$appId"
 }
 
@@ -135,7 +137,15 @@ private fun AppNavHost(navController: NavHostController) {
         enterTransition = { fadeIn() },
         exitTransition = { fadeOut() },
     ) {
-        composable(Routes.LIBRARY) { LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }) }
+        composable(Routes.LIBRARY) {
+            LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+        }
+        composable(Routes.ADD_GAME) {
+            AddGameScreen(
+                onBack = { navController.popBackStack() },
+                onAdded = { id -> navController.navigate(Routes.game(id)) { popUpTo(Routes.LIBRARY) } },
+            )
+        }
         composable(Routes.STATS) { StatsScreen(onGameClick = { navController.navigate(Routes.game(it)) }) }
         composable(Routes.SETTINGS) { SettingsScreen(onNavBar = { navController.navigate(Routes.NAVBAR) }) }
         composable(Routes.NAVBAR) { NavBarSettingsScreen(onBack = { navController.popBackStack() }) }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Refresh
@@ -99,6 +100,7 @@ internal val HeroGold = Color(0xFFFFD60A)
 @Composable
 fun LibraryScreen(
     onGameClick: (Int) -> Unit,
+    onAddGame: () -> Unit,
     viewModel: LibraryViewModel = appViewModel { LibraryViewModel(it.repository) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -122,6 +124,7 @@ fun LibraryScreen(
     val progress = totals?.takeIf { it.total > 0 }?.let { it.unlocked.toFloat() / it.total } ?: 0f
     val avatarUrl = state.account?.avatarUrl
     FloatingButtons(right = {
+        GlassIconButton(Icons.Rounded.Add, "Add a shared game", onAddGame)
         GlassIconButton(
             if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
             if (showSearch) "Close search" else "Search games",
@@ -293,8 +296,9 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
         subtitle = when {
             game.totalAchievements <= 0 -> formatPlaytime(game.playtimeMinutes.toLong())
             game.unlockedAchievements == 0 -> "${game.totalAchievements} achievements · not started"
-            else -> "${game.unlockedAchievements} of ${game.totalAchievements} · ${formatPlaytime(game.playtimeMinutes.toLong())}"
-        },
+            else -> "${game.unlockedAchievements} of ${game.totalAchievements}" +
+                if (game.playtimeMinutes > 0) " · ${formatPlaytime(game.playtimeMinutes.toLong())}" else ""
+        }.let { if (game.shared) "$it · Family" else it },
         leading = { SteamImage(game.headerUrl, null, Modifier.size(width = 76.dp, height = 36.dp), shape = RoundedCornerShape(8.dp)) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {

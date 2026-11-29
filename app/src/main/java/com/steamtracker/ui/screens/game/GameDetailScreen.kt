@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,6 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.steamtracker.ui.components.AlertAction
+import com.steamtracker.ui.components.IOSAlert
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -113,8 +120,22 @@ fun GameDetailScreen(
             }
         }
     }
-    // Floating liquid glass back button (iOS 26).
-    FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) })
+    // Floating liquid glass back button (iOS 26); shared games can be removed from the list.
+    var confirmRemove by remember { mutableStateOf(false) }
+    val removeButton: (@Composable RowScope.() -> Unit)? =
+        if (game?.shared == true) { { GlassIconButton(Icons.Rounded.Delete, "Remove from list", { confirmRemove = true }) } } else null
+    FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) }, right = removeButton)
+    if (confirmRemove && game != null) {
+        IOSAlert(
+            title = "Remove ${game.name}?",
+            message = "This family game and its saved achievements leave your list. You can add it again any time.",
+            actions = listOf(
+                AlertAction("Cancel", onClick = { confirmRemove = false }),
+                AlertAction("Remove", destructive = true, onClick = { confirmRemove = false; viewModel.remove(onBack) }),
+            ),
+            onDismiss = { confirmRemove = false },
+        )
+    }
 }
 
 @Composable
@@ -153,8 +174,15 @@ private fun Summary(game: Game, modifier: Modifier = Modifier) {
                 Text("achievements unlocked", style = AppTheme.type.subheadline, color = Color.White.copy(alpha = 0.7f))
                 Text(
                     buildString {
-                        append(formatPlaytime(game.playtimeMinutes.toLong()))
-                        if (game.lastPlayed > 0) append(" · last played ").append(formatUnixDate(game.lastPlayed))
+                        if (game.shared) append("Family library")
+                        if (game.playtimeMinutes > 0) {
+                            if (isNotEmpty()) append(" · ")
+                            append(formatPlaytime(game.playtimeMinutes.toLong()))
+                        }
+                        if (game.lastPlayed > 0) {
+                            if (isNotEmpty()) append(" · ")
+                            append("last played ").append(formatUnixDate(game.lastPlayed))
+                        }
                     },
                     style = AppTheme.type.footnote,
                     color = Color.White.copy(alpha = 0.6f),

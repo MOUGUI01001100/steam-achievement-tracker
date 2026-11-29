@@ -16,6 +16,8 @@ data class Game(
     /** Value of [lastPlayed] when achievements were last fetched; used for incremental sync. */
     val syncedLastPlayed: Long = -1,
     val lastUnlockTime: Long = 0,
+    /** Not in the user's own library: a Steam Family game (played recently, or added by hand). */
+    val shared: Boolean = false,
 )
 
 val Game.progress: Float get() = if (totalAchievements > 0) unlockedAchievements.toFloat() / totalAchievements else 0f

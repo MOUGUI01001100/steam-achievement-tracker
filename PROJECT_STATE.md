@@ -96,6 +96,13 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   search): folded "N perfect games" row under Next up, drops down the 3 latest + "Show all N" (→ Perfect filter) (1.12.1, concept E2; state in prefs `library_ui`), list below is
   "To complete" (non-perfect). No perfect games → `FirstBadgeCard` for the Next up game. Rows use the badge for 100%.
 
+- [x] 1.13.0: Steam Family (shared) games. GetOwnedGames lists owned games only; sync also reads
+  `GetRecentlyPlayedGames` (last 2 weeks, includes shared games) and adds non-owned ones with `Game.shared = true`
+  (DB v2, migration keeps data). Shared games stay until removed (trash button on the game page). "+" on Library
+  opens AddGameScreen: Steam store search (`store.steampowered.com/api/storesearch`, no key) → `addSharedGame`
+  (needs achievement data on the profile). The full family library needs a login token (IFamilyGroupsService,
+  undocumented) — owner chose not to. Worker: added the GetRecentlyPlayedGames route; must be redeployed.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

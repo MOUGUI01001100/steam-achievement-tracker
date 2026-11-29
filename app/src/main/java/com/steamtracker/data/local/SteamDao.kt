@@ -11,6 +11,9 @@ interface SteamDao {
     @Query("SELECT * FROM games WHERE totalAchievements > 0")
     fun observeGamesWithAchievements(): Flow<List<Game>>
 
+    @Query("SELECT appId FROM games")
+    fun observeGameIds(): Flow<List<Int>>
+
     @Query("SELECT * FROM games WHERE appId = :appId")
     fun observeGame(appId: Int): Flow<Game?>
 
@@ -19,6 +22,9 @@ interface SteamDao {
 
     @Upsert
     suspend fun upsertGames(games: List<Game>)
+
+    @Query("DELETE FROM games WHERE appId = :appId")
+    suspend fun deleteGame(appId: Int)
 
     @Query("DELETE FROM games WHERE appId NOT IN (:keep)")
     suspend fun deleteGamesNotIn(keep: List<Int>)
