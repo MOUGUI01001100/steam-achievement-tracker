@@ -42,8 +42,8 @@ fun isRare(globalPercent: Double) = globalPercent >= 0 && globalPercent < RARE_P
 
 // Colours sampled frame by frame from a recording of the Steam app.
 private val HaloGold = Color(0xFFECAA48)
-private val RayGold = Color(0xFFF0B450)
-private val EdgeGold = Color(0xFFFAC45A)
+private val RayGold = Color(0xFFF6BC55)
+private val EdgeGold = Color(0xFFFFD064)
 
 /** One fixed pattern of thin wisps around the centre; the whole pattern turns (like Steam's texture). */
 private class Ray(val angle: Float, val reach: Float, val halfWidth: Float, val alpha: Float)
@@ -52,9 +52,9 @@ private val Rays: List<Ray> = Random(11).let { r ->
     List(30) { i ->
         Ray(
             angle = (i * 12f + r.nextFloat() * 6f) * PI.toFloat() / 180f,
-            reach = 0.53f + 0.12f * r.nextFloat(), // × icon size, from the centre
+            reach = r.nextFloat(), // 0..1 of the ray band past the icon edge
             halfWidth = (1.2f + r.nextFloat() * 1.4f) * PI.toFloat() / 180f,
-            alpha = 0.5f + 0.5f * r.nextFloat(),
+            alpha = 0.6f + 0.4f * r.nextFloat(),
         )
     }
 }
@@ -69,23 +69,25 @@ fun RareGlowIcon(url: String?, size: Dp, modifier: Modifier = Modifier, cornerRa
     val spin = rememberInfiniteTransition(label = "rare")
     val angle by spin.animateFloat(0f, -360f, infiniteRepeatable(tween(20_000, easing = LinearEasing)), label = "rays")
     val iconDp = size // inside Canvas, `size` is the canvas size
-    val canvas = size * 1.7f
+    // Glow sizes scale with the icon but never get too small to see on list-sized icons.
+    val band = maxOf(size * 0.16f, 11.dp) // how far rays reach past the edge
+    val canvas = size + band * 2 + 16.dp
     val unbounded = BlurredEdgeTreatment.Unbounded
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         // Wide soft halo.
-        Canvas(Modifier.requiredSize(canvas).alpha(0.45f).blur(maxOf(size * 0.045f, 1.5.dp), unbounded)) {
-            drawIconRect(iconDp.toPx(), grow = iconDp.toPx() * 0.03f, corner = cornerRadius.toPx(), color = HaloGold)
+        Canvas(Modifier.requiredSize(canvas).alpha(0.8f).blur(maxOf(size * 0.06f, 5.dp), unbounded)) {
+            drawIconRect(iconDp.toPx(), grow = maxOf(iconDp.toPx() * 0.04f, 3.dp.toPx()), corner = cornerRadius.toPx(), color = HaloGold)
         }
         // Thin rays, the whole pattern turning.
         Canvas(
             Modifier
                 .requiredSize(canvas)
-                .graphicsLayer { rotationZ = angle; alpha = 0.6f }
-                .blur(maxOf(size * 0.02f, 1.dp), unbounded),
-        ) { drawRays(iconDp.toPx()) }
+                .graphicsLayer { rotationZ = angle; alpha = 0.95f }
+                .blur(maxOf(size * 0.02f, 1.6.dp), unbounded),
+        ) { drawRays(iconDp.toPx(), band.toPx()) }
         // Tight bright edge.
-        Canvas(Modifier.requiredSize(canvas).blur(maxOf(size * 0.01f, 0.8.dp), unbounded)) {
-            drawIconRect(iconDp.toPx(), grow = iconDp.toPx() * 0.006f, corner = cornerRadius.toPx(), color = EdgeGold)
+        Canvas(Modifier.requiredSize(canvas).blur(maxOf(size * 0.012f, 1.4.dp), unbounded)) {
+            drawIconRect(iconDp.toPx(), grow = maxOf(iconDp.toPx() * 0.008f, 1.2.dp.toPx()), corner = cornerRadius.toPx(), color = EdgeGold)
         }
         SteamImage(url, null, Modifier.size(size), shape = RoundedCornerShape(cornerRadius))
     }
@@ -101,10 +103,11 @@ private fun DrawScope.drawIconRect(icon: Float, grow: Float, corner: Float, colo
     )
 }
 
-private fun DrawScope.drawRays(icon: Float) {
+private fun DrawScope.drawRays(icon: Float, band: Float) {
     val c = Offset(size.width / 2, size.height / 2)
     Rays.forEach { ray ->
-        val r = icon * ray.reach
+        // From the centre to just past the side edge, plus part of the band (corners hide the short ones).
+        val r = icon * 0.5f + band * (0.35f + 0.65f * ray.reach)
         val p = Path().apply {
             moveTo(c.x, c.y)
             lineTo(c.x + r * cos(ray.angle - ray.halfWidth), c.y + r * sin(ray.angle - ray.halfWidth))

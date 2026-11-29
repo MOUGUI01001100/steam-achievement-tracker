@@ -143,6 +143,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.15.1: rare glow redone from frame measurements: no hard rim; three blurred layers (wide halo 45%, 30 thin
   rays as one pattern turning anticlockwise 18°/s, tight bright edge). Uses Modifier.blur (minSdk 31).
 
+- [x] 1.15.2: rare glow brighter and bigger: minimum sizes (ray band ≥ 11dp, halo blur ≥ 5dp), higher alphas;
+  achievement icons 52dp. Worker redeployed with `l` on GetPlayerAchievements (version b9d4e942).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
