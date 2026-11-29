@@ -4,12 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import com.steamtracker.ui.screens.game.prewarmRareGlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.steamtracker.ui.navigation.SteamTrackerRoot
 import com.steamtracker.ui.theme.SteamTrackerTheme
+
+private const val LIVE_REFRESH_MS = 30_000L
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -17,6 +22,16 @@ class MainActivity : ComponentActivity() {
         // Rare-achievement glow masks are generated in code; build them in the background now.
         lifecycleScope.launch(Dispatchers.Default) { prewarmRareGlow() }
         enableEdgeToEdge()
+        // While the app is on screen, keep "now playing", unlocks and the list order live.
+        val repository = (application as SteamTrackerApp).container.repository
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    repository.syncIfStale()
+                    delay(LIVE_REFRESH_MS)
+                }
+            }
+        }
         setContent {
             SteamTrackerTheme {
                 SteamTrackerRoot()
@@ -31,7 +46,5 @@ class MainActivity : ComponentActivity() {
         container.updates.check()
         // Small settings (tab bar values…) from config/remote.json: no new APK needed for those.
         container.remoteConfig.refresh()
-        // Keep the library (and its "Recently played" order) current after playing on Steam.
-        container.repository.syncIfStale()
     }
 }

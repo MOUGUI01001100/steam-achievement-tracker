@@ -12,15 +12,15 @@ const STEAM = "https://api.steampowered.com";
 /** path -> allowed query parameters (anything else is dropped) and cache time in seconds. */
 const ROUTES = {
   "/ISteamUser/ResolveVanityURL/v1/": { params: ["vanityurl"], ttl: 3600 },
-  "/ISteamUser/GetPlayerSummaries/v2/": { params: ["steamids"], ttl: 300 },
+  "/ISteamUser/GetPlayerSummaries/v2/": { params: ["steamids"], ttl: 10 },
   "/IPlayerService/GetOwnedGames/v1/": {
     params: ["steamid", "include_appinfo", "include_played_free_games"],
-    ttl: 60,
+    ttl: 10,
   },
   // Lists Steam Family (shared) games played in the last two weeks; GetOwnedGames doesn't.
-  "/IPlayerService/GetRecentlyPlayedGames/v1/": { params: ["steamid", "count"], ttl: 60 },
+  "/IPlayerService/GetRecentlyPlayedGames/v1/": { params: ["steamid", "count"], ttl: 10 },
   "/ISteamUserStats/GetSchemaForGame/v2/": { params: ["appid", "l"], ttl: 86400 },
-  "/ISteamUserStats/GetPlayerAchievements/v1/": { params: ["steamid", "appid", "l"], ttl: 60 },
+  "/ISteamUserStats/GetPlayerAchievements/v1/": { params: ["steamid", "appid", "l"], ttl: 5 },
 };
 
 export default {

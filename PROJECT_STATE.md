@@ -174,6 +174,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   tag "● NOW PLAYING"), else the last played (max of last played and newest unlock; tag "LAST PLAYED").
   `List<Game>.cardGame(nowPlaying)`. The helper Worker caches player summaries for 5 min.
 
+- [x] 1.18.1: live refresh: while on screen the app syncs every 30 s (`repeatOnLifecycle` in MainActivity); each sync
+  re-reads the now-playing game and the 2 most recent games (Steam updates last-played only when a session ends);
+  game page re-reads on open. Worker cache: summaries/owned/recent 10 s, player achievements 5 s (schema 1 day).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
