@@ -89,10 +89,13 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.10.0: menus (`BoxScope.AppDropdownMenu`) and alerts (`IOSAlert`) drawn in-window via `OverlayHost`/
   `InAppOverlay` above the page → liquid glass (`menu*`, `alert*` keys, section "Menus & alerts"); system popup/dialog
   fallback without host (sign-in) or glass off. UpdatePrompt moved inside MainScaffold when signed in.
+- [x] 1.11.0: app icon = owner's pick "20.1 Platinum rosette – Refined" (canvas). Adaptive vectors in
+  `res/drawable/ic_launcher_{background,foreground,monochrome}.xml` + `mipmap-anydpi-v26/ic_launcher(_round).xml`;
+  design 100-box mapped to the 72dp visible area (scale 0.72, offset 18). Source generator lives outside the repo.
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
-- [ ] Follow-ups: app icon, unit tests (parsing, version compare, sorting).
+- [ ] Follow-ups: unit tests (parsing, version compare, sorting).
 
 ## Notes
 - The Claude cloud container blocks `dl.google.com` (Android SDK + Google Maven) and Steam hosts, so builds are verified on GitHub Actions only.
