@@ -157,7 +157,7 @@ fun LibraryScreen(
             }
             item(key = "sync") { SyncStatus(state.sync, onRetry = viewModel::refresh) }
             state.nextUp?.takeIf { !showSearch }?.let { game ->
-                item(key = "nextUp") { NextUpCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 14.dp)) }
+                item(key = "nextUp") { NextUpCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 14.dp), nowPlaying = state.nowPlaying) }
             }
             // Before the first 100% game only: a hint pointing at the first badge.
             if (unfiltered && !showSearch && state.perfect.isEmpty()) {

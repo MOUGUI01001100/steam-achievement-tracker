@@ -73,3 +73,13 @@ data class LibraryTotals(
 /** The game where the most recent achievement was unlocked (the home card); null before any unlock. */
 fun List<Game>.latestUnlockGame(): Game? =
     filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 }.maxByOrNull { it.lastUnlockTime }
+
+/**
+ * The home card's game: the one being played right now ([nowPlaying], if it has achievements),
+ * otherwise the most recently played (Steam's last-played, or the newest unlock if later).
+ */
+fun List<Game>.cardGame(nowPlaying: Int?): Game? {
+    val withAchievements = filter { it.totalAchievements > 0 }
+    return withAchievements.firstOrNull { it.appId == nowPlaying }
+        ?: withAchievements.maxByOrNull { maxOf(it.lastPlayed, it.lastUnlockTime) }
+}

@@ -60,7 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.steamtracker.data.local.Game
-import com.steamtracker.data.local.latestUnlockGame
+import com.steamtracker.data.local.cardGame
 import com.steamtracker.data.local.isPerfect
 import com.steamtracker.data.local.progress
 import com.steamtracker.data.settings.NavTune
@@ -102,7 +102,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 
     // The Next up card preview pins to the top while its sliders are on screen, so every value can be seen live.
     val games by appContainer().repository.observeLibrary().collectAsState(initial = emptyList())
-    val nextUp = games.latestUnlockGame()
+    val nextUp = games.cardGame(null)
     val density = LocalDensity.current
     // Pinned previews sit under the floating back button: status bar + 8 + 44 (button) + 8.
     val pinTop = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() + 60.dp.toPx() }

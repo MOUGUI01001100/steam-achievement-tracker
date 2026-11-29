@@ -63,7 +63,7 @@ private val Gold = Color(0xFFFFC83D)
  * a sibling of it, so it never captures itself).
  */
 @Composable
-fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, nowPlaying: Boolean = false) {
     val c = AppTheme.colors
     val tune by appContainer().navTune.flow(c.isDark).collectAsState()
     val left = game.totalAchievements - game.unlockedAchievements
@@ -99,7 +99,7 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
 
         if (tune.showTag >= 0.5f) {
             Text(
-                if (game.isPerfect) "JUST PERFECTED" else "LATEST UNLOCK",
+                if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED",
                 color = Color.White,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,

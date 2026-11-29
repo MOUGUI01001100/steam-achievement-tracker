@@ -6,7 +6,7 @@ import com.steamtracker.data.SteamRepository
 import com.steamtracker.data.SyncState
 import com.steamtracker.data.account.Account
 import com.steamtracker.data.local.Game
-import com.steamtracker.data.local.latestUnlockGame
+import com.steamtracker.data.local.cardGame
 import com.steamtracker.data.local.LibraryTotals
 import com.steamtracker.data.local.isPerfect
 import com.steamtracker.data.local.progress
@@ -36,6 +36,8 @@ data class LibraryUiState(
     val sync: SyncState = SyncState.Idle,
     /** appId → unlocked achievements under 10% of players. */
     val rareByApp: Map<Int, Int> = emptyMap(),
+    /** True when [nextUp] is the game being played right now. */
+    val nowPlaying: Boolean = false,
 )
 
 private data class Controls(val query: String, val sort: LibrarySort, val filter: LibraryFilter)
@@ -47,7 +49,9 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
     private val controls = combine(query, sort, filter, ::Controls)
 
     // Games together with their rare-achievement counts (combine takes five flows at most).
-    private val gamesWithRare = combine(repository.observeLibrary(), repository.observeRareCounts()) { g, r -> g to r }
+    private val gamesWithRare = combine(repository.observeLibrary(), repository.observeRareCounts(), repository.nowPlaying) { g, r, n ->
+        Triple(g, r, n)
+    }
 
     val state: StateFlow<LibraryUiState> = combine(
         gamesWithRare,
@@ -55,14 +59,15 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
         repository.syncState,
         repository.account,
         repository.observeTotals(),
-    ) { (games, rare), ctl, sync, account, totals ->
+    ) { (games, rare, playing), ctl, sync, account, totals ->
         LibraryUiState(
             rareByApp = rare,
             loaded = true,
             account = account,
             games = games.applyControls(ctl),
             totals = totals,
-            nextUp = games.latestUnlockGame(),
+            nextUp = games.cardGame(playing),
+            nowPlaying = playing != null && games.any { it.appId == playing && it.totalAchievements > 0 },
             perfect = games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime },
             libraryCount = games.size,
             query = ctl.query,
