@@ -122,6 +122,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   base; 64×88 box). One colour: `BadgeBlue` in lists, white on the 100% banner; `BadgeProgress` grey with a green
   ring in the hole.
 
+- [x] 1.14.2: banner polished against a Steam app recording: blue badge (31dp), 2dp corners, darker steel-blue→purple
+  panel with bottom shade, few faint stars hugging the top edge (seamless 48 s loop), small white glint hopping
+  between badge points with pauses, 9dp pill bar, grey "(100%)".
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
