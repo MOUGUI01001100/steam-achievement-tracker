@@ -57,18 +57,14 @@ import com.steamtracker.ui.components.FloatingButtons
 import com.steamtracker.ui.components.ReportTopBlur
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.steamtracker.ui.components.GroupCell
-import com.steamtracker.ui.components.HeroCard
 import com.steamtracker.ui.components.ListRow
 import com.steamtracker.ui.components.LoadingState
-import com.steamtracker.ui.components.ProgressRing
 import com.steamtracker.ui.components.RarityPill
 import com.steamtracker.ui.components.SegmentedControl
 import com.steamtracker.ui.components.SteamImage
 import com.steamtracker.ui.components.Ui
 import com.steamtracker.ui.formatPlaytime
 import com.steamtracker.ui.formatUnixDate
-import com.steamtracker.ui.screens.library.HeroGold
-import com.steamtracker.ui.screens.library.HeroGreen
 import com.steamtracker.ui.theme.AppTheme
 import kotlin.math.roundToInt
 
@@ -159,36 +155,26 @@ private fun Banner(game: Game) {
 
 @Composable
 private fun Summary(game: Game, modifier: Modifier = Modifier) {
-    HeroCard(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ProgressRing(game.progress, size = 84.dp, stroke = 9.dp, color = if (game.isPerfect) HeroGold else HeroGreen, track = Color.White.copy(alpha = 0.15f)) {
-                if (game.isPerfect) Icon(Icons.Rounded.Star, "Perfect", tint = HeroGold, modifier = Modifier.size(32.dp))
-                else Text("${(game.progress * 100).roundToInt()}%", style = AppTheme.type.headline, color = Color.White)
+    val c = AppTheme.colors
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (game.totalAchievements < 0) {
+            Text("Loading achievements…", style = AppTheme.type.subheadline, color = c.muted)
+        } else {
+            // Steam app style: "40/51 achievements unlocked (78%)", animated stars at 100%.
+            AchievementBanner(game)
+        }
+        val info = buildString {
+            if (game.shared) append("Family library")
+            if (game.playtimeMinutes > 0) {
+                if (isNotEmpty()) append(" · ")
+                append(formatPlaytime(game.playtimeMinutes.toLong()))
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    if (game.totalAchievements < 0) "Loading…" else "${game.unlockedAchievements} of ${game.totalAchievements}",
-                    style = AppTheme.type.title2,
-                    color = Color.White,
-                )
-                Text("achievements unlocked", style = AppTheme.type.subheadline, color = Color.White.copy(alpha = 0.7f))
-                Text(
-                    buildString {
-                        if (game.shared) append("Family library")
-                        if (game.playtimeMinutes > 0) {
-                            if (isNotEmpty()) append(" · ")
-                            append(formatPlaytime(game.playtimeMinutes.toLong()))
-                        }
-                        if (game.lastPlayed > 0) {
-                            if (isNotEmpty()) append(" · ")
-                            append("last played ").append(formatUnixDate(game.lastPlayed))
-                        }
-                    },
-                    style = AppTheme.type.footnote,
-                    color = Color.White.copy(alpha = 0.6f),
-                )
+            if (game.lastPlayed > 0) {
+                if (isNotEmpty()) append(" · ")
+                append("last played ").append(formatUnixDate(game.lastPlayed))
             }
         }
+        if (info.isNotEmpty()) Text(info, style = AppTheme.type.footnote, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
