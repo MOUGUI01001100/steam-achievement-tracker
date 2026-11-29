@@ -155,10 +155,9 @@ fun LibraryScreen(
             state.nextUp?.takeIf { !showSearch }?.let { game ->
                 item(key = "nextUp") { NextUpCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 14.dp)) }
             }
-            if (unfiltered && !showSearch) {
-                if (state.perfect.isNotEmpty()) {
-                    item(key = "perfectShelf") { PerfectShelf(state.perfect, onGameClick, onShowAll = { viewModel.onFilterChange(LibraryFilter.Perfect) }, Modifier.padding(bottom = 16.dp)) }
-                } else state.nextUp?.let { game ->
+            // Before the first 100% game only: a hint pointing at the first badge.
+            if (unfiltered && !showSearch && state.perfect.isEmpty()) {
+                state.nextUp?.let { game ->
                     item(key = "firstBadge") { FirstBadgeCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 16.dp)) }
                 }
             }
