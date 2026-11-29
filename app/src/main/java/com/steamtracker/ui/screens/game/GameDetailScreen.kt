@@ -47,6 +47,8 @@ import com.steamtracker.ui.components.Chip
 import com.steamtracker.ui.components.EmptyState
 import com.steamtracker.ui.components.GlassIconButton
 import com.steamtracker.ui.components.FloatingButtons
+import com.steamtracker.ui.components.ReportTopBlur
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.steamtracker.ui.components.GroupCell
 import com.steamtracker.ui.components.HeroCard
 import com.steamtracker.ui.components.ListRow
@@ -74,6 +76,9 @@ fun GameDetailScreen(
     val c = AppTheme.colors
     val game = state.game
     val pad = Modifier.padding(horizontal = Ui.ScreenPadding)
+    val list = rememberLazyListState()
+    // Top blur once the art scrolls under the status bar (the back button floats above it).
+    ReportTopBlur(list)
 
     Box(Modifier.fillMaxSize()) {
         if (game == null) {
@@ -81,6 +86,7 @@ fun GameDetailScreen(
         } else {
             PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
+                    state = list,
                     contentPadding = PaddingValues(bottom = 32.dp),
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                 ) {

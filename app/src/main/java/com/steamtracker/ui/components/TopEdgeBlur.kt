@@ -64,7 +64,8 @@ val LocalTopBlur = staticCompositionLocalOf<TopBlurState?> { null }
 fun ReportTopBlur(list: LazyListState) {
     val showAt = currentTune().showAt
     val px = with(LocalDensity.current) { showAt.dp.toPx() }
-    val scrolled by remember(px) { derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > px } }
+    // showAt = 0: always on.
+    val scrolled by remember(px) { derivedStateOf { px <= 0f || list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > px } }
     Report(scrolled)
 }
 
@@ -72,7 +73,7 @@ fun ReportTopBlur(list: LazyListState) {
 fun ReportTopBlur(scroll: ScrollState) {
     val showAt = currentTune().showAt
     val px = with(LocalDensity.current) { showAt.dp.toPx() }
-    val scrolled by remember(px) { derivedStateOf { scroll.value > px } }
+    val scrolled by remember(px) { derivedStateOf { px <= 0f || scroll.value > px } }
     Report(scrolled)
 }
 
