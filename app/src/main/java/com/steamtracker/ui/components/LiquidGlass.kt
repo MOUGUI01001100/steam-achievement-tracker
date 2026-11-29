@@ -54,10 +54,10 @@ data class GlassLook(
     val lightAngle: Float,
 ) {
     companion object {
-        /** Lahcen's dark-mode values from Agricompte (Settings › Navigation bar, 20/11/2026). */
+        /** Lahcen's dark-mode glass (same as NavTune.DarkDefault, 29/11/2026). */
         val Dark = GlassLook(
-            refraction = 25.dp, bezel = 40.dp, blur = 2.dp, specular = 0.15f, zoom = 1.2f,
-            ior = 1.85f, chroma = 0f, saturation = 2f, brightness = 0f, sharpness = 12f, lightAngle = 110f,
+            refraction = 50.dp, bezel = 40.dp, blur = 1.dp, specular = 0.2f, zoom = 1f,
+            ior = 3f, chroma = 0.1f, saturation = 1.4f, brightness = 0f, sharpness = 12f, lightAngle = -180f,
         )
 
         /** Lahcen's light-mode values from Agricompte (22/11/2026). */
