@@ -75,9 +75,19 @@ interface SteamDao {
     )
     fun observeTotals(): Flow<LibraryTotals>
 
+    /** Unlocked achievements under 10% of players, per game (Steam's "rare"). */
+    @Query(
+        """SELECT appId, COUNT(*) AS rare FROM achievements
+           WHERE achieved = 1 AND globalPercent >= 0 AND globalPercent < 10
+           GROUP BY appId"""
+    )
+    fun observeRareCounts(): Flow<List<RareCount>>
+
     @Query("DELETE FROM games")
     suspend fun clearGames()
 
     @Query("DELETE FROM achievements")
     suspend fun clearAchievements()
 }
+
+data class RareCount(val appId: Int, val rare: Int)
