@@ -47,6 +47,7 @@ import com.steamtracker.ui.theme.AppTheme
 @Composable
 fun SettingsScreen(
     onNavBar: () -> Unit = {},
+    onGameList: () -> Unit = {},
     viewModel: SettingsViewModel = appViewModel { SettingsViewModel(it.repository, it.updates) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -116,6 +117,14 @@ fun SettingsScreen(
                 icon = Icons.Rounded.Settings,
                 iconColor = c.tileIndigo,
                 onClick = onNavBar,
+            )
+            GroupDivider(59.dp)
+            ListRow(
+                title = "Game list",
+                subtitle = "Layout, art, progress, 100% games, animation",
+                icon = Icons.Rounded.Settings,
+                iconColor = c.tileTeal,
+                onClick = onGameList,
             )
             GroupDivider(59.dp)
             ListRow(

@@ -23,13 +23,15 @@ import java.net.URL
  *     "revision": 1,                       // raise it to replace values people saved on their phone
  *     "dark":  { "refraction": 50, ... },  // any NavTune key; missing keys keep the built-in default
  *     "light": { ... }
- *   }
+ *   },
+ *   "list": { "revision": 0, "values": { "style": 0, ... } }   // Settings › Game list (ListTune keys)
  * }
  * ```
  */
 class RemoteConfig(
     context: Context,
     private val navTune: NavTuneStore,
+    private val listTune: ListTuneStore,
     private val scope: CoroutineScope,
     private val url: String,
 ) {
@@ -68,6 +70,12 @@ class RemoteConfig(
     }
 
     private fun apply(json: JSONObject) {
+        json.optJSONObject("list")?.let { list ->
+            val revision = list.optInt("revision", 0)
+            val replaceSaved = revision > prefs.getInt(K_LIST_REVISION, 0)
+            listTune.setRemoteDefaults(list.optJSONObject("values")?.toFloatMap().orEmpty(), replaceSaved)
+            if (replaceSaved) prefs.edit().putInt(K_LIST_REVISION, revision).apply()
+        }
         val navbar = json.optJSONObject("navbar") ?: return
         val revision = navbar.optInt("revision", 0)
         // A newer revision replaces what was saved on the phone, so the new values are really seen.
@@ -86,6 +94,7 @@ class RemoteConfig(
     private companion object {
         const val K_JSON = "json"
         const val K_NAVBAR_REVISION = "navbar_revision"
+        const val K_LIST_REVISION = "list_revision"
         const val THROTTLE_MS = 5 * 60 * 1000L
     }
 }

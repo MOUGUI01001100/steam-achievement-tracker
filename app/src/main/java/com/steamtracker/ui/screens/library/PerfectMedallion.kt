@@ -49,34 +49,49 @@ private fun stagger(seed: Int, stepMs: Int) = StartOffset(((seed and 0x7fffffff)
 
 /** Game art with the breathing blue frame and the passing sheen. */
 @Composable
-fun PerfectThumb(url: String?, seed: Int, width: Dp = 76.dp, height: Dp = 36.dp, corner: Dp = 8.dp) {
+fun PerfectThumb(
+    url: String?,
+    seed: Int,
+    width: Dp = 76.dp,
+    height: Dp = 36.dp,
+    corner: Dp = 8.dp,
+    frame: Dp = 2.dp,
+    glowStrength: Float = 0.6f,
+    breatheSeconds: Float = 3f,
+    sheenEvery: Float = 4.5f,
+    sheenStrength: Float = 0.35f,
+    animate: Boolean = true,
+) {
     val t = rememberInfiniteTransition(label = "medallion")
-    val breathe by t.animateFloat(
+    val breatheAnim by t.animateFloat(
         0f, 1f,
-        infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse, stagger(seed, 400)),
+        infiniteRepeatable(tween((breatheSeconds * 500).toInt().coerceAtLeast(100), easing = FastOutSlowInEasing), RepeatMode.Reverse, stagger(seed, 400)),
         label = "breathe",
     )
+    val breathe = if (animate) breatheAnim else 0.5f
+    val sheenMs = (sheenEvery * 1000).toInt().coerceAtLeast(1000)
     // Sheen: waits ~70% of the cycle, then crosses the picture.
-    val sheen by t.animateFloat(
+    val sheenAnim by t.animateFloat(
         -0.6f, -0.6f,
         infiniteRepeatable(
             keyframes {
-                durationMillis = 4500
+                durationMillis = sheenMs
                 -0.6f at 0
-                -0.6f at 3150 using FastOutSlowInEasing
-                1.6f at 4500
+                -0.6f at (sheenMs - 1350) using FastOutSlowInEasing
+                1.6f at sheenMs
             },
             initialStartOffset = stagger(seed, 700),
         ),
         label = "sheen",
     )
+    val sheen = if (animate) sheenAnim else -1f
     val shape = RoundedCornerShape(corner)
     Box(
         Modifier
             .size(width, height)
             .drawBehind {
                 // Soft glow around the frame, growing and brightening with the breath.
-                val glow = 0.35f + 0.25f * breathe
+                val glow = (0.35f + 0.25f * breathe) * glowStrength / 0.6f
                 for (k in 1..4) {
                     val grow = k * (1.6f + 1.2f * breathe) * density
                     drawRoundRect(
@@ -89,7 +104,7 @@ fun PerfectThumb(url: String?, seed: Int, width: Dp = 76.dp, height: Dp = 36.dp,
                 }
             }
             .clip(shape)
-            .border(2.dp, lerpColor(FrameBlue, FrameBlueLight, breathe), shape),
+            .then(if (frame > 0.dp) Modifier.border(frame, lerpColor(FrameBlue, FrameBlueLight, breathe), shape) else Modifier),
     ) {
         SteamImage(url, null, Modifier.size(width, height), shape = shape)
         Box(
@@ -100,7 +115,7 @@ fun PerfectThumb(url: String?, seed: Int, width: Dp = 76.dp, height: Dp = 36.dp,
                     val x = sheen * size.width
                     drawRect(
                         Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent),
+                            listOf(Color.Transparent, Color.White.copy(alpha = sheenStrength), Color.Transparent),
                             startX = x, endX = x + band,
                         ),
                     )
@@ -118,15 +133,16 @@ private fun lerpColor(a: Color, b: Color, f: Float) = Color(
 
 /** The blue badge with a small white sparkle twinkling at its top right. */
 @Composable
-fun TwinkleBadge(size: Dp, seed: Int) {
+fun TwinkleBadge(size: Dp, seed: Int, seconds: Float = 2.4f, animate: Boolean = true, color: Color = BadgeBlue) {
     val t = rememberInfiniteTransition(label = "twinkle")
-    val p by t.animateFloat(
+    val pAnim by t.animateFloat(
         0f, 1f,
-        infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Reverse, stagger(seed, 500)),
+        infiniteRepeatable(tween((seconds * 500).toInt().coerceAtLeast(100), easing = LinearEasing), RepeatMode.Reverse, stagger(seed, 500)),
         label = "spark",
     )
+    val p = if (animate) pAnim else 1f
     Box(contentAlignment = Alignment.Center) {
-        PerfectBadge(size)
+        PerfectBadge(size, color = color)
         Canvas(
             Modifier
                 .align(Alignment.TopEnd)

@@ -46,6 +46,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.steamtracker.ui.appContainer
+import androidx.compose.runtime.collectAsState
+import androidx.compose.animation.core.tween
 import com.steamtracker.ui.formatUnixDate
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -119,7 +122,8 @@ fun LibraryScreen(
     val unfiltered = state.query.isBlank() && state.filter == LibraryFilter.All
     val showSearch = searchOpen || state.query.isNotBlank()
     // Concept B1: every game stays in the list (perfect ones with the badge); the perfect row above is a shortcut.
-    val rows = state.games
+    val listTune by appContainer().listTune.tune.collectAsState()
+    val rows = if (listTune.on("perfectLast")) state.games.sortedBy { it.isPerfect } else state.games
 
     ReportTopBlur(list)
     // iOS 26: search and the avatar float at the top (liquid glass over the page), the large title scrolls.
@@ -183,9 +187,11 @@ fun LibraryScreen(
                 }
             }
             itemsIndexed(rows, key = { _, g -> g.appId }) { index, game ->
-                GroupCell(index, rows.size, Modifier.animateItem(), dividerStart = 105.dp) {
-                    GameRow(game, state.rareByApp[game.appId] ?: 0, onClick = { onGameClick(game.appId) })
-                }
+                GameListItem(
+                    game, state.rareByApp[game.appId] ?: 0, listTune, index, rows.size,
+                    onClick = { onGameClick(game.appId) },
+                    modifier = Modifier.animateItem(fadeInSpec = if (listTune.on("entrance") && listTune.motion) tween(350) else null),
+                )
             }
         }
     }
@@ -288,64 +294,4 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
     }
 }
 
-@Composable
-private fun GameRow(game: Game, rare: Int, onClick: () -> Unit) {
-    val c = AppTheme.colors
-    val pct = (game.progress * 100).roundToInt()
-    val family = if (game.shared) " · Family" else ""
-    val perfectLine: (@Composable () -> Unit)? = if (game.isPerfect) {
-        {
-            Text(
-                buildAnnotatedString {
-                    // Concept P5: "Perfected in 81 h · 8 rare".
-                    if (game.playtimeMinutes > 0) append("Perfected in ${formatPlaytime(game.playtimeMinutes.toLong())}")
-                    else {
-                        append("Perfect")
-                        if (game.lastUnlockTime > 0) append(" · ${formatUnixDate(game.lastUnlockTime)}")
-                    }
-                    if (rare > 0) withStyle(SpanStyle(color = RareYellow, fontWeight = FontWeight.SemiBold)) { append(" · $rare rare") }
-                    append(family)
-                },
-                style = AppTheme.type.footnote.copy(fontSize = 14.sp, lineHeight = 19.sp),
-                color = c.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    } else {
-        null
-    }
-    // Concept P5 "Medallion": a perfect game's art gets a breathing blue frame and a passing sheen,
-    // and the badge (in place of the percentage) a twinkling sparkle.
-    ListRow(
-        title = game.name,
-        titleMaxLines = 1,
-        subtitle = when {
-            game.isPerfect -> null
-            game.totalAchievements <= 0 -> formatPlaytime(game.playtimeMinutes.toLong())
-            game.unlockedAchievements == 0 -> "${game.totalAchievements} achievements · not started"
-            else -> "${game.unlockedAchievements} of ${game.totalAchievements}" +
-                (if (game.playtimeMinutes > 0) " · ${formatPlaytime(game.playtimeMinutes.toLong())}" else "")
-        }?.let { it + family },
-        below = perfectLine,
-        leading = {
-            if (game.isPerfect) PerfectThumb(game.headerUrl, seed = game.appId)
-            else SteamImage(game.headerUrl, null, Modifier.size(width = 76.dp, height = 36.dp), shape = RoundedCornerShape(8.dp))
-        },
-        trailing = {
-            if (game.isPerfect) {
-                TwinkleBadge(26.dp, seed = game.appId)
-            } else {
-                Text(
-                    "$pct%",
-                    style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (game.unlockedAchievements == 0) c.muted else c.text,
-                )
-            }
-        },
-        onClick = onClick,
-        chevron = false,
-    )
-}
 
-private val RareYellow = Color(0xFFE8B04A)
