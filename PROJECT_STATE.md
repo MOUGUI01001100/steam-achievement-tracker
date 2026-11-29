@@ -92,6 +92,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.11.0: app icon = owner's pick "20.1 Platinum rosette – Refined" (canvas). Adaptive vectors in
   `res/drawable/ic_launcher_{background,foreground,monochrome}.xml` + `mipmap-anydpi-v26/ic_launcher(_round).xml`;
   design 100-box mapped to the 72dp visible area (scale 0.72, offset 18). Source generator lives outside the repo.
+- [x] 1.12.0: Steam-style perfect badge (`PerfectBadge`, `BadgeProgress` in library/PerfectShelf.kt). Home (All, no
+  search): folded "N perfect games" row under Next up, opens a 120dp shelf (state in prefs `library_ui`), list below is
+  "To complete" (non-perfect). No perfect games → `FirstBadgeCard` for the Next up game. Rows use the badge for 100%.
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.

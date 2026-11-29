@@ -25,6 +25,8 @@ data class LibraryUiState(
     val totals: LibraryTotals? = null,
     /** The started, not-yet-perfect game closest to 100% (the "Next up" banner); null when there is none. */
     val nextUp: Game? = null,
+    /** Every 100% game, most recently perfected first (the "perfect" shelf). */
+    val perfect: List<Game> = emptyList(),
     /** Number of games in the whole library, before search and filter. */
     val libraryCount: Int = 0,
     val query: String = "",
@@ -56,6 +58,7 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
             nextUp = games
                 .filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 && !it.isPerfect }
                 .maxWithOrNull(compareBy<Game> { it.progress }.thenBy { it.lastPlayed }),
+            perfect = games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime },
             libraryCount = games.size,
             query = ctl.query,
             sort = ctl.sort,
