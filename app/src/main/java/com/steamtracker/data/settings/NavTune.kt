@@ -1,0 +1,163 @@
+package com.steamtracker.data.settings
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
+import java.util.Locale
+
+/**
+ * Settings of the glass tab bar, editable in Settings › Navigation bar (as in Agricompte).
+ * Lengths are in dp. Dark and light mode keep separate values.
+ */
+data class NavTune(
+    // Liquid glass (Android 13+)
+    val refraction: Float,
+    val bezel: Float,
+    val ior: Float,
+    val chroma: Float,
+    val saturation: Float,
+    val brightness: Float,
+    val specular: Float,
+    val sharpness: Float,
+    val lightAngle: Float,
+    val glassBlur: Float,
+    val restZoom: Float,
+    // Bar
+    val tint: Float,
+    val sheen: Float,
+    val rim: Float,
+    val shadow: Float,
+    val width: Float,
+    val height: Float,
+    val bottom: Float,
+    val icon: Float,
+    val label: Float,
+    // Pill
+    val pill: Float,
+    val lens: Float,
+    val magnify: Float,
+    val slide: Float,
+) {
+    fun get(key: String): Float = values()[key] ?: 0f
+
+    fun values(): Map<String, Float> = linkedMapOf(
+        "refraction" to refraction, "bezel" to bezel, "ior" to ior, "chroma" to chroma, "saturation" to saturation,
+        "brightness" to brightness, "specular" to specular, "sharpness" to sharpness, "lightAngle" to lightAngle,
+        "glassBlur" to glassBlur, "restZoom" to restZoom, "tint" to tint, "sheen" to sheen, "rim" to rim,
+        "shadow" to shadow, "width" to width, "height" to height, "bottom" to bottom, "icon" to icon, "label" to label,
+        "pill" to pill, "lens" to lens, "magnify" to magnify, "slide" to slide,
+    )
+
+    /** Returns a copy with [changes] applied; unknown keys and non-finite values are ignored. */
+    fun with(changes: Map<String, Float>): NavTune {
+        val v = values().toMutableMap()
+        changes.forEach { (k, x) -> if (k in v && x.isFinite()) v[k] = x }
+        return NavTune(
+            v.getValue("refraction"), v.getValue("bezel"), v.getValue("ior"), v.getValue("chroma"), v.getValue("saturation"),
+            v.getValue("brightness"), v.getValue("specular"), v.getValue("sharpness"), v.getValue("lightAngle"),
+            v.getValue("glassBlur"), v.getValue("restZoom"), v.getValue("tint"), v.getValue("sheen"), v.getValue("rim"),
+            v.getValue("shadow"), v.getValue("width"), v.getValue("height"), v.getValue("bottom"), v.getValue("icon"),
+            v.getValue("label"), v.getValue("pill"), v.getValue("lens"), v.getValue("magnify"), v.getValue("slide"),
+        )
+    }
+
+    companion object {
+        /** Lahcen's dark-mode values from Agricompte (20/11/2026). */
+        val DarkDefault = NavTune(
+            refraction = 25f, bezel = 40f, ior = 1.85f, chroma = 0f, saturation = 2f, brightness = 0f, specular = 0.15f,
+            sharpness = 12f, lightAngle = 110f, glassBlur = 2f, restZoom = 1.2f,
+            tint = 0f, sheen = 0.1f, rim = 0.4f, shadow = 0.6f, width = 284f, height = 70f, bottom = 20f, icon = 25f, label = 12f,
+            pill = 0.08f, lens = 1.21f, magnify = 2f, slide = 510f,
+        )
+
+        /** Lahcen's light-mode values from Agricompte (22/11/2026). */
+        val LightDefault = NavTune(
+            refraction = 30f, bezel = 16f, ior = 1.5f, chroma = 0.4f, saturation = 1.35f, brightness = 0.04f, specular = 0.5f,
+            sharpness = 4f, lightAngle = -35f, glassBlur = 2f, restZoom = 1f,
+            tint = 0f, sheen = 1f, rim = 1f, shadow = 1.05f, width = 266f, height = 72f, bottom = 19f, icon = 27f, label = 12f,
+            pill = 0.31f, lens = 1.21f, magnify = 1.3f, slide = 510f,
+        )
+
+        /** Glass-only presets (sizes and colours unchanged), as in Agricompte. */
+        val Presets: Map<String, Map<String, Float>> = linkedMapOf(
+            "Subtle" to mapOf("refraction" to 10f, "bezel" to 12f, "ior" to 1.35f, "chroma" to 0.2f, "saturation" to 1.15f, "specular" to 0.3f, "sharpness" to 6f, "glassBlur" to 3f, "restZoom" to 1f, "magnify" to 1.2f),
+            "Apple" to mapOf("refraction" to 22f, "bezel" to 18f, "ior" to 1.5f, "chroma" to 0.45f, "saturation" to 1.4f, "specular" to 0.55f, "sharpness" to 4f, "glassBlur" to 1.5f, "restZoom" to 1.03f, "magnify" to 1.35f),
+            "Strong" to mapOf("refraction" to 34f, "bezel" to 24f, "ior" to 1.8f, "chroma" to 0.8f, "saturation" to 1.6f, "specular" to 0.8f, "sharpness" to 3f, "glassBlur" to 0f, "restZoom" to 1.06f, "magnify" to 1.5f),
+        )
+    }
+}
+
+enum class TuneSection(val title: String) { Glass("Liquid glass"), Bar("Bar"), Pill("Active tab pill") }
+
+/** Range, step, decimals and label of each setting (same ranges as Agricompte). */
+data class TuneSpec(val key: String, val label: String, val min: Float, val max: Float, val step: Float, val digits: Int, val section: TuneSection) {
+    fun format(v: Float): String = String.format(Locale.US, "%.${digits}f", v)
+}
+
+val TuneSpecs = listOf(
+    TuneSpec("refraction", "Edge bending (dp)", 0f, 50f, 0.5f, 1, TuneSection.Glass),
+    TuneSpec("bezel", "Curved edge width (dp)", 2f, 40f, 0.5f, 1, TuneSection.Glass),
+    TuneSpec("ior", "Refractive index", 1f, 3f, 0.05f, 2, TuneSection.Glass),
+    TuneSpec("chroma", "Rainbow edge", 0f, 1.5f, 0.05f, 2, TuneSection.Glass),
+    TuneSpec("saturation", "Saturation", 0f, 2f, 0.05f, 2, TuneSection.Glass),
+    TuneSpec("brightness", "Brightness", -0.3f, 0.3f, 0.01f, 2, TuneSection.Glass),
+    TuneSpec("specular", "Light rim", 0f, 1.5f, 0.05f, 2, TuneSection.Glass),
+    TuneSpec("sharpness", "Rim sharpness", 0.5f, 12f, 0.5f, 1, TuneSection.Glass),
+    TuneSpec("lightAngle", "Light angle (°)", -180f, 180f, 5f, 0, TuneSection.Glass),
+    TuneSpec("glassBlur", "Blur in the glass (dp)", 0f, 20f, 0.5f, 1, TuneSection.Glass),
+    TuneSpec("restZoom", "Zoom at rest", 1f, 1.2f, 0.01f, 2, TuneSection.Glass),
+    TuneSpec("tint", "Tint", 0f, 1f, 0.01f, 2, TuneSection.Bar),
+    TuneSpec("sheen", "Sheen", 0f, 2f, 0.05f, 2, TuneSection.Bar),
+    TuneSpec("rim", "Bright border", 0f, 2f, 0.05f, 2, TuneSection.Bar),
+    TuneSpec("shadow", "Shadow", 0f, 2f, 0.05f, 2, TuneSection.Bar),
+    TuneSpec("width", "Width (dp)", 220f, 380f, 2f, 0, TuneSection.Bar),
+    TuneSpec("height", "Height (dp)", 52f, 90f, 1f, 0, TuneSection.Bar),
+    TuneSpec("bottom", "Distance from bottom (dp)", 0f, 48f, 1f, 0, TuneSection.Bar),
+    TuneSpec("icon", "Icon size (dp)", 18f, 34f, 1f, 0, TuneSection.Bar),
+    TuneSpec("label", "Label size (sp)", 9f, 15f, 0.5f, 1, TuneSection.Bar),
+    TuneSpec("pill", "Pill opacity", 0f, 1f, 0.01f, 2, TuneSection.Pill),
+    TuneSpec("lens", "Swell on press", 1f, 1.5f, 0.01f, 2, TuneSection.Pill),
+    TuneSpec("magnify", "Magnify on press", 1f, 2f, 0.05f, 2, TuneSection.Pill),
+    TuneSpec("slide", "Slide duration (ms)", 150f, 1200f, 10f, 0, TuneSection.Pill),
+)
+
+/** Stores the dark and light tunes in private SharedPreferences, as JSON. */
+class NavTuneStore(context: Context) {
+    private val prefs = context.getSharedPreferences("navbar_tune", Context.MODE_PRIVATE)
+    private val _dark = MutableStateFlow(read(true))
+    private val _light = MutableStateFlow(read(false))
+    val dark: StateFlow<NavTune> = _dark.asStateFlow()
+    val light: StateFlow<NavTune> = _light.asStateFlow()
+
+    fun flow(isDark: Boolean): StateFlow<NavTune> = if (isDark) dark else light
+
+    fun set(isDark: Boolean, changes: Map<String, Float>) {
+        val flow = if (isDark) _dark else _light
+        flow.value = flow.value.with(changes)
+        val json = JSONObject().apply { flow.value.values().forEach { (k, v) -> put(k, v.toDouble()) } }
+        prefs.edit().putString(key(isDark), json.toString()).apply()
+    }
+
+    fun reset(isDark: Boolean) {
+        prefs.edit().remove(key(isDark)).apply()
+        (if (isDark) _dark else _light).value = default(isDark)
+    }
+
+    private fun key(isDark: Boolean) = if (isDark) "dark" else "light"
+    private fun default(isDark: Boolean) = if (isDark) NavTune.DarkDefault else NavTune.LightDefault
+
+    /** Any missing or unreadable value falls back to the default. */
+    private fun read(isDark: Boolean): NavTune {
+        val raw = prefs.getString(key(isDark), null) ?: return default(isDark)
+        return runCatching {
+            val o = JSONObject(raw)
+            default(isDark).with(o.keys().asSequence().associateWith { o.optDouble(it, Double.NaN).toFloat() })
+        }.getOrDefault(default(isDark))
+    }
+}
+
+/** One line per mode with every value, for copying into a message. */
+fun NavTune.summary(isDark: Boolean): String =
+    (if (isDark) "dark" else "light") + ": " + TuneSpecs.joinToString(", ") { "${it.key}=${it.format(get(it.key))}" }
