@@ -74,28 +74,52 @@ fun SetupScreen(viewModel: SetupViewModel = appViewModel { SetupViewModel(it.rep
             AppTextField(
                 value = state.profile,
                 onValueChange = viewModel::onProfileChange,
-                placeholder = "Profile URL, custom URL or SteamID64",
+                placeholder = "Steam ID, profile URL or custom URL name",
                 leadingIcon = Icons.Rounded.Person,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-            )
-            AppTextField(
-                value = state.apiKey,
-                onValueChange = viewModel::onApiKeyChange,
-                placeholder = "Steam Web API key",
-                leadingIcon = Icons.Rounded.Lock,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = if (state.keyFieldVisible) ImeAction.Next else ImeAction.Done,
+                ),
                 keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
             )
+            if (state.keyFieldVisible) {
+                AppTextField(
+                    value = state.apiKey,
+                    onValueChange = viewModel::onApiKeyChange,
+                    placeholder = if (state.keyOptional) "Your Steam Web API key (optional)" else "Steam Web API key",
+                    leadingIcon = Icons.Rounded.Lock,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { viewModel.submit() }),
+                )
+            }
             GroupFooter(
-                "Your profile's \"Game details\" must be Public in Steam privacy settings. " +
-                    "The key stays on this phone and is only sent to Steam.",
+                when {
+                    !state.keyOptional ->
+                        "Your profile's \"Game details\" must be Public in Steam privacy settings. " +
+                            "The key stays on this phone and is only sent to Steam."
+                    state.showKey ->
+                        "Optional. With your own key, this phone talks to Steam directly. " +
+                            "The key stays on this phone and is only sent to Steam."
+                    else ->
+                        "Your profile and \"Game details\" must be Public in Steam privacy settings."
+                },
             )
             state.error?.let { Text(it, style = AppTheme.type.subheadline, color = c.danger, modifier = Modifier.padding(horizontal = 16.dp)) }
         }
 
         Spacer(Modifier.height(8.dp))
         AppButton("Continue", onClick = viewModel::submit, enabled = state.canSubmit, loading = state.loading, modifier = Modifier.fillMaxWidth())
-        AppButton("Get a free API key", onClick = { uriHandler.openUri(API_KEY_URL) }, variant = ButtonVariant.Tinted, modifier = Modifier.fillMaxWidth())
+        if (state.keyOptional) {
+            AppButton(
+                if (state.showKey) "Continue without an API key" else "Use my own API key",
+                onClick = viewModel::toggleKeyField,
+                variant = ButtonVariant.Tinted,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (state.keyFieldVisible) {
+            AppButton("Get a free API key", onClick = { uriHandler.openUri(API_KEY_URL) }, variant = ButtonVariant.Gray, modifier = Modifier.fillMaxWidth())
+        }
     }
 }

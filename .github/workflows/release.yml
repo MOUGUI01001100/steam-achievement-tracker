@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 30
     env:
       SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      # Sign-in helper address (proxy/README.md). Optional: without it, users need their own API key.
+      STEAM_PROXY_URL: ${{ vars.STEAM_PROXY_URL }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5

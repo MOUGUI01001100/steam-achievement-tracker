@@ -16,6 +16,7 @@ class AppContainer(context: Context) {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val repository = SteamRepository(
         api = SteamApi(),
+        helperApi = BuildConfig.STEAM_PROXY_URL.takeIf { it.isNotBlank() }?.let { SteamApi(it.trimEnd('/')) },
         dao = database.steamDao(),
         accounts = AccountStore(context),
         scope = appScope,

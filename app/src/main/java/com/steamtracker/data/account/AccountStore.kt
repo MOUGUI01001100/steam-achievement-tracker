@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class Account(
     val steamId: String,
+    /** The user's own Steam Web API key, or blank when requests go through the sign-in helper. */
     val apiKey: String,
     val personaName: String,
     val avatarUrl: String,
@@ -16,7 +17,7 @@ data class Account(
 
 /**
  * Stores the signed-in account in app-private SharedPreferences (not backed up; see allowBackup=false).
- * The API key never leaves the device except in requests to api.steampowered.com.
+ * A user's own API key never leaves the device except in requests to api.steampowered.com.
  */
 class AccountStore(context: Context) {
     private val prefs = context.getSharedPreferences("account", Context.MODE_PRIVATE)
@@ -42,7 +43,8 @@ class AccountStore(context: Context) {
 
     private fun read(): Account? {
         val id = prefs.getString(K_ID, null) ?: return null
-        val key = prefs.getString(K_KEY, null) ?: return null
+        // Blank key = the account uses the sign-in helper instead of its own key.
+        val key = prefs.getString(K_KEY, "").orEmpty()
         return Account(
             steamId = id,
             apiKey = key,

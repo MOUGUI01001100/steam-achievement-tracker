@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Single source of truth for the version: bump it to publish an update (see release workflow). */
-val appVersion = "1.0.0"
+val appVersion = "1.1.0"
 
 /** 1.2.3 -> 10203, so versionCode always grows with versionName. */
 fun versionCodeOf(name: String): Int =
@@ -15,6 +15,10 @@ fun versionCodeOf(name: String): Int =
 /** Release signing comes from the environment (GitHub secret); see .github/workflows/release.yml. */
 val signingPassword: String? = System.getenv("SIGNING_PASSWORD")
 val signingStore = rootProject.file("signing/release.p12")
+
+/** Sign-in helper address, from the STEAM_PROXY_URL repository variable (see release.yml). */
+val steamProxyUrl: String = System.getenv("STEAM_PROXY_URL").orEmpty().trim()
+    .also { require(it.isEmpty() || Regex("https://[A-Za-z0-9.-]+(/[A-Za-z0-9._/-]*)?").matches(it)) { "STEAM_PROXY_URL must be an https:// address" } }
 
 android {
     namespace = "com.steamtracker"
@@ -27,6 +31,8 @@ android {
         versionCode = versionCodeOf(appVersion)
         versionName = appVersion
         buildConfigField("String", "UPDATE_REPO", "\"MOUGUI01001100/steam-achievement-tracker\"")
+        // Sign-in helper (see proxy/README.md). Empty = every user must enter their own API key.
+        buildConfigField("String", "STEAM_PROXY_URL", "\"${steamProxyUrl}\"")
     }
 
     signingConfigs {
