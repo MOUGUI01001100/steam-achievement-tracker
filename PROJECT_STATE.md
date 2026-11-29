@@ -70,6 +70,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   launch/resume (`data/settings/RemoteConfig.kt`, cached offline). **Lahcen sends tab bar values → edit
   config/remote.json only, no version bump.** Raise `navbar.revision` to override values saved on phones.
   Only code/layout changes need a new APK (bump appVersion).
+- [x] 1.6.0: iOS 26 top scroll-edge blur (Agricompte ProgressiveBlurView ported: `ui/components/TopEdgeBlur.kt`),
+  shown after scrolling on Library/Stats/Settings; values in NavTune (`top*`, `tint*`, `showAt`) and remote.json.
+  Settings screen renamed "Glass & blur".
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.

@@ -52,6 +52,7 @@ import com.steamtracker.ui.components.GroupDivider
 import com.steamtracker.ui.components.GroupFooter
 import com.steamtracker.ui.components.LargeTitle
 import com.steamtracker.ui.components.LocalGlassBackdrop
+import com.steamtracker.ui.components.ReportTopBlur
 import com.steamtracker.ui.components.Ui
 import com.steamtracker.ui.theme.AppTheme
 import kotlin.math.roundToInt
@@ -70,17 +71,19 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val summary = tune.summary(isDark)
 
+    val scroll = rememberScrollState()
+    ReportTopBlur(scroll)
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .statusBarsPadding()
             .padding(horizontal = Ui.ScreenPadding)
             .padding(top = 8.dp, bottom = Ui.TabBarSpace + 40.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
-        LargeTitle("Navigation bar", subtitle = "Changes show live on the bar below.")
+        LargeTitle("Glass & blur", subtitle = "Changes show live on the tab bar and the top blur.")
 
         GlassStatus()
 

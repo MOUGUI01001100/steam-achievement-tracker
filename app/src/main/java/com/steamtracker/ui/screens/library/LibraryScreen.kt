@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.steamtracker.ui.components.ReportTopBlur
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,6 +103,7 @@ fun LibraryScreen(
     val syncing = state.sync is SyncState.Running
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
     if (!state.loaded) {
         LoadingState("Loading library…")
         return
@@ -108,8 +111,10 @@ fun LibraryScreen(
     val unfiltered = state.query.isBlank() && state.filter == LibraryFilter.All
     val showSearch = searchOpen || state.query.isNotBlank()
 
+    ReportTopBlur(list)
     PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
+            state = list,
             contentPadding = PaddingValues(start = Ui.ScreenPadding, end = Ui.ScreenPadding, top = top + 8.dp, bottom = Ui.TabBarSpace),
             modifier = Modifier.fillMaxSize(),
         ) {

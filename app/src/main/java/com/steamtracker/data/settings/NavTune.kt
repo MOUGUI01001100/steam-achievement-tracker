@@ -39,6 +39,15 @@ data class NavTune(
     val lens: Float,
     val magnify: Float,
     val slide: Float,
+    // Top blur (iOS 26 scroll edge), shown once the page has scrolled
+    val topHeight: Float = 74f,
+    val topLevels: Float = 6f,
+    val topBlur: Float = 18f,
+    val topReach: Float = 0.4f,
+    val tintTop: Float = 0.72f,
+    val tintMid: Float = 0.6f,
+    val tintEnd: Float = 0.78f,
+    val showAt: Float = 28f,
 ) {
     fun get(key: String): Float = values()[key] ?: 0f
 
@@ -48,6 +57,8 @@ data class NavTune(
         "glassBlur" to glassBlur, "restZoom" to restZoom, "tint" to tint, "sheen" to sheen, "rim" to rim,
         "shadow" to shadow, "width" to width, "height" to height, "bottom" to bottom, "icon" to icon, "label" to label,
         "pill" to pill, "lens" to lens, "magnify" to magnify, "slide" to slide,
+        "topHeight" to topHeight, "topLevels" to topLevels, "topBlur" to topBlur, "topReach" to topReach,
+        "tintTop" to tintTop, "tintMid" to tintMid, "tintEnd" to tintEnd, "showAt" to showAt,
     )
 
     /** Returns a copy with [changes] applied; unknown keys and non-finite values are ignored. */
@@ -60,6 +71,8 @@ data class NavTune(
             v.getValue("glassBlur"), v.getValue("restZoom"), v.getValue("tint"), v.getValue("sheen"), v.getValue("rim"),
             v.getValue("shadow"), v.getValue("width"), v.getValue("height"), v.getValue("bottom"), v.getValue("icon"),
             v.getValue("label"), v.getValue("pill"), v.getValue("lens"), v.getValue("magnify"), v.getValue("slide"),
+            v.getValue("topHeight"), v.getValue("topLevels"), v.getValue("topBlur"), v.getValue("topReach"),
+            v.getValue("tintTop"), v.getValue("tintMid"), v.getValue("tintEnd"), v.getValue("showAt"),
         )
     }
 
@@ -78,6 +91,7 @@ data class NavTune(
             sharpness = 4f, lightAngle = -35f, glassBlur = 2f, restZoom = 1f,
             tint = 0f, sheen = 1f, rim = 1f, shadow = 1.05f, width = 266f, height = 72f, bottom = 19f, icon = 27f, label = 12f,
             pill = 0.31f, lens = 1.21f, magnify = 1.3f, slide = 510f,
+            topHeight = 87f, topLevels = 6f, topBlur = 19f, topReach = 0.26f, tintTop = 1f, tintMid = 0.5f, tintEnd = 0.6f, showAt = 28f,
         )
 
         /** Glass-only presets (sizes and colours unchanged), as in Agricompte. */
@@ -89,7 +103,7 @@ data class NavTune(
     }
 }
 
-enum class TuneSection(val title: String) { Glass("Liquid glass"), Bar("Bar"), Pill("Active tab pill") }
+enum class TuneSection(val title: String) { Glass("Liquid glass"), Bar("Bar"), Pill("Active tab pill"), Top("Top blur") }
 
 /** Range, step, decimals and label of each setting (same ranges as Agricompte). */
 data class TuneSpec(val key: String, val label: String, val min: Float, val max: Float, val step: Float, val digits: Int, val section: TuneSection) {
@@ -121,6 +135,14 @@ val TuneSpecs = listOf(
     TuneSpec("lens", "Swell on press", 1f, 1.5f, 0.01f, 2, TuneSection.Pill),
     TuneSpec("magnify", "Magnify on press", 1f, 2f, 0.05f, 2, TuneSection.Pill),
     TuneSpec("slide", "Slide duration (ms)", 150f, 1200f, 10f, 0, TuneSection.Pill),
+    TuneSpec("topHeight", "Height under status bar (dp)", 20f, 160f, 1f, 0, TuneSection.Top),
+    TuneSpec("topLevels", "Blur layers", 1f, 6f, 1f, 0, TuneSection.Top),
+    TuneSpec("topBlur", "Blur at the top (dp)", 0f, 40f, 0.5f, 1, TuneSection.Top),
+    TuneSpec("topReach", "Strong blur reach", 0f, 0.95f, 0.01f, 2, TuneSection.Top),
+    TuneSpec("tintTop", "Veil at the top", 0f, 1f, 0.01f, 2, TuneSection.Top),
+    TuneSpec("tintMid", "Veil in the middle", 0f, 1f, 0.01f, 2, TuneSection.Top),
+    TuneSpec("tintEnd", "Where the veil ends", 0.1f, 1f, 0.01f, 2, TuneSection.Top),
+    TuneSpec("showAt", "Show after scrolling (dp)", 0f, 120f, 1f, 0, TuneSection.Top),
 )
 
 /**

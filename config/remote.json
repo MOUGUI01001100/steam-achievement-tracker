@@ -25,7 +25,15 @@
       "pill": 0.11,
       "lens": 1.2,
       "magnify": 1.5,
-      "slide": 600
+      "slide": 600,
+      "topHeight": 74,
+      "topLevels": 6,
+      "topBlur": 18,
+      "topReach": 0.4,
+      "tintTop": 0.72,
+      "tintMid": 0.6,
+      "tintEnd": 0.78,
+      "showAt": 28
     },
     "light": {
       "refraction": 30,
@@ -51,7 +59,15 @@
       "pill": 0.31,
       "lens": 1.21,
       "magnify": 1.3,
-      "slide": 510
+      "slide": 510,
+      "topHeight": 87,
+      "topLevels": 6,
+      "topBlur": 19,
+      "topReach": 0.26,
+      "tintTop": 1,
+      "tintMid": 0.5,
+      "tintEnd": 0.6,
+      "showAt": 28
     }
   }
 }
