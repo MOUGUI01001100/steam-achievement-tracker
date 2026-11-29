@@ -118,9 +118,8 @@ fun LibraryScreen(
     }
     val unfiltered = state.query.isBlank() && state.filter == LibraryFilter.All
     val showSearch = searchOpen || state.query.isNotBlank()
-    // Home view: perfect games live in the folded shelf, the list holds the rest.
-    val shelfMode = unfiltered && !showSearch && state.perfect.isNotEmpty()
-    val rows = if (shelfMode) state.games.filterNot { it.isPerfect } else state.games
+    // Concept B1: every game stays in the list (perfect ones with the badge); the perfect row above is a shortcut.
+    val rows = state.games
 
     ReportTopBlur(list)
     // iOS 26: search and the avatar float at the top (liquid glass over the page), the large title scrolls.
@@ -166,15 +165,15 @@ fun LibraryScreen(
             item(key = "section") {
                 SectionHeader(
                     filter = state.filter,
-                    title = if (shelfMode) "To complete" else null,
-                    count = if (shelfMode) rows.size else if (unfiltered) state.libraryCount else state.games.size,
+                    title = null,
+                    count = if (unfiltered) state.libraryCount else state.games.size,
                     onFilter = viewModel::onFilterChange,
                     sort = state.sort,
                     onSort = viewModel::onSortChange,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            if (rows.isEmpty() && !syncing && !shelfMode) {
+            if (rows.isEmpty() && !syncing) {
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.Rounded.Star,

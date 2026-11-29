@@ -109,6 +109,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.13.2: library rows = concept B1: 100% games show the 26dp badge instead of the %, and a gold
   "Perfect · N of N · date" line; other rows show the % only.
 
+- [x] 1.13.3: home list shows all games again ("All games"), perfect ones with the B1 badge; the perfect drop-down
+  is a shortcut (owner: B1 should be visible on home).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
