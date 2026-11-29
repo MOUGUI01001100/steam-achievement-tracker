@@ -126,6 +126,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   panel with bottom shade, few faint stars hugging the top edge (seamless 48 s loop), small white glint hopping
   between badge points with pauses, 9dp pill bar, grey "(100%)".
 
+- [x] 1.14.3: banner corners back to 12dp; 100% banner shows the game's unlocked achievement icons (rarest first)
+  faintly tiled and tilted behind the stars, like Steam's pattern (`bannerIcons` in GameDetailUiState).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
