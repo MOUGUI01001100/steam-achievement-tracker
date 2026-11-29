@@ -38,6 +38,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -68,27 +70,30 @@ import kotlin.math.sin
 
 // ---------- The Steam-style "perfect game" badge ----------
 
-private val BadgeBlueA = Color(0xFF0457D8)
-private val BadgeBlueB = Color(0xFF1EA4FF)
-private val CoinLight = Color(0xFFFFD54A)
-private val CoinDark = Color(0xFFFFB52B)
-private val CoinRim = Color(0xFFFFA62B)
+/** Steam's blue, used for the badge in lists. */
+val BadgeBlue = Color(0xFF1A9FFF)
 
-/** Badge geometry lives in a 64×84 box (x 18..82, y 10..94 of the design). */
+/** Badge geometry lives in a 64×88 box: 8-point star with a round hole, two ribbon pieces, a base. */
 private const val BOX_W = 64f
-private const val BOX_H = 84f
+private const val BOX_H = 88f
+private const val CX = 32f
+private const val CY = 30f
+private const val HOLE = 12.1f
 
-private fun rosette(cx: Float, cy: Float, r: Float): Path {
+private fun starWithHole(): Path {
+    val r = 28f
     val inner = r * cos(PI / 4).toFloat() / cos(PI / 8).toFloat()
     return Path().apply {
+        fillType = PathFillType.EvenOdd
         for (k in 0 until 16) {
             val a = (k * 22.5 - 90) * PI / 180
             val rr = if (k % 2 == 0) r else inner
-            val x = cx + rr * cos(a).toFloat()
-            val y = cy + rr * sin(a).toFloat()
+            val x = CX + rr * cos(a).toFloat()
+            val y = CY + rr * sin(a).toFloat()
             if (k == 0) moveTo(x, y) else lineTo(x, y)
         }
         close()
+        addOval(Rect(CX - HOLE, CY - HOLE, CX + HOLE, CY + HOLE))
     }
 }
 
@@ -99,49 +104,44 @@ private fun poly(vararg p: Float) = Path().apply {
     close()
 }
 
-// Design coordinates, shifted so the box starts at 0,0.
-private val Rosette = rosette(32f, 32f, 30f)
-private val RibbonL = poly(10f, 54f, 23f, 54f, 30f, 62f, 19f, 82f, 14f, 73f, 3f, 73f)
-private val RibbonR = poly(54f, 54f, 41f, 54f, 34f, 62f, 45f, 82f, 50f, 73f, 61f, 73f)
+private val Star = starWithHole()
+private val RibbonL = poly(13.6f, 59.9f, 27.2f, 59.9f, 27.2f, 77.7f, 21.0f, 77.7f)
+private val RibbonR = poly(37.3f, 59.9f, 51.0f, 59.9f, 43.5f, 77.7f, 37.3f, 77.7f)
+private val Base = poly(15.0f, 82.4f, 49.5f, 82.4f, 49.5f, 84.7f, 52.7f, 84.7f, 52.7f, 87.8f, 11.9f, 87.8f, 11.9f, 84.7f, 15.0f, 84.7f)
 
 private fun DrawScope.inBox(block: DrawScope.() -> Unit) {
     val s = minOf(size.width / BOX_W, size.height / BOX_H)
     translate((size.width - BOX_W * s) / 2, (size.height - BOX_H * s) / 2) { scale(s, s, Offset.Zero) { block() } }
 }
 
-/** Full-colour badge shown for games at 100%. Height is 1.1 × [size]. */
-@Composable
-fun PerfectBadge(size: Dp, modifier: Modifier = Modifier, description: String? = "Perfect game") {
-    val sem = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
-    Canvas(modifier.then(sem).size(width = size, height = size * 1.1f)) {
-        inBox {
-            val blue = Brush.linearGradient(listOf(BadgeBlueA, BadgeBlueB), Offset(0f, 0f), Offset(BOX_W, BOX_H))
-            drawPath(RibbonL, blue)
-            drawPath(RibbonR, blue)
-            drawPath(Rosette, blue)
-            drawCircle(Brush.radialGradient(listOf(CoinLight, CoinDark), center = Offset(29f, 28f), radius = 12f), 14f, Offset(32f, 32f))
-            drawCircle(CoinRim, 14f, Offset(32f, 32f), style = Stroke(2.6f))
-        }
-    }
+private fun DrawScope.drawGlyph(color: Color) {
+    drawPath(Star, color)
+    drawPath(RibbonL, color)
+    drawPath(RibbonR, color)
+    drawPath(Base, color)
 }
 
-/** Grey badge whose coin fills with a green ring as [progress] (0..1) grows. */
+/** Steam's achievement badge, flat in one [color] (Steam blue by default). Height is 1.1 × [size]. */
+@Composable
+fun PerfectBadge(size: Dp, modifier: Modifier = Modifier, description: String? = "Perfect game", color: Color = BadgeBlue) {
+    val sem = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
+    Canvas(modifier.then(sem).size(width = size, height = size * 1.1f)) { inBox { drawGlyph(color) } }
+}
+
+/** Grey badge with a green progress ring filling its round hole as [progress] (0..1) grows. */
 @Composable
 fun BadgeProgress(progress: Float, size: Dp, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
-    val grey = if (c.isDark) Color(0xFF4A4A52) else Color(0xFFC7C7CC)
-    val coin = if (c.isDark) Color(0xFF141416) else Color.White
+    val grey = if (c.isDark) Color(0xFF5A5A62) else Color(0xFFBDBDC4)
     Canvas(modifier.size(width = size, height = size * 1.1f)) {
         inBox {
-            drawPath(RibbonL, grey)
-            drawPath(RibbonR, grey)
-            drawPath(Rosette, grey)
-            drawCircle(coin, 15f, Offset(32f, 32f))
-            drawCircle(c.text.copy(alpha = 0.12f), 11f, Offset(32f, 32f), style = Stroke(5f))
+            drawGlyph(grey)
+            val r = 8f
+            drawCircle(c.text.copy(alpha = 0.14f), r, Offset(CX, CY), style = Stroke(4f))
             drawArc(
                 c.success, -90f, 360f * progress.coerceIn(0f, 1f), false,
-                topLeft = Offset(21f, 21f), size = androidx.compose.ui.geometry.Size(22f, 22f),
-                style = Stroke(5f, cap = StrokeCap.Round),
+                topLeft = Offset(CX - r, CY - r), size = androidx.compose.ui.geometry.Size(2 * r, 2 * r),
+                style = Stroke(4f, cap = StrokeCap.Round),
             )
         }
     }

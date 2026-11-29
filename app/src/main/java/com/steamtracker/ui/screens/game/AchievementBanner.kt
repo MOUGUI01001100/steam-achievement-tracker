@@ -89,7 +89,7 @@ fun AchievementBanner(game: Game, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (perfect) PerfectBadge(30.dp, description = null) else BadgeProgress(game.progress, 30.dp)
+                if (perfect) PerfectBadge(30.dp, description = null, color = Color.White) else BadgeProgress(game.progress, 30.dp)
                 if (perfect) Canvas(Modifier.size(width = 30.dp, height = 33.dp)) { drawBadgeSparkle(spark) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

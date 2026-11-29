@@ -118,6 +118,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.14.0: game page summary = Steam app's achievement banner (`game/AchievementBanner.kt`): "x/y achievements
   unlocked (p%)" + blue bar; at 100% blue→purple panel with drifting stars and a sparkle on the badge.
 
+- [x] 1.14.1: badge redrawn as Steam's new flat achievement badge (8-point star with round hole, two ribbon pieces,
+  base; 64×88 box). One colour: `BadgeBlue` in lists, white on the 100% banner; `BadgeProgress` grey with a green
+  ring in the hole.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
