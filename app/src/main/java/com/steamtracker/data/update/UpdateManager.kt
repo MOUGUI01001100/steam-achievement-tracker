@@ -115,7 +115,40 @@ class UpdateManager(
         )
     }
 
-    private suspend fun fetchLatest(): ReleaseInfo? = withContext(Dispatchers.IO) {
+    /**
+     * Latest release. First from github.com's "latest release" redirect, which has no rate limit:
+     * the anonymous GitHub API allows only 60 requests per hour per IP address, and mobile networks
+     * share addresses, so it often refused ("Couldn't check for updates"). The API is the fallback.
+     */
+    private suspend fun fetchLatest(): ReleaseInfo? =
+        runCatching { fetchLatestFromWeb() }.getOrNull() ?: fetchLatestFromApi()
+
+    /** github.com/<repo>/releases/latest redirects to …/releases/tag/v1.2.3; the APK name follows the release workflow. */
+    private suspend fun fetchLatestFromWeb(): ReleaseInfo? = withContext(Dispatchers.IO) {
+        val conn = (URL("https://github.com/$repository/releases/latest").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            instanceFollowRedirects = false
+            setRequestProperty("User-Agent", "SteamTracker-Android")
+        }
+        try {
+            if (conn.responseCode !in 300..399) error("HTTP ${conn.responseCode}")
+            val location = conn.getHeaderField("Location") ?: error("no redirect")
+            val tag = location.substringAfter("/releases/tag/", "").substringBefore('?').substringBefore('#')
+            if (tag.isBlank()) return@withContext null // no release yet
+            val version = tag.removePrefix("v")
+            ReleaseInfo(
+                version = version,
+                notes = "",
+                apkUrl = "https://github.com/$repository/releases/download/$tag/steam-tracker-$version.apk",
+                size = 0,
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private suspend fun fetchLatestFromApi(): ReleaseInfo? = withContext(Dispatchers.IO) {
         val conn = (URL("https://api.github.com/repos/$repository/releases/latest").openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 15_000
