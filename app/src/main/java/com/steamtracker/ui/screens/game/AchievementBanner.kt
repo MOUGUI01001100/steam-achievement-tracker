@@ -23,6 +23,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.steamtracker.ui.components.SteamImage
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -62,11 +67,11 @@ private val PercentGrey = Color(0xFF8B9BB0)
  * like the official Steam app.
  */
 @Composable
-fun AchievementBanner(game: Game, modifier: Modifier = Modifier) {
+fun AchievementBanner(game: Game, icons: List<String> = emptyList(), modifier: Modifier = Modifier) {
     val perfect = game.isPerfect
     val pct = (game.progress * 100).roundToInt()
     val total = game.totalAchievements.coerceAtLeast(0)
-    val shape = RoundedCornerShape(2.dp)
+    val shape = RoundedCornerShape(12.dp)
     val time = rememberInfiniteTransition(label = "banner")
     // One slow clock drives the drifting stars; a second, faster one the badge sparkle.
     val drift by time.animateFloat(0f, 1f, infiniteRepeatable(tween(48_000, easing = LinearEasing)), label = "drift")
@@ -83,6 +88,8 @@ fun AchievementBanner(game: Game, modifier: Modifier = Modifier) {
                     if (perfect) ", perfect game" else ""
             },
     ) {
+        // Steam's 100% banner has the game's achievement art faintly tiled behind the stars.
+        if (perfect && icons.isNotEmpty()) IconPattern(icons, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(BottomShade)))
         if (perfect) {
             Canvas(Modifier.matchParentSize()) { drawStars(stars, drift) }
@@ -111,6 +118,27 @@ fun AchievementBanner(game: Game, modifier: Modifier = Modifier) {
                     Box(Modifier.fillMaxWidth(game.progress.coerceIn(0f, 1f)).height(9.dp).clip(RoundedCornerShape(50)).background(SteamBlue))
                 }
             }
+        }
+    }
+}
+
+/** Faint, tilted achievement icons spread across the banner (two staggered rows, partly cut off). */
+@Composable
+private fun IconPattern(icons: List<String>, modifier: Modifier) {
+    BoxWithConstraints(modifier.clipToBounds()) {
+        val step = 54.dp
+        val count = (maxWidth / step).toInt() + 2
+        repeat(count) { i ->
+            val url = icons[i % icons.size]
+            SteamImage(
+                url, null,
+                Modifier
+                    .offset(x = step * i - 18.dp, y = if (i % 2 == 0) (-14).dp else 30.dp)
+                    .size(46.dp)
+                    .graphicsLayer { rotationZ = -14f; alpha = 0.17f },
+                shape = RoundedCornerShape(8.dp),
+                grayscale = true,
+            )
         }
     }
 }

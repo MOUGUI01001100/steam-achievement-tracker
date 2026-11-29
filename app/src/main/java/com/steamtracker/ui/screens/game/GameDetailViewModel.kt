@@ -21,6 +21,8 @@ enum class AchievementSort(val label: String) { Recent("Recent"), Rarity("Rarest
 data class GameDetailUiState(
     val game: Game? = null,
     val achievements: List<Achievement> = emptyList(),
+    /** Unlocked achievement icons (rarest first) for the 100% banner's background pattern. */
+    val bannerIcons: List<String> = emptyList(),
     val filter: AchievementFilter = AchievementFilter.All,
     val sort: AchievementSort = AchievementSort.Recent,
     val revealed: Set<String> = emptySet(),
@@ -47,6 +49,10 @@ class GameDetailViewModel(private val appId: Int, private val repository: SteamR
         GameDetailUiState(
             game = game,
             achievements = list.filterBy(ctl.filter).sortBy(ctl.sort),
+            bannerIcons = list.filter { it.achieved && it.iconUrl.isNotBlank() }
+                .sortedBy { if (it.globalPercent < 0) 101.0 else it.globalPercent }
+                .take(10)
+                .map { it.iconUrl },
             filter = ctl.filter,
             sort = ctl.sort,
             revealed = ctl.revealed,

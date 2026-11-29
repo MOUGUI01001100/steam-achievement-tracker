@@ -94,7 +94,7 @@ fun GameDetailScreen(
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                 ) {
                     item(key = "hero") { Banner(game) }
-                    item(key = "summary") { Summary(game, pad.padding(top = 4.dp, bottom = 16.dp)) }
+                    item(key = "summary") { Summary(game, state.bannerIcons, pad.padding(top = 4.dp, bottom = 16.dp)) }
                     item(key = "controls") {
                         Column(pad.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SegmentedControl(AchievementFilter.entries.map { it.label }, state.filter.ordinal, { viewModel.onFilterChange(AchievementFilter.entries[it]) })
@@ -154,14 +154,14 @@ private fun Banner(game: Game) {
 }
 
 @Composable
-private fun Summary(game: Game, modifier: Modifier = Modifier) {
+private fun Summary(game: Game, icons: List<String>, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (game.totalAchievements < 0) {
             Text("Loading achievements…", style = AppTheme.type.subheadline, color = c.muted)
         } else {
             // Steam app style: "40/51 achievements unlocked (78%)", animated stars at 100%.
-            AchievementBanner(game)
+            AchievementBanner(game, icons)
         }
         val info = buildString {
             if (game.shared) append("Family library")
