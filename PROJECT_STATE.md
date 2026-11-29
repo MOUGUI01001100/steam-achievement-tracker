@@ -60,6 +60,8 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] Step 5: Agricompte look, check/release workflows, in-app updater.
 - [x] Release v1.0.0 published (secrets set, repo public).
 - [x] 1.1.0: sign in with only a Steam ID / URL (sign-in helper), API key optional.
+- [x] 1.2.0: Library home redesigned ("M1"): summary line + avatar progress ring, Next-up banner with key art
+  (library_hero over header.jpg), filter/sort menus in the section header, search behind the header magnifier.
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
