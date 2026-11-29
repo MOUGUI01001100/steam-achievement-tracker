@@ -76,6 +76,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.7.0: Next up card = canvas concept C1 (`ui/screens/library/NextUpCard.kt`): key art + liquid glass panel
   bending the card's own art + completion ring, whole card tappable. Tunable (`card*`, `panel*`, `ring*`, `titleSize`,
   `showTag`) in Glass & blur (live preview) and remote.json.
+- [x] 1.7.1: update check uses github.com/<repo>/releases/latest redirect (no rate limit) before the API
+  (anonymous API = 60 req/h per IP, mobile CGNAT ran out → "Couldn't check for updates"). APK URL assumes
+  the release asset name steam-tracker-<version>.apk — keep release.yml naming.
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
