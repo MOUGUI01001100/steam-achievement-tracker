@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import com.steamtracker.ui.theme.AppTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.sp
