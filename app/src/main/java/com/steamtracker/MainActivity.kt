@@ -31,5 +31,7 @@ class MainActivity : ComponentActivity() {
         container.updates.check()
         // Small settings (tab bar values…) from config/remote.json: no new APK needed for those.
         container.remoteConfig.refresh()
+        // Keep the library (and its "Recently played" order) current after playing on Steam.
+        container.repository.syncIfStale()
     }
 }

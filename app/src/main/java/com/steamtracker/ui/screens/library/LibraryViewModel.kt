@@ -107,6 +107,6 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
     }
 
     private companion object {
-        const val STALE_AFTER_MS = 6 * 60 * 60 * 1000L
+        const val STALE_AFTER_MS = 5 * 60 * 1000L
     }
 }
