@@ -36,6 +36,7 @@ import com.steamtracker.ui.appViewModel
 import com.steamtracker.ui.components.AlertAction
 import com.steamtracker.ui.components.Group
 import com.steamtracker.ui.components.GroupDivider
+import com.steamtracker.ui.components.ReportTopBlur
 import com.steamtracker.ui.components.IOSAlert
 import com.steamtracker.ui.components.LargeTitle
 import com.steamtracker.ui.components.ListRow
@@ -55,10 +56,12 @@ fun SettingsScreen(
     val account = state.account
     val sync = state.sync
 
+    val scroll = rememberScrollState()
+    ReportTopBlur(scroll)
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .statusBarsPadding()
             .padding(horizontal = Ui.ScreenPadding)
             .padding(top = 8.dp, bottom = Ui.TabBarSpace),
@@ -108,8 +111,8 @@ fun SettingsScreen(
 
         Group(title = "App") {
             ListRow(
-                title = "Navigation bar",
-                subtitle = "Liquid glass, size and pill",
+                title = "Glass & blur",
+                subtitle = "Tab bar glass and the blur at the top",
                 icon = Icons.Rounded.Settings,
                 iconColor = c.tileIndigo,
                 onClick = onNavBar,
