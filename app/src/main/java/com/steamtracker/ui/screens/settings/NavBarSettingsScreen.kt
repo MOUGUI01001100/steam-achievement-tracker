@@ -52,7 +52,7 @@ import com.steamtracker.ui.components.GroupDivider
 import com.steamtracker.ui.components.GroupFooter
 import com.steamtracker.ui.components.LargeTitle
 import com.steamtracker.ui.components.LocalGlassBackdrop
-import com.steamtracker.ui.components.ReportTopBlur
+import com.steamtracker.ui.components.ForceTopBlur
 import com.steamtracker.ui.components.Ui
 import com.steamtracker.ui.theme.AppTheme
 import kotlin.math.roundToInt
@@ -72,7 +72,8 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
     val summary = tune.summary(isDark)
 
     val scroll = rememberScrollState()
-    ReportTopBlur(scroll)
+    // Live preview: the top blur stays on here, whatever the scroll position.
+    ForceTopBlur()
     Column(
         Modifier
             .fillMaxSize()
@@ -87,12 +88,8 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 
         GlassStatus()
 
-        // Coloured tiles: scroll them under the bar to see the glass bend and blur them.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0xFF0A84FF, 0xFF30D158, 0xFFFF9F0A, 0xFFFF453A, 0xFFBF5AF2, 0xFFFFD60A).forEach {
-                Box(Modifier.weight(1f).height(44.dp).clip(CircleShape).background(Color(it)))
-            }
-        }
+        // Coloured tiles: scroll them under the bar or the top blur to see the glass bend and the blur.
+        PreviewTiles()
 
         Group(title = "Presets", footer = "Presets change only the liquid glass, not sizes or colours.") {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -109,7 +106,15 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
         }
 
         TuneSection.entries.forEach { section ->
-            Group(title = section.title, footer = if (section == TuneSection.Glass) "Liquid glass needs Android 13 or newer." else null) {
+            if (section == TuneSection.Top) PreviewTiles()
+            Group(
+                title = section.title,
+                footer = when (section) {
+                    TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
+                    TuneSection.Top -> "On this screen the top blur is always on, so you can see changes. Elsewhere it appears after scrolling. The blur needs Android 13 or newer."
+                    else -> null
+                },
+            ) {
                 val specs = TuneSpecs.filter { it.section == section }
                 specs.forEachIndexed { i, spec ->
                     TuneSlider(spec, tune.get(spec.key)) { store.set(isDark, mapOf(spec.key to it)) }
@@ -139,6 +144,16 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
             (if (isDark) "Dark mode" else "Light mode") + " · dark and light mode keep separate settings.",
             Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** A strip of bright colours, easy to read through the glass and the blur. */
+@Composable
+private fun PreviewTiles() {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(0xFF0A84FF, 0xFF30D158, 0xFFFF9F0A, 0xFFFF453A, 0xFFBF5AF2, 0xFFFFD60A).forEach {
+            Box(Modifier.weight(1f).height(44.dp).clip(CircleShape).background(Color(it)))
+        }
     }
 }
 
