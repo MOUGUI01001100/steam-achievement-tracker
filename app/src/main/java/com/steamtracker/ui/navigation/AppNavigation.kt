@@ -42,6 +42,7 @@ import com.steamtracker.ui.components.TabItem
 import com.steamtracker.ui.screens.game.GameDetailScreen
 import com.steamtracker.ui.screens.library.AddGameScreen
 import com.steamtracker.ui.screens.library.LibraryScreen
+import com.steamtracker.ui.screens.settings.GameListSettingsScreen
 import com.steamtracker.ui.screens.settings.NavBarSettingsScreen
 import com.steamtracker.ui.screens.settings.SettingsScreen
 import com.steamtracker.ui.screens.setup.SetupScreen
@@ -58,6 +59,7 @@ private object Routes {
     const val SETTINGS = "settings"
     const val GAME = "game/{appId}"
     const val NAVBAR = "settings/navbar"
+    const val LIST_SETTINGS = "settings/list"
     const val ADD_GAME = "library/add"
     fun game(appId: Int) = "game/$appId"
 }
@@ -95,7 +97,7 @@ private fun MainScaffold() {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     // The navigation bar settings keep the tab bar on screen as a live preview.
-    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR) Routes.SETTINGS else route) }
+    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS) Routes.SETTINGS else route) }
 
     CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur, LocalFloatingBar provides floating, LocalOverlayHost provides overlays) {
         Box(Modifier.fillMaxSize()) {
@@ -147,7 +149,10 @@ private fun AppNavHost(navController: NavHostController) {
             )
         }
         composable(Routes.STATS) { StatsScreen(onGameClick = { navController.navigate(Routes.game(it)) }) }
-        composable(Routes.SETTINGS) { SettingsScreen(onNavBar = { navController.navigate(Routes.NAVBAR) }) }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onNavBar = { navController.navigate(Routes.NAVBAR) }, onGameList = { navController.navigate(Routes.LIST_SETTINGS) })
+        }
+        composable(Routes.LIST_SETTINGS) { GameListSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.NAVBAR) { NavBarSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.GAME, arguments = listOf(navArgument("appId") { type = NavType.IntType })) { entry ->
             GameDetailScreen(appId = entry.arguments?.getInt("appId") ?: 0, onBack = { navController.popBackStack() })

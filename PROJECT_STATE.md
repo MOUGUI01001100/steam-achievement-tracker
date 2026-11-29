@@ -154,6 +154,12 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   frame whose glow breathes (3 s), a sheen crossing every 4.5 s, badge with a twinkling sparkle; rows staggered by
   app id. Subtitle "Perfected in 81 h · 8 rare" (per-game rare counts from `observeRareCounts`).
 
+- [x] 1.17.0: Settings › Game list (`GameListSettingsScreen`, `data/settings/ListTune.kt`): ~40 options in 7 groups
+  (layout: grouped/cards/art edge/glass art; art; text; progress: percent/ring/bar/segments; 100%: medallion/Steam
+  banner/pill/badge; animation speeds and on/off; glass style), presets, live preview of your games pinned on top,
+  Copy values, Reset. Library rows are `GameListItem` driven by the tune. Remote defaults: `"list": {"revision", "values"}`
+  in config/remote.json. Real liquid glass isn't used on rows (they are inside the glass backdrop source).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
