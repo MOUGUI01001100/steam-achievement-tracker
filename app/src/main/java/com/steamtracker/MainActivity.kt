@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import com.steamtracker.notify.AchievementWatchService
 import com.steamtracker.ui.screens.game.prewarmRareGlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,6 +23,8 @@ class MainActivity : ComponentActivity() {
         // Rare-achievement glow masks are generated in code; build them in the background now.
         lifecycleScope.launch(Dispatchers.Default) { prewarmRareGlow() }
         enableEdgeToEdge()
+        // Achievement notifications (Settings › Notifications), if turned on.
+        AchievementWatchService.startIfEnabled(this)
         // While the app is on screen, keep "now playing", unlocks and the list order live.
         val repository = (application as SteamTrackerApp).container.repository
         lifecycleScope.launch {

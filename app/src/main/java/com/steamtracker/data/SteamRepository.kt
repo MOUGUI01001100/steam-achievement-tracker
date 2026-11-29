@@ -18,6 +18,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -69,6 +70,33 @@ class SteamRepository(
     fun syncIfStale(minAgeMs: Long = 30 * 1000L) {
         val account = accounts.account.value ?: return
         if (System.currentTimeMillis() - account.lastSync >= minAgeMs) startSync(quiet = true) else refreshNowPlaying()
+    }
+
+    /** Which game the player is in right now (null if none or unknown); also updates [nowPlaying]. */
+    suspend fun fetchNowPlaying(): Int? {
+        val account = accounts.account.value ?: return null
+        val id = withApi(account.apiKey) { it.getPlayerSummary(account.apiKey, account.steamId) }.inGameAppId
+        _nowPlaying.value = id
+        return id
+    }
+
+    /**
+     * Re-reads one game's achievements and returns the ones unlocked since the last read. Returns
+     * nothing the first time a game is read (so a fresh game doesn't announce old unlocks).
+     */
+    suspend fun checkNewUnlocks(appId: Int): List<Achievement> {
+        val game = dao.getAllGames().firstOrNull { it.appId == appId }
+        if (game == null) {
+            startSync(quiet = true) // a game not in the list yet: pick it up, announce from next time
+            return emptyList()
+        }
+        if (game.totalAchievements < 0) {
+            refreshGame(appId)
+            return emptyList()
+        }
+        val before = dao.observeAchievements(appId).first().filter { it.achieved }.map { it.apiName }.toSet()
+        refreshGame(appId).getOrThrow()
+        return dao.observeAchievements(appId).first().filter { it.achieved && it.apiName !in before }
     }
 
     /** Asks Steam which game the player is in right now (one small call). Failures are ignored. */

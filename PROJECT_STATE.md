@@ -178,6 +178,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   re-reads the now-playing game and the 2 most recent games (Steam updates last-played only when a session ends);
   game page re-reads on open. Worker cache: summaries/owned/recent 10 s, player achievements 5 s (schema 1 day).
 
+- [x] 1.19.0: achievement notifications (Settings › Notifications; `notify/AchievementWatchService.kt`). Foreground
+  service (specialUse; ongoing min-priority notice) checks now-playing every 60 s and, while in a game, that game's
+  achievements every 10 s (`repository.checkNewUnlocks`); high-priority notification with icon, description and
+  rarity per new unlock. Started on app launch, after reboot/update (`WatchRestartReceiver`); stops when turned off.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

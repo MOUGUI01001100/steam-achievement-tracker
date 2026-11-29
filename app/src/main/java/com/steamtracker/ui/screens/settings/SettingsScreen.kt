@@ -1,5 +1,19 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.appContainer
+import com.steamtracker.notify.Notifications
+import com.steamtracker.notify.AchievementWatchService
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.Manifest
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,6 +124,8 @@ fun SettingsScreen(
             }
         }
 
+        NotificationsGroup()
+
         Group(title = "App") {
             ListRow(
                 title = "Glass & blur",
@@ -177,6 +193,56 @@ fun SettingsScreen(
                 AlertAction("Sign out", destructive = true, onClick = { confirmSignOut = false; viewModel.signOut() }),
             ),
             onDismiss = { confirmSignOut = false },
+        )
+    }
+}
+
+/** Settings › Notifications: turn achievement notifications on (asks Android's permission first). */
+@Composable
+private fun NotificationsGroup() {
+    val c = AppTheme.colors
+    val context = LocalContext.current
+    val notify = appContainer().notify
+    val enabled by notify.enabled.collectAsState()
+    var denied by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        denied = !granted
+        if (granted) {
+            notify.setEnabled(true)
+            AchievementWatchService.startIfEnabled(context)
+        }
+    }
+    fun toggle(on: Boolean) {
+        if (!on) {
+            notify.setEnabled(false)
+            AchievementWatchService.stop(context)
+        } else if (Build.VERSION.SDK_INT >= 33 && !Notifications.allowed(context)) {
+            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            denied = false
+            notify.setEnabled(true)
+            AchievementWatchService.startIfEnabled(context)
+        }
+    }
+    Group(
+        title = "Notifications",
+        footer = if (denied) "Android blocked notifications for this app. Allow them in Android Settings › Apps › Steam Tracker › Notifications."
+        else "While you're in a game, the app checks Steam every 10 seconds and tells you the moment you unlock an achievement. Android shows a small ongoing notice while it watches.",
+    ) {
+        ListRow(
+            title = "Achievement unlocked",
+            subtitle = if (enabled) "On · within about 10 s while you play" else "Off",
+            icon = Icons.Rounded.Notifications,
+            iconColor = c.tileOrange,
+            trailing = {
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = ::toggle,
+                    colors = SwitchDefaults.colors(checkedTrackColor = c.success, checkedThumbColor = Color.White, uncheckedThumbColor = Color.White, uncheckedTrackColor = c.surfaceAlt, uncheckedBorderColor = Color.Transparent),
+                )
+            },
+            onClick = { toggle(!enabled) },
+            chevron = false,
         )
     }
 }
