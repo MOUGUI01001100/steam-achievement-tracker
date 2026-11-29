@@ -36,6 +36,7 @@ import coil.compose.AsyncImage
 import com.steamtracker.data.local.Game
 import com.steamtracker.data.local.headerUrl
 import com.steamtracker.data.local.heroUrl
+import com.steamtracker.data.local.isPerfect
 import com.steamtracker.data.local.progress
 import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.components.ProgressRing
@@ -51,6 +52,7 @@ import kotlin.math.roundToInt
 
 private val Green = Color(0xFF30D158)
 private val SoftGreen = Color(0xFF7CF29C)
+private val Gold = Color(0xFFFFC83D)
 
 /**
  * "Next up" card, design C1: the game's key art with a liquid glass panel (name, "40 of 51 · 11 left ·
@@ -97,7 +99,7 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
 
         if (tune.showTag >= 0.5f) {
             Text(
-                "NEXT UP",
+                if (game.isPerfect) "JUST PERFECTED" else "LATEST UNLOCK",
                 color = Color.White,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -142,7 +144,8 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
                 Text(
                     buildAnnotatedString {
                         append("${game.unlockedAchievements} of ${game.totalAchievements} · ")
-                        withStyle(SpanStyle(color = SoftGreen, fontWeight = FontWeight.Bold)) { append("$left left") }
+                        if (game.isPerfect) withStyle(SpanStyle(color = Gold, fontWeight = FontWeight.Bold)) { append("Perfect") }
+                        else withStyle(SpanStyle(color = SoftGreen, fontWeight = FontWeight.Bold)) { append("$left left") }
                         if (game.playtimeMinutes > 0) append(" · ${formatPlaytime(game.playtimeMinutes.toLong())}")
                     },
                     color = Color.White.copy(alpha = 0.8f),
@@ -155,7 +158,7 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
                 game.progress,
                 size = tune.ringSize.dp,
                 stroke = tune.ringStroke.dp,
-                color = Green,
+                color = if (game.isPerfect) Gold else Green,
                 track = Color.White.copy(alpha = tune.ringTrack.coerceIn(0f, 1f)),
             ) {
                 Text("$pct%", color = Color.White, fontSize = tune.ringText.sp, fontWeight = FontWeight.ExtraBold)

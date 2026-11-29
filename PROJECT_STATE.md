@@ -103,6 +103,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   (needs achievement data on the profile). The full family library needs a login token (IFamilyGroupsService,
   undocumented) — owner chose not to. Worker: added the GetRecentlyPlayedGames route; must be redeployed.
 
+- [x] 1.13.1: home card shows the game with the most recent unlock (`List<Game>.latestUnlockGame()`, also used by
+  the settings preview); tag "LATEST UNLOCK", or "JUST PERFECTED" with gold ring when that game is 100%.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
