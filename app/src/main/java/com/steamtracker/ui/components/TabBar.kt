@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.steamtracker.ui.theme.AppTheme
 import com.steamtracker.ui.theme.LocalHazeState
 import dev.chrisbanes.haze.hazeEffect
+import androidx.compose.ui.unit.Dp
 
 data class TabItem(val label: String, val icon: ImageVector)
 
@@ -54,13 +55,16 @@ private const val PAD_Y = 8
 private const val GAP = 6
 
 /**
- * Floating glass capsule tab bar (Agricompte GlassTabBar): frosted backdrop, soft sheen,
- * bright rim, drop shadow, and a pill that slides to the active tab and swells like a lens on press.
+ * Floating glass capsule tab bar (Agricompte GlassTabBar). On Android 13+ the bar and the sliding pill
+ * are liquid glass lenses over the page (see LiquidGlass.kt); the pill magnifies while a tab is pressed.
+ * On Android 12 the bar falls back to a frosted blur. Soft sheen, bright rim and drop shadow on both.
  */
 @Composable
 fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     val haze = LocalHazeState.current
+    val backdrop = LocalGlassBackdrop.current
+    val look = if (c.isDark) GlassLook.Dark else GlassLook.Light
     val shape = Ui.Pill
     val sheen = if (c.isDark) {
         Brush.verticalGradient(0f to Color.White.copy(alpha = 0.09f), 0.45f to Color.White.copy(alpha = 0.02f), 1f to Color.Transparent)
@@ -82,14 +86,29 @@ fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
                 .height(70.dp)
                 .shadow(if (c.isDark) 24.dp else 18.dp, shape, ambientColor = c.shadow, spotColor = c.shadow.copy(alpha = if (c.isDark) 0.6f else 0.18f))
                 .clip(shape)
-                .then(if (haze != null) Modifier.hazeEffect(haze, AppTheme.barStyle) else Modifier.background(c.floating))
-                .background(sheen)
+                .then(
+                    when {
+                        backdrop != null -> Modifier.liquidGlass(backdrop, 35.dp, look)
+                        haze != null -> Modifier.hazeEffect(haze, AppTheme.barStyle)
+                        else -> Modifier.background(c.floating)
+                    },
+                )
+                .background(if (backdrop != null && c.isDark) Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.01f), Color.Transparent)) else sheen)
                 .border(if (c.isDark) 0.5.dp else 1.dp, rim, shape),
         ) {
             val n = items.size
             val itemW = (maxWidth - (PAD_X * 2).dp - (GAP * (n - 1)).dp) / n
             val x by animateDpAsState(PAD_X.dp + (itemW + GAP.dp) * selectedIndex, tween(510, easing = SlideEasing), label = "pill")
             val lens by animateFloatAsState(if (pressedIndex >= 0) 1.12f else 1f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "lens")
+            val pillH: Dp = 70.dp - (PAD_Y * 2).dp
+            // The pill is a smaller lens; it magnifies what is under it while a tab is pressed.
+            val pillLook = look.copy(
+                refraction = look.refraction * 0.8f,
+                bezel = minOf(look.bezel, pillH / 2),
+                specular = look.specular * 1.2f,
+                blur = if (pressedIndex >= 0) 0.dp else look.blur,
+                zoom = if (pressedIndex >= 0) (if (c.isDark) 2f else 1.35f) else look.zoom,
+            )
             // Sliding pill under the active tab.
             Box(
                 Modifier
@@ -99,7 +118,15 @@ fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
                     .graphicsLayer { scaleX = lens; scaleY = lens }
                     .shadow(if (c.isDark) 6.dp else 5.dp, shape, ambientColor = c.shadow, spotColor = c.shadow.copy(alpha = if (c.isDark) 0.45f else 0.14f))
                     .clip(shape)
-                    .background(if (c.isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.78f))
+                    .then(if (backdrop != null) Modifier.liquidGlass(backdrop, pillH / 2, pillLook) else Modifier)
+                    .background(
+                        when {
+                            backdrop != null && pressedIndex >= 0 -> Color.Transparent
+                            backdrop != null -> if (c.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.5f)
+                            c.isDark -> Color.White.copy(alpha = 0.12f)
+                            else -> Color.White.copy(alpha = 0.78f)
+                        },
+                    )
                     .border(0.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.isDark) 0.22f else 0.95f), Color.Transparent)), shape),
             )
             Row(

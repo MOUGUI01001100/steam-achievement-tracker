@@ -26,6 +26,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.components.GlassTabBar
+import com.steamtracker.ui.components.LocalGlassBackdrop
+import com.steamtracker.ui.components.glassBackdropSource
+import com.steamtracker.ui.components.rememberGlassBackdrop
 import com.steamtracker.ui.components.TabItem
 import com.steamtracker.ui.screens.game.GameDetailScreen
 import com.steamtracker.ui.screens.library.LibraryScreen
@@ -66,12 +69,22 @@ fun SteamTrackerRoot() {
 private fun MainScaffold() {
     val navController = rememberNavController()
     val hazeState = remember { HazeState() }
+    // Android 13+: the tab bar bends the page (liquid glass). Older: frosted blur via Haze.
+    val backdrop = rememberGlassBackdrop()
     val backStack by navController.currentBackStackEntryAsState()
     val tabIndex = tabs.indexOfFirst { it.first == backStack?.destination?.route }
 
-    CompositionLocalProvider(LocalHazeState provides hazeState) {
+    CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().background(AppTheme.colors.bg).hazeSource(hazeState)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    // The glass source must include the background, so it goes first; Haze keeps its original order.
+                    .then(
+                        if (backdrop != null) Modifier.glassBackdropSource(backdrop).background(AppTheme.colors.bg)
+                        else Modifier.background(AppTheme.colors.bg).hazeSource(hazeState),
+                    ),
+            ) {
                 AppNavHost(navController)
             }
             if (tabIndex >= 0) {

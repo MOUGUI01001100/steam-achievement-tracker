@@ -62,10 +62,12 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.1.0: sign in with only a Steam ID / URL (sign-in helper), API key optional.
 - [x] 1.2.0: Library home redesigned ("M1"): summary line + avatar progress ring, Next-up banner with key art
   (library_hero over header.jpg), filter/sort menus in the section header, search behind the header magnifier.
+- [x] 1.3.0: liquid glass tab bar (Agricompte shader ported to Compose, `ui/components/LiquidGlass.kt`, Android 13+;
+  Haze blur fallback on 12). Bar and sliding pill are lenses; pill magnifies on press. Values = Lahcen's Agricompte tune.
 
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
-- [ ] Follow-ups: app icon, unit tests (parsing, version compare, sorting), Agricompte refraction shader for the tab bar (API 33+).
+- [ ] Follow-ups: app icon, unit tests (parsing, version compare, sorting).
 
 ## Notes
 - The Claude cloud container blocks `dl.google.com` (Android SDK + Google Maven) and Steam hosts, so builds are verified on GitHub Actions only.
