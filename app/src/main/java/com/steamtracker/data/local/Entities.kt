@@ -23,6 +23,8 @@ val Game.isPerfect: Boolean get() = totalAchievements > 0 && unlockedAchievement
 val Game.iconUrl: String get() = if (iconHash.isBlank()) headerUrl else
     "https://media.steampowered.com/steamcommunity/public/images/apps/$appId/$iconHash.jpg"
 val Game.headerUrl: String get() = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$appId/header.jpg"
+/** Wide key art (Steam library hero). Not every game has one: callers draw [headerUrl] underneath. */
+val Game.heroUrl: String get() = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$appId/library_hero.jpg"
 val Game.capsuleUrl: String get() = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$appId/library_600x900.jpg"
 
 @Entity(

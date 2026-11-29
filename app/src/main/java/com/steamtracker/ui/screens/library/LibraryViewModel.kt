@@ -23,6 +23,10 @@ data class LibraryUiState(
     val account: Account? = null,
     val games: List<Game> = emptyList(),
     val totals: LibraryTotals? = null,
+    /** The started, not-yet-perfect game closest to 100% (the "Next up" banner); null when there is none. */
+    val nextUp: Game? = null,
+    /** Number of games in the whole library, before search and filter. */
+    val libraryCount: Int = 0,
     val query: String = "",
     val sort: LibrarySort = LibrarySort.Recent,
     val filter: LibraryFilter = LibraryFilter.All,
@@ -49,6 +53,10 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
             account = account,
             games = games.applyControls(ctl),
             totals = totals,
+            nextUp = games
+                .filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 && !it.isPerfect }
+                .maxWithOrNull(compareBy<Game> { it.progress }.thenBy { it.lastPlayed }),
+            libraryCount = games.size,
             query = ctl.query,
             sort = ctl.sort,
             filter = ctl.filter,
