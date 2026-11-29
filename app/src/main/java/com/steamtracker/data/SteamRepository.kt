@@ -94,6 +94,8 @@ class SteamRepository(
             refreshGame(appId)
             return emptyList()
         }
+        // Family games have no last-played time from Steam: remember that it's being played now.
+        if (game.shared) dao.upsertGames(listOf(game.copy(lastPlayed = System.currentTimeMillis() / 1000)))
         val before = dao.observeAchievements(appId).first().filter { it.achieved }.map { it.apiName }.toSet()
         refreshGame(appId).getOrThrow()
         return dao.observeAchievements(appId).first().filter { it.achieved && it.apiName !in before }
@@ -192,8 +194,9 @@ class SteamRepository(
             val recentShared = runCatching { withApi(key) { it.getRecentlyPlayedGames(key, account.steamId) } }
                 .getOrDefault(emptyList())
                 .filter { it.appId !in ownedIds }
-                // Steam gives no last-played time for shared games; their newest unlock is the best real time we have.
-                .map { dto -> dto.copy(lastPlayed = existing[dto.appId]?.lastUnlockTime ?: 0) }
+                // Steam gives no last-played time for shared games: keep the time the app saw it being played
+                // (set below while it runs), or else its newest unlock.
+                .map { dto -> dto.copy(lastPlayed = existing[dto.appId]?.let { maxOf(it.lastPlayed, it.lastUnlockTime) } ?: 0) }
                 .let { list ->
                     // The game being played right now, from Steam Family: Steam only lists it under
                     // "recently played" after a while, so add it straight away from the profile.
@@ -209,10 +212,7 @@ class SteamRepository(
 
             dao.upsertGames(
                 owned.map { dto -> mergeGame(dto, existing[dto.appId]) } +
-                    recentShared.map { dto -> mergeGame(dto, existing[dto.appId], shared = true) } +
-                    // Older versions stored the sync time as "last played" for shared games; correct those.
-                    keptShared.filter { it !in recentIds }.mapNotNull { existing[it] }.filter { it.lastPlayed != it.lastUnlockTime }
-                        .map { it.copy(lastPlayed = it.lastUnlockTime) },
+                    recentShared.map { dto -> mergeGame(dto, existing[dto.appId], shared = true) },
             )
             dao.deleteGamesNotIn((ownedIds + recentShared.map { it.appId } + keptShared).toList())
             dao.deleteOrphanAchievements()

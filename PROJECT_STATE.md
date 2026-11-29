@@ -186,6 +186,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.19.1: the Steam Family game being played right now is added to the list at once (from the profile's
   `gameid`/`gameextrainfo`), instead of waiting for Steam's "recently played"; so notifications work for it too.
 
+- [x] 1.19.2: family games keep the time they were last seen being played (sync + watcher), so they stay at the top
+  after you quit; removed the old "last played = newest unlock" reset for shared games.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
