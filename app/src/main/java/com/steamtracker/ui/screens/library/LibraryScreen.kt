@@ -151,7 +151,7 @@ fun LibraryScreen(
             }
             if (unfiltered && !showSearch) {
                 if (state.perfect.isNotEmpty()) {
-                    item(key = "perfectShelf") { PerfectShelf(state.perfect, onGameClick, Modifier.padding(bottom = 16.dp)) }
+                    item(key = "perfectShelf") { PerfectShelf(state.perfect, onGameClick, onShowAll = { viewModel.onFilterChange(LibraryFilter.Perfect) }, Modifier.padding(bottom = 16.dp)) }
                 } else state.nextUp?.let { game ->
                     item(key = "firstBadge") { FirstBadgeCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 16.dp)) }
                 }

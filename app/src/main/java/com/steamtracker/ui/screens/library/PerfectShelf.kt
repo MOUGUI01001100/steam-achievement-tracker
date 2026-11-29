@@ -14,16 +14,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -52,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,6 +56,7 @@ import com.steamtracker.data.local.Game
 import com.steamtracker.data.local.headerUrl
 import com.steamtracker.data.local.progress
 import com.steamtracker.ui.components.SteamImage
+import com.steamtracker.ui.formatPlaytime
 import com.steamtracker.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -158,12 +156,13 @@ private const val PREFS = "library_ui"
 private const val KEY_OPEN = "perfect_shelf_open"
 
 /**
- * One folded row ("5 perfect games · Latest 12 Nov", three art thumbs, chevron). Tapping it opens a
- * small scrolling shelf of the perfect games, each with the badge; the choice is remembered.
+ * One folded row ("5 perfect games · Latest 12 Nov", three art thumbs, chevron). Tapping it drops
+ * down a short list of the [PREVIEW] most recently perfected games and a "Show all N" link
+ * ([onShowAll] switches the library list to the Perfect filter). Open/closed is remembered.
  * [games] must be the perfect games, newest first.
  */
 @Composable
-fun PerfectShelf(games: List<Game>, onGameClick: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun PerfectShelf(games: List<Game>, onGameClick: (Int) -> Unit, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     val prefs = LocalContext.current.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     var open by remember { mutableStateOf(prefs.getBoolean(KEY_OPEN, false)) }
@@ -171,18 +170,16 @@ fun PerfectShelf(games: List<Game>, onGameClick: (Int) -> Unit, modifier: Modifi
     val latest = games.firstOrNull()?.lastUnlockTime ?: 0
     val shape = RoundedCornerShape(20.dp)
 
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.text.copy(alpha = 0.10f), shape)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(shape)
                 .background(
                     Brush.horizontalGradient(
                         if (c.isDark) listOf(Color(0x470457D8), Color(0x1AFFB52B))
                         else listOf(Color(0x260457D8), Color(0x1FFFB52B)),
                     ),
                 )
-                .border(1.dp, c.text.copy(alpha = 0.10f), shape)
                 .clickable(role = Role.Button, onClickLabel = if (open) "Hide perfect games" else "Show perfect games") {
                     open = !open
                     prefs.edit().putBoolean(KEY_OPEN, open).apply()
@@ -208,7 +205,7 @@ fun PerfectShelf(games: List<Game>, onGameClick: (Int) -> Unit, modifier: Modifi
                         Modifier
                             .offset(x = (-10 * i).dp)
                             .size(34.dp)
-                            .border(2.dp, c.bg, RoundedCornerShape(10.dp)),
+                            .border(2.dp, c.surface, RoundedCornerShape(10.dp)),
                         shape = RoundedCornerShape(10.dp),
                     )
                 }
@@ -216,30 +213,44 @@ fun PerfectShelf(games: List<Game>, onGameClick: (Int) -> Unit, modifier: Modifi
             Icon(Icons.Rounded.KeyboardArrowDown, null, tint = c.muted, modifier = Modifier.size(22.dp).rotate(turn))
         }
         AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            LazyRow(
-                Modifier.padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp),
-            ) {
-                items(games, key = { it.appId }) { g -> ShelfCard(g) { onGameClick(g.appId) } }
+            Column {
+                games.take(PREVIEW).forEach { g -> PerfectRow(g) { onGameClick(g.appId) } }
+                if (games.size > PREVIEW) {
+                    Text(
+                        "Show all ${games.size}",
+                        style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                        color = c.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onShowAll).padding(vertical = 12.dp),
+                    )
+                }
             }
         }
     }
 }
 
+private const val PREVIEW = 3
+
 @Composable
-private fun ShelfCard(game: Game, onClick: () -> Unit) {
+private fun PerfectRow(game: Game, onClick: () -> Unit) {
     val c = AppTheme.colors
-    Column(Modifier.width(120.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.height(64.dp)) {
-            SteamImage(game.headerUrl, null, Modifier.width(120.dp).height(56.dp), shape = RoundedCornerShape(12.dp))
-            PerfectBadge(24.dp, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp), description = null)
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().padding(start = 50.dp).height(1.dp).background(c.divider))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PerfectBadge(22.dp, description = null)
+            Column(Modifier.weight(1f)) {
+                Text(game.name, style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${game.totalAchievements} achievements · ${formatPlaytime(game.playtimeMinutes.toLong())}",
+                    style = AppTheme.type.caption, color = c.muted, maxLines = 1,
+                )
+            }
+            Text(shortDate(game.lastUnlockTime), style = AppTheme.type.caption, color = c.muted, maxLines = 1)
         }
-        Text(
-            game.name, style = AppTheme.type.caption.copy(fontWeight = FontWeight.SemiBold), color = c.text,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, end = 4.dp),
-        )
-        Text(shortDate(game.lastUnlockTime), style = AppTheme.type.caption, color = c.muted, maxLines = 1)
     }
 }
 
