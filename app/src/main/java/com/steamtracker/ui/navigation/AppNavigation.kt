@@ -31,6 +31,9 @@ import com.steamtracker.ui.components.LocalTopBlur
 import com.steamtracker.ui.components.FloatingBarLayer
 import com.steamtracker.ui.components.FloatingBarState
 import com.steamtracker.ui.components.LocalFloatingBar
+import com.steamtracker.ui.components.LocalOverlayHost
+import com.steamtracker.ui.components.OverlayHost
+import com.steamtracker.ui.components.OverlayLayer
 import com.steamtracker.ui.components.TopBlurState
 import com.steamtracker.ui.components.TopEdgeBlur
 import com.steamtracker.ui.components.glassBackdropSource
@@ -68,8 +71,13 @@ private val tabs = listOf(
 fun SteamTrackerRoot() {
     val account by appContainer().repository.account.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        if (account == null) SetupScreen() else MainScaffold()
-        UpdatePrompt()
+        if (account == null) {
+            SetupScreen()
+            UpdatePrompt()
+        } else {
+            // The update prompt lives inside, where alerts can be liquid glass.
+            MainScaffold()
+        }
     }
 }
 
@@ -81,12 +89,13 @@ private fun MainScaffold() {
     val backdrop = rememberGlassBackdrop()
     val topBlur = remember { TopBlurState() }
     val floating = remember { FloatingBarState() }
+    val overlays = remember { OverlayHost() }
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     // The navigation bar settings keep the tab bar on screen as a live preview.
     val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR) Routes.SETTINGS else route) }
 
-    CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur, LocalFloatingBar provides floating) {
+    CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur, LocalFloatingBar provides floating, LocalOverlayHost provides overlays) {
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
@@ -111,6 +120,9 @@ private fun MainScaffold() {
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+            // Liquid glass menus and alerts, above everything.
+            UpdatePrompt()
+            OverlayLayer(overlays)
         }
     }
 }

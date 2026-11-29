@@ -55,6 +55,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.sp
 import com.steamtracker.data.settings.NavTune
 import com.steamtracker.ui.appContainer
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import com.steamtracker.ui.theme.Radius
 
 enum class ButtonVariant { Primary, Tinted, Gray, Danger }
@@ -148,21 +161,64 @@ fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -
     }
 }
 
-/** Pop-up menu styled from Settings › Glass & blur (Buttons): corners, opacity, border, shadow. */
+/**
+ * Pop-up menu under its anchor (call it inside the anchor's Box). Drawn in the app's overlay layer as
+ * liquid glass, like iOS 26 menus; falls back to the system pop-up when there is no overlay host or
+ * glass is off. Corners, opacity, border, shadow and glass come from Settings › Glass & blur.
+ */
 @Composable
-fun AppDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun BoxScope.AppDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = AppTheme.colors
     val tune = buttonTune()
     val shape = RoundedCornerShape(tune.menuRadius.dp)
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        shape = shape,
-        containerColor = c.surface.copy(alpha = tune.menuOpacity.coerceIn(0f, 1f)),
-        shadowElevation = tune.menuShadow.dp,
-        border = BorderStroke(Ui.Hairline, (if (c.isDark) Color.White else Color.Black).copy(alpha = tune.menuBorder.coerceIn(0f, 1f))),
-        content = content,
-    )
+    val backdrop = LocalGlassBackdrop.current
+    val useOverlay = LocalOverlayHost.current != null && backdrop != null && tune.menuGlass >= 0.5f
+    var anchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    Box(Modifier.matchParentSize().onGloballyPositioned { anchor = it.boundsInRoot() })
+
+    if (!useOverlay) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            shape = shape,
+            containerColor = c.surface.copy(alpha = tune.menuOpacity.coerceIn(0f, 1f)),
+            shadowElevation = tune.menuShadow.dp,
+            border = BorderStroke(Ui.Hairline, (if (c.isDark) Color.White else Color.Black).copy(alpha = tune.menuBorder.coerceIn(0f, 1f))),
+            content = content,
+        )
+        return
+    }
+    if (!expanded) return
+    val look = tune.glassLook().copy(refraction = tune.menuRefraction.dp, bezel = tune.menuBezel.dp, blur = tune.menuBlur.dp, zoom = 1f)
+    BackHandler(onBack = onDismissRequest)
+    InAppOverlay {
+        val density = LocalDensity.current
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest),
+        ) {
+            var menuW by remember { mutableIntStateOf(0) }
+            val screenW = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+            val margin = with(density) { 12.dp.toPx() }
+            val x = anchor.left.coerceAtMost(screenW - menuW - margin).coerceAtLeast(margin)
+            val y = anchor.bottom + with(density) { 6.dp.toPx() }
+            Column(
+                Modifier
+                    .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                    .onSizeChanged { menuW = it.width }
+                    .widthIn(min = 200.dp, max = 280.dp)
+                    .shadow(tune.menuShadow.dp, shape)
+                    .clip(shape)
+                    .liquidGlass(backdrop, tune.menuRadius.dp, look)
+                    .background(c.surface.copy(alpha = tune.menuTint.coerceIn(0f, 1f)))
+                    .border(Ui.Hairline, (if (c.isDark) Color.White else Color.Black).copy(alpha = tune.menuBorder.coerceIn(0f, 1f)), shape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
+                    .padding(vertical = 6.dp),
+                content = content,
+            )
+        }
+    }
 }
 
 @Composable
