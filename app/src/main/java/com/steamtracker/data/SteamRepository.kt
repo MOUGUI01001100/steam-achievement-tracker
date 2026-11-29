@@ -46,6 +46,10 @@ class SteamRepository(
     /** Steam store (search only; no key). */
     private val store = SteamApi("https://store.steampowered.com")
 
+    /** App id of the game the player is in right now (from the Steam profile), or null. */
+    private val _nowPlaying = MutableStateFlow<Int?>(null)
+    val nowPlaying: StateFlow<Int?> = _nowPlaying.asStateFlow()
+
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
     private val syncMutex = Mutex()
@@ -63,7 +67,16 @@ class SteamRepository(
      */
     fun syncIfStale(minAgeMs: Long = 5 * 60 * 1000L) {
         val account = accounts.account.value ?: return
-        if (System.currentTimeMillis() - account.lastSync >= minAgeMs) startSync()
+        if (System.currentTimeMillis() - account.lastSync >= minAgeMs) startSync() else refreshNowPlaying()
+    }
+
+    /** Asks Steam which game the player is in right now (one small call). Failures are ignored. */
+    fun refreshNowPlaying() {
+        val account = accounts.account.value ?: return
+        scope.launch {
+            runCatching { withApi(account.apiKey) { it.getPlayerSummary(account.apiKey, account.steamId) } }
+                .onSuccess { _nowPlaying.value = it.inGameAppId }
+        }
     }
 
     fun observeLibrary() = dao.observeGamesWithAchievements()
@@ -137,6 +150,7 @@ class SteamRepository(
         try {
             _syncState.value = SyncState.Running(0, 0)
             val key = account.apiKey
+            runCatching { withApi(key) { it.getPlayerSummary(key, account.steamId) } }.onSuccess { _nowPlaying.value = it.inGameAppId }
             val owned = withApi(key) { it.getOwnedGames(key, account.steamId) }
             val ownedIds = owned.map { it.appId }.toSet()
             val existing = dao.getAllGames().associateBy { it.appId }

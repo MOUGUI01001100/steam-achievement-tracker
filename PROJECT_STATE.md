@@ -170,6 +170,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.17.3: "Recently played": 100% games sort by the day they were finished (last unlock); reopening a finished
   game bumps Steam's rtime_last_played, which put Control (2025) above L.A. Noire (2026).
 
+- [x] 1.18.0: home card = game being played now (GetPlayerSummaries `gameid`, read on every sync and on resume;
+  tag "● NOW PLAYING"), else the last played (max of last played and newest unlock; tag "LAST PLAYED").
+  `List<Game>.cardGame(nowPlaying)`. The helper Worker caches player summaries for 5 min.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

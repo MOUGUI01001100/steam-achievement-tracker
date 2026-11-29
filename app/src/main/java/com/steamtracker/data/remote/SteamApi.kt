@@ -21,7 +21,8 @@ sealed class SteamException(message: String) : Exception(message) {
     class Http(val code: Int) : SteamException("Steam returned an error (HTTP $code).")
 }
 
-data class PlayerSummaryDto(val steamId: String, val personaName: String, val avatarUrl: String, val profileUrl: String)
+/** [inGameAppId] is set while the player is in a game (public profile), from Steam's "gameid". */
+data class PlayerSummaryDto(val steamId: String, val personaName: String, val avatarUrl: String, val profileUrl: String, val inGameAppId: Int? = null)
 
 data class OwnedGameDto(
     val appId: Int,
@@ -69,6 +70,7 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
             personaName = p.optString("personaname"),
             avatarUrl = p.optString("avatarfull"),
             profileUrl = p.optString("profileurl"),
+            inGameAppId = p.optString("gameid").toIntOrNull(),
         )
     }
 
