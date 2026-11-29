@@ -115,6 +115,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.13.4: owner removed the "N perfect games" row from home (`PerfectShelf` kept in code, unused). The
   first-badge hint still shows when there are no perfect games.
 
+- [x] 1.14.0: game page summary = Steam app's achievement banner (`game/AchievementBanner.kt`): "x/y achievements
+  unlocked (p%)" + blue bar; at 100% blue→purple panel with drifting stars and a sparkle on the badge.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
