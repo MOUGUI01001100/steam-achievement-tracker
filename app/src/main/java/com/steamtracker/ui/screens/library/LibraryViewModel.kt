@@ -96,7 +96,8 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
             }
             .sortedWith(
                 when (ctl.sort) {
-                    LibrarySort.Recent -> compareByDescending<Game> { it.lastPlayed }.thenBy { it.name.lowercase() }
+                    // Most recent of "last played" and the newest unlock, so a game you just unlocked in is never too low.
+                    LibrarySort.Recent -> compareByDescending<Game> { maxOf(it.lastPlayed, it.lastUnlockTime) }.thenBy { it.name.lowercase() }
                     LibrarySort.Progress -> compareByDescending<Game> { it.progress }.thenByDescending { it.unlockedAchievements }
                     LibrarySort.Unlocked -> compareByDescending<Game> { it.lastUnlockTime }.thenBy { it.name.lowercase() }
                     LibrarySort.Name -> compareBy { it.name.lowercase() }

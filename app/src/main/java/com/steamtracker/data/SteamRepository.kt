@@ -134,20 +134,20 @@ class SteamRepository(
 
             // Steam Family games aren't "owned": pick up the ones played in the last two weeks.
             // Optional: an older sign-in helper doesn't forward this call, so failures are ignored.
-            val now = System.currentTimeMillis() / 1000
             val recentShared = runCatching { withApi(key) { it.getRecentlyPlayedGames(key, account.steamId) } }
                 .getOrDefault(emptyList())
                 .filter { it.appId !in ownedIds }
-                .map { dto ->
-                    val old = existing[dto.appId]
-                    // No last-played time in this call: a playtime change means "played since".
-                    dto.copy(lastPlayed = if (old == null || old.playtimeMinutes != dto.playtimeMinutes) now else old.lastPlayed)
-                }
+                // Steam gives no last-played time for shared games; their newest unlock is the best real time we have.
+                .map { dto -> dto.copy(lastPlayed = existing[dto.appId]?.lastUnlockTime ?: 0) }
+            val recentIds = recentShared.map { it.appId }.toSet()
             val keptShared = existing.values.filter { it.shared && it.appId !in ownedIds }.map { it.appId }
 
             dao.upsertGames(
                 owned.map { dto -> mergeGame(dto, existing[dto.appId]) } +
-                    recentShared.map { dto -> mergeGame(dto, existing[dto.appId], shared = true) },
+                    recentShared.map { dto -> mergeGame(dto, existing[dto.appId], shared = true) } +
+                    // Older versions stored the sync time as "last played" for shared games; correct those.
+                    keptShared.filter { it !in recentIds }.mapNotNull { existing[it] }.filter { it.lastPlayed != it.lastUnlockTime }
+                        .map { it.copy(lastPlayed = it.lastUnlockTime) },
             )
             dao.deleteGamesNotIn((ownedIds + recentShared.map { it.appId } + keptShared).toList())
             dao.deleteOrphanAchievements()
@@ -156,9 +156,13 @@ class SteamRepository(
                 val old = existing[dto.appId]
                 full || old == null || old.totalAchievements < 0 || old.syncedLastPlayed != dto.lastPlayed
             }
-            val recentIds = recentShared.map { it.appId }.toSet()
+            // Shared games: re-read when new, or when Steam's playtime for them went up.
+            val sharedStale = { dto: OwnedGameDto ->
+                val old = existing[dto.appId]
+                full || old == null || old.totalAchievements < 0 || old.playtimeMinutes != dto.playtimeMinutes
+            }
             val toFetch = owned.filter { it.hasStats && stale(it) } +
-                recentShared.filter(stale) +
+                recentShared.filter(sharedStale) +
                 // A full refresh also re-reads shared games added by hand.
                 (if (full) keptShared.filter { it !in recentIds }.mapNotNull { existing[it]?.toDto() } else emptyList())
             var done = 0
@@ -267,13 +271,16 @@ class SteamRepository(
         }
         dao.replaceAchievements(dto.appId, achievements)
         val current = dao.getAllGames().firstOrNull { it.appId == dto.appId } ?: mergeGame(dto, null)
+        val newest = achievements.maxOfOrNull { it.unlockTime } ?: 0
         dao.upsertGames(
             listOf(
                 current.copy(
                     totalAchievements = achievements.size,
                     unlockedAchievements = achievements.count { it.achieved },
                     syncedLastPlayed = dto.lastPlayed,
-                    lastUnlockTime = achievements.maxOfOrNull { it.unlockTime } ?: 0,
+                    lastUnlockTime = newest,
+                    // Steam has no last-played time for shared games; their newest unlock stands in for it.
+                    lastPlayed = if (current.shared) maxOf(current.lastPlayed, newest) else current.lastPlayed,
                 )
             )
         )

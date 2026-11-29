@@ -160,6 +160,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   Copy values, Reset. Library rows are `GameListItem` driven by the tune. Remote defaults: `"list": {"revision", "values"}`
   in config/remote.json. Real liquid glass isn't used on rows (they are inside the glass backdrop source).
 
+- [x] 1.17.1: "Recently played" order fixed. Shared games used the sync time as last-played (Steam gives none),
+  so they jumped to the top; now their newest unlock stands in (old rows corrected on sync). Recent sort uses
+  max(lastPlayed, lastUnlockTime) for every game.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
