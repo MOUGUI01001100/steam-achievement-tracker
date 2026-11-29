@@ -112,6 +112,9 @@ fun LibraryScreen(
     }
     val unfiltered = state.query.isBlank() && state.filter == LibraryFilter.All
     val showSearch = searchOpen || state.query.isNotBlank()
+    // Home view: perfect games live in the folded shelf, the list holds the rest.
+    val shelfMode = unfiltered && !showSearch && state.perfect.isNotEmpty()
+    val rows = if (shelfMode) state.games.filterNot { it.isPerfect } else state.games
 
     ReportTopBlur(list)
     // iOS 26: search and the avatar float at the top (liquid glass over the page), the large title scrolls.
@@ -144,19 +147,27 @@ fun LibraryScreen(
             }
             item(key = "sync") { SyncStatus(state.sync, onRetry = viewModel::refresh) }
             state.nextUp?.takeIf { !showSearch }?.let { game ->
-                item(key = "nextUp") { NextUpCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 18.dp)) }
+                item(key = "nextUp") { NextUpCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 14.dp)) }
+            }
+            if (unfiltered && !showSearch) {
+                if (state.perfect.isNotEmpty()) {
+                    item(key = "perfectShelf") { PerfectShelf(state.perfect, onGameClick, Modifier.padding(bottom = 16.dp)) }
+                } else state.nextUp?.let { game ->
+                    item(key = "firstBadge") { FirstBadgeCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 16.dp)) }
+                }
             }
             item(key = "section") {
                 SectionHeader(
                     filter = state.filter,
-                    count = if (unfiltered) state.libraryCount else state.games.size,
+                    title = if (shelfMode) "To complete" else null,
+                    count = if (shelfMode) rows.size else if (unfiltered) state.libraryCount else state.games.size,
                     onFilter = viewModel::onFilterChange,
                     sort = state.sort,
                     onSort = viewModel::onSortChange,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            if (state.games.isEmpty() && !syncing) {
+            if (rows.isEmpty() && !syncing && !shelfMode) {
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.Rounded.Star,
@@ -166,8 +177,8 @@ fun LibraryScreen(
                     )
                 }
             }
-            itemsIndexed(state.games, key = { _, g -> g.appId }) { index, game ->
-                GroupCell(index, state.games.size, Modifier.animateItem(), dividerStart = 105.dp) {
+            itemsIndexed(rows, key = { _, g -> g.appId }) { index, game ->
+                GroupCell(index, rows.size, Modifier.animateItem(), dividerStart = 105.dp) {
                     GameRow(game, onClick = { onGameClick(game.appId) })
                 }
             }
@@ -198,6 +209,7 @@ private fun Header(totals: LibraryTotals?, modifier: Modifier = Modifier) {
 @Composable
 private fun SectionHeader(
     filter: LibraryFilter,
+    title: String?,
     count: Int,
     onFilter: (LibraryFilter) -> Unit,
     sort: LibrarySort,
@@ -214,7 +226,7 @@ private fun SectionHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(if (filter == LibraryFilter.All) "All games" else filter.label, style = AppTheme.type.title3, color = c.text)
+                Text(title ?: if (filter == LibraryFilter.All) "All games" else filter.label, style = AppTheme.type.title3, color = c.text)
                 Text("$count", style = AppTheme.type.title3, color = c.muted)
                 Icon(Icons.Rounded.KeyboardArrowDown, "Filter games", tint = c.muted, modifier = Modifier.size(20.dp))
             }
@@ -286,7 +298,7 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
         leading = { SteamImage(game.headerUrl, null, Modifier.size(width = 76.dp, height = 36.dp), shape = RoundedCornerShape(8.dp)) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (game.isPerfect) Icon(Icons.Rounded.Star, "Perfect", tint = c.gold, modifier = Modifier.size(14.dp))
+                if (game.isPerfect) PerfectBadge(16.dp)
                 Text(
                     "$pct%",
                     style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
