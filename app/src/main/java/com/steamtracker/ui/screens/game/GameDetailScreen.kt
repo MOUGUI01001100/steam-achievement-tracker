@@ -109,7 +109,7 @@ fun GameDetailScreen(
                         item(key = "empty") { EmptyState(Icons.Rounded.Star, "Nothing here", "No achievements match this filter.") }
                     }
                     itemsIndexed(state.achievements, key = { _, a -> "a-${a.apiName}" }) { index, a ->
-                        GroupCell(index, state.achievements.size, pad.animateItem(), dividerStart = 73.dp) {
+                        GroupCell(index, state.achievements.size, pad.animateItem(), dividerStart = 81.dp) {
                             AchievementRow(a, revealed = a.apiName in state.revealed, onToggleReveal = { viewModel.toggleReveal(a.apiName) })
                         }
                     }
@@ -197,14 +197,14 @@ private fun AchievementRow(achievement: Achievement, revealed: Boolean, onToggle
         leading = {
             when {
                 secret -> Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceAlt),
+                    Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceAlt),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Lock, null, tint = c.muted, modifier = Modifier.size(20.dp)) }
-                a.achieved && isRare(a.globalPercent) -> RareGlowIcon(a.iconUrl, 44.dp, cornerRadius = 10.dp)
-                a.achieved -> SteamImage(a.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp))
+                a.achieved && isRare(a.globalPercent) -> RareGlowIcon(a.iconUrl, 52.dp, cornerRadius = 10.dp)
+                a.achieved -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp))
                 // Locked: Steam's own grey icon at full strength, like the Steam app.
-                a.iconGrayUrl.isNotBlank() -> SteamImage(a.iconGrayUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp))
-                else -> SteamImage(a.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp), grayscale = true)
+                a.iconGrayUrl.isNotBlank() -> SteamImage(a.iconGrayUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp))
+                else -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp), grayscale = true)
             }
         },
         below = {
