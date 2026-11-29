@@ -20,7 +20,7 @@ const ROUTES = {
   // Lists Steam Family (shared) games played in the last two weeks; GetOwnedGames doesn't.
   "/IPlayerService/GetRecentlyPlayedGames/v1/": { params: ["steamid", "count"], ttl: 60 },
   "/ISteamUserStats/GetSchemaForGame/v2/": { params: ["appid", "l"], ttl: 86400 },
-  "/ISteamUserStats/GetPlayerAchievements/v1/": { params: ["steamid", "appid"], ttl: 60 },
+  "/ISteamUserStats/GetPlayerAchievements/v1/": { params: ["steamid", "appid", "l"], ttl: 60 },
 };
 
 export default {

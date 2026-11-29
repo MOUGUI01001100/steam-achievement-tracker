@@ -134,6 +134,12 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   down-left (−8dp x, +10dp y) shrinking/fading over 0.7s, own rhythms + a burst every 6s; glint hops over 8 badge
   points every 0.75s. One 60s clock, all periods divide 60.
 
+- [x] 1.15.0: Steam's rare treatment (`game/RareGlow.kt`): unlocked achievements under 10% get a gold rim, halo and
+  ~16 rays turning anticlockwise at 18°/s (measured from a recording). Banner shows "N rare" in gold. Locked
+  achievements use Steam's grey icon at full strength. Hidden locked achievements show as "Hidden achievement",
+  tap to reveal; descriptions come from GetPlayerAchievements `l=english` (worker route now allows `l`; redeploy).
+  Game page refetches once per launch if a hidden achievement has no description.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

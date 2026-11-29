@@ -44,7 +44,8 @@ data class SchemaAchievementDto(
 /** A Steam store search result. */
 data class StoreHit(val appId: Int, val name: String, val imageUrl: String)
 
-data class PlayerAchievementDto(val apiName: String, val achieved: Boolean, val unlockTime: Long)
+/** [description] comes with `l=english`; Steam includes it even for hidden achievements. */
+data class PlayerAchievementDto(val apiName: String, val achieved: Boolean, val unlockTime: Long, val description: String = "")
 
 /**
  * Minimal Steam Web API client (HttpURLConnection + org.json, no extra dependencies).
@@ -138,7 +139,7 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
     /** Returns null when the game has no achievements for this player (Steam answers HTTP 400). */
     suspend fun getPlayerAchievements(key: String, steamId: String, appId: Int): List<PlayerAchievementDto>? {
         val json = try {
-            get("/ISteamUserStats/GetPlayerAchievements/v1/", "key" to key, "steamid" to steamId, "appid" to appId.toString())
+            get("/ISteamUserStats/GetPlayerAchievements/v1/", "key" to key, "steamid" to steamId, "appid" to appId.toString(), "l" to "english")
         } catch (e: SteamException.Http) {
             if (e.code == 400) return null else throw e
         }
@@ -148,7 +149,7 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
             return null
         }
         return stats.optJSONArray("achievements")?.objects()?.map {
-            PlayerAchievementDto(it.getString("apiname"), it.optInt("achieved") == 1, it.optLong("unlocktime"))
+            PlayerAchievementDto(it.getString("apiname"), it.optInt("achieved") == 1, it.optLong("unlocktime"), it.optString("description"))
         }.orEmpty()
     }
 

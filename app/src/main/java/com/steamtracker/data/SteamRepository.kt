@@ -254,7 +254,8 @@ class SteamRepository(
                 appId = dto.appId,
                 apiName = s.apiName,
                 displayName = s.displayName,
-                description = s.description,
+                // Hidden achievements have no description in the schema; the player list has it.
+                description = s.description.ifBlank { p?.description.orEmpty() },
                 hidden = s.hidden,
                 iconUrl = s.iconUrl,
                 iconGrayUrl = s.iconGrayUrl,
