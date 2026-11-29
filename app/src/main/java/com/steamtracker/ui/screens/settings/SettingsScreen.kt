@@ -44,7 +44,10 @@ import com.steamtracker.ui.components.Ui
 import com.steamtracker.ui.theme.AppTheme
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = appViewModel { SettingsViewModel(it.repository, it.updates) }) {
+fun SettingsScreen(
+    onNavBar: () -> Unit = {},
+    viewModel: SettingsViewModel = appViewModel { SettingsViewModel(it.repository, it.updates) },
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val c = AppTheme.colors
     val uriHandler = LocalUriHandler.current
@@ -104,6 +107,14 @@ fun SettingsScreen(viewModel: SettingsViewModel = appViewModel { SettingsViewMod
         }
 
         Group(title = "App") {
+            ListRow(
+                title = "Navigation bar",
+                subtitle = "Liquid glass, size and pill",
+                icon = Icons.Rounded.Settings,
+                iconColor = c.tileIndigo,
+                onClick = onNavBar,
+            )
+            GroupDivider(59.dp)
             ListRow(
                 title = "Software update",
                 icon = Icons.Rounded.Settings,
