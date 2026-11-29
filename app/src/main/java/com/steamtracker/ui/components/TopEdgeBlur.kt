@@ -78,7 +78,7 @@ fun ReportTopBlur(scroll: ScrollState) {
 
 /** Keeps the top blur on while this screen is shown (the Glass & blur settings, for a live preview). */
 @Composable
-fun ForceTopBlur() = Report(true)
+fun ForceTopBlur(on: Boolean = true) = Report(on)
 
 @Composable
 private fun Report(scrolled: Boolean) {

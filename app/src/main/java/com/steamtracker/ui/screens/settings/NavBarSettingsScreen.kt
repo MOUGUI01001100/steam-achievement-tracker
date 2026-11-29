@@ -1,7 +1,22 @@
 package com.steamtracker.ui.screens.settings
 
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,8 +91,22 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
     val summary = tune.summary(isDark)
 
     val scroll = rememberScrollState()
-    // Live preview: the top blur stays on here, whatever the scroll position.
-    ForceTopBlur()
+
+    // The Next up card preview pins to the top while its sliders are on screen, so every value can be seen live.
+    val games by appContainer().repository.observeLibrary().collectAsState(initial = emptyList())
+    val nextUp = games
+        .filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 && !it.isPerfect }
+        .maxWithOrNull(compareBy<Game> { it.progress }.thenBy { it.lastPlayed })
+    val density = LocalDensity.current
+    val pinTop = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() + 8.dp.toPx() }
+    val cardPx = with(density) { tune.cardHeight.dp.toPx() }
+    var previewTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    var sectionBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val pinned = nextUp != null && previewTop < pinTop && sectionBottom > pinTop + cardPx + with(density) { 24.dp.toPx() }
+    // Live preview: the top blur stays on here, whatever the scroll position (off while the card is pinned over it).
+    ForceTopBlur(on = !pinned)
+
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -111,12 +140,17 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
 
         TuneSection.entries.forEach { section ->
             if (section == TuneSection.Top) PreviewTiles()
-            if (section == TuneSection.Card) CardPreview()
+            if (section == TuneSection.Card) {
+                Box(Modifier.onGloballyPositioned { previewTop = it.positionInRoot().y }) { CardPreview(nextUp) }
+            }
             Group(
+                modifier = if (section == TuneSection.Card) {
+                    Modifier.onGloballyPositioned { sectionBottom = it.positionInRoot().y + it.size.height }
+                } else Modifier,
                 title = section.title,
                 footer = when (section) {
                     TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
-                    TuneSection.Card -> "The card above is a live preview of your Next up game."
+                    TuneSection.Card -> "The card is a live preview of your Next up game. It stays pinned at the top while you scroll these sliders."
                     TuneSection.Top -> "On this screen the top blur is always on, so you can see changes. Elsewhere it appears after scrolling. The blur needs Android 13 or newer."
                     else -> null
                 },
@@ -151,15 +185,22 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth(),
         )
     }
+        AnimatedVisibility(
+            visible = pinned,
+            enter = fadeIn() + slideInVertically { -it / 3 },
+            exit = fadeOut() + slideOutVertically { -it / 3 },
+            modifier = Modifier.statusBarsPadding().padding(horizontal = Ui.ScreenPadding).padding(top = 8.dp),
+        ) {
+            Box(Modifier.shadow(18.dp, RoundedCornerShape(tune.cardRadius.dp))) {
+                if (nextUp != null) NextUpCard(nextUp, onClick = {})
+            }
+        }
+    }
 }
 
 /** Live preview of the Library's Next up card, with the user's own Next up game. */
 @Composable
-private fun CardPreview() {
-    val games by appContainer().repository.observeLibrary().collectAsState(initial = emptyList())
-    val game = games
-        .filter { it.totalAchievements > 0 && it.unlockedAchievements > 0 && !it.isPerfect }
-        .maxWithOrNull(compareBy<Game> { it.progress }.thenBy { it.lastPlayed })
+private fun CardPreview(game: Game?) {
     if (game != null) NextUpCard(game, onClick = {})
     else GroupFooter("Sync your library to preview the card: it shows the started game closest to 100%.")
 }
