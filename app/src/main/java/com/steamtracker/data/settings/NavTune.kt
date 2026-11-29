@@ -371,7 +371,7 @@ val TuneSpecs = listOf(
     TuneSpec("tintTop", "Veil at the top", 0f, 1f, 0.01f, 2, TuneSection.Top),
     TuneSpec("tintMid", "Veil in the middle", 0f, 1f, 0.01f, 2, TuneSection.Top),
     TuneSpec("tintEnd", "Where the veil ends", 0.1f, 1f, 0.01f, 2, TuneSection.Top),
-    TuneSpec("showAt", "Show after scrolling (dp)", 0f, 120f, 1f, 0, TuneSection.Top),
+    TuneSpec("showAt", "Show after scrolling (dp, 0 = always)", 0f, 120f, 1f, 0, TuneSection.Top),
     TuneSpec("cardHeight", "Card height (dp)", 160f, 340f, 2f, 0, TuneSection.Card),
     TuneSpec("cardRadius", "Card corners (dp)", 0f, 44f, 1f, 0, TuneSection.Card),
     TuneSpec("panelRadius", "Panel corners (dp)", 0f, 40f, 1f, 0, TuneSection.Card),
