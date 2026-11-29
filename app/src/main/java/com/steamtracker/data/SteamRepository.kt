@@ -56,18 +56,19 @@ class SteamRepository(
     private var syncJob: Job? = null
 
     /** Starts a background sync unless one is already running. */
-    fun startSync(full: Boolean = false) {
+    /** [quiet] syncs (the 30 s live refresh) don't show progress or errors. */
+    fun startSync(full: Boolean = false, quiet: Boolean = false) {
         if (syncJob?.isActive == true) return
-        syncJob = scope.launch { syncLibrary(full) }
+        syncJob = scope.launch { syncLibrary(full, quiet) }
     }
 
     /**
-     * Quick sync when the app comes back to the screen, so "Recently played" follows what you just
-     * played. Only the changed games are re-read; skipped if the last sync is under [minAgeMs] old.
+     * Quick sync while the app is on screen (every 30 s) and when it comes back, so "now playing",
+     * new unlocks and "Recently played" stay live. Only changed and recent games are re-read.
      */
-    fun syncIfStale(minAgeMs: Long = 5 * 60 * 1000L) {
+    fun syncIfStale(minAgeMs: Long = 30 * 1000L) {
         val account = accounts.account.value ?: return
-        if (System.currentTimeMillis() - account.lastSync >= minAgeMs) startSync() else refreshNowPlaying()
+        if (System.currentTimeMillis() - account.lastSync >= minAgeMs) startSync(quiet = true) else refreshNowPlaying()
     }
 
     /** Asks Steam which game the player is in right now (one small call). Failures are ignored. */
@@ -144,11 +145,13 @@ class SteamRepository(
      * Incremental library sync: refreshes the game list, then fetches achievements only for
      * games that are new or were played since their last fetch (or all when [full] is true).
      */
-    suspend fun syncLibrary(full: Boolean = false) {
+    suspend fun syncLibrary(full: Boolean = false, quiet: Boolean = false) {
         val account = accounts.account.value ?: return
         if (!syncMutex.tryLock()) return
+        // Quiet syncs leave the visible state alone (no spinner, no progress card, no error banner).
+        fun show(state: SyncState) { if (!quiet) _syncState.value = state }
         try {
-            _syncState.value = SyncState.Running(0, 0)
+            show(SyncState.Running(0, 0))
             val key = account.apiKey
             runCatching { withApi(key) { it.getPlayerSummary(key, account.steamId) } }.onSuccess { _nowPlaying.value = it.inGameAppId }
             val owned = withApi(key) { it.getOwnedGames(key, account.steamId) }
@@ -184,13 +187,20 @@ class SteamRepository(
                 val old = existing[dto.appId]
                 full || old == null || old.totalAchievements < 0 || old.playtimeMinutes != dto.playtimeMinutes
             }
-            val toFetch = owned.filter { it.hasStats && stale(it) } +
-                recentShared.filter(sharedStale) +
+            // Always re-read the game being played and the two most recent ones: Steam only updates
+            // "last played" when a session ends, so new unlocks would otherwise wait until you quit.
+            val live = buildSet {
+                _nowPlaying.value?.let(::add)
+                (owned + recentShared).sortedByDescending { maxOf(it.lastPlayed, existing[it.appId]?.lastUnlockTime ?: 0) }
+                    .take(2).forEach { add(it.appId) }
+            }
+            val toFetch = owned.filter { it.hasStats && (stale(it) || it.appId in live) } +
+                recentShared.filter { sharedStale(it) || it.appId in live } +
                 // A full refresh also re-reads shared games added by hand.
                 (if (full) keptShared.filter { it !in recentIds }.mapNotNull { existing[it]?.toDto() } else emptyList())
             var done = 0
             val progressLock = Mutex()
-            _syncState.value = SyncState.Running(0, toFetch.size)
+            show(SyncState.Running(0, toFetch.size))
             val permits = Semaphore(PARALLEL_REQUESTS)
             coroutineScope {
                 toFetch.map { dto ->
@@ -198,18 +208,18 @@ class SteamRepository(
                         permits.withPermit { fetchGameAchievements(account, dto) }
                         progressLock.withLock {
                             done++
-                            _syncState.value = SyncState.Running(done, toFetch.size)
+                            show(SyncState.Running(done, toFetch.size))
                         }
                     }
                 }.awaitAll()
             }
             accounts.save(account.copy(lastSync = System.currentTimeMillis()))
-            _syncState.value = SyncState.Idle
+            show(SyncState.Idle)
         } catch (e: kotlinx.coroutines.CancellationException) {
-            _syncState.value = SyncState.Idle
+            show(SyncState.Idle)
             throw e
         } catch (e: Exception) {
-            _syncState.value = SyncState.Failed(e.userMessage())
+            show(SyncState.Failed(e.userMessage()))
         } finally {
             syncMutex.unlock()
         }

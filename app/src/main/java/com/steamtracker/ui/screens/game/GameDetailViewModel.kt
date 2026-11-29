@@ -67,20 +67,9 @@ class GameDetailViewModel(private val appId: Int, private val repository: SteamR
     init {
         // Fetch on first open if this game was never synced.
         viewModelScope.launch {
-            val game = repository.observeGame(appId).first()
-            if (game != null && game.totalAchievements < 0) {
-                refresh()
-            } else if (appId !in describedThisSession) {
-                // Older syncs had no descriptions for hidden achievements; fetch them once per launch.
-                describedThisSession += appId
-                val list = repository.observeAchievements(appId).first()
-                if (list.any { it.hidden && !it.achieved && it.description.isBlank() }) refresh()
-            }
+            // Always re-read on open so unlocks show right away (saved data shows meanwhile).
+            if (repository.observeGame(appId).first() != null) refresh()
         }
-    }
-
-    private companion object {
-        val describedThisSession = mutableSetOf<Int>()
     }
 
     fun onFilterChange(value: AchievementFilter) = controls.update { it.copy(filter = value) }
