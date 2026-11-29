@@ -6,6 +6,7 @@ import com.steamtracker.data.account.AccountStore
 import com.steamtracker.data.local.AppDatabase
 import com.steamtracker.data.remote.SteamApi
 import com.steamtracker.data.settings.NavTuneStore
+import com.steamtracker.data.settings.RemoteConfig
 import com.steamtracker.data.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,13 @@ class AppContainer(context: Context) {
     )
     /** Tab bar look, editable in Settings › Navigation bar. */
     val navTune = NavTuneStore(context)
+    /** Small settings downloaded on launch from config/remote.json in the repo: changes without a new APK. */
+    val remoteConfig = RemoteConfig(
+        context = context,
+        navTune = navTune,
+        scope = appScope,
+        url = "https://raw.githubusercontent.com/${BuildConfig.UPDATE_REPO}/main/config/remote.json",
+    )
     val updates = UpdateManager(
         context = context,
         repository = BuildConfig.UPDATE_REPO,

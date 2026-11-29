@@ -21,6 +21,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Like Agricompte: look for a new version on launch and whenever the app comes back.
-        (application as SteamTrackerApp).container.updates.check()
+        val container = (application as SteamTrackerApp).container
+        container.updates.check()
+        // Small settings (tab bar values…) from config/remote.json: no new APK needed for those.
+        container.remoteConfig.refresh()
     }
 }
