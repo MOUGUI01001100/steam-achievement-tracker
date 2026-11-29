@@ -82,7 +82,9 @@
       "alertBezel": 20,
       "alertBlur": 10,
       "alertRadius": 32,
-      "alertDim": 0.4
+      "alertDim": 0.4,
+      "tabColor": 0,
+      "tabDim": 0.7
     },
     "light": {
       "refraction": 30,
@@ -165,7 +167,9 @@
       "alertBezel": 20,
       "alertBlur": 10,
       "alertRadius": 32,
-      "alertDim": 0.25
+      "alertDim": 0.25,
+      "tabColor": 0,
+      "tabDim": 0.7
     }
   }
 }
