@@ -100,6 +100,9 @@ data class NavTune(
     val alertBlur: Float = 10f,
     val alertRadius: Float = 32f,
     val alertDim: Float = 0.4f,
+    // Tab bar item colours
+    val tabColor: Float = 0f,
+    val tabDim: Float = 0.7f,
 ) {
     fun get(key: String): Float = values()[key] ?: 0f
 
@@ -160,6 +163,8 @@ data class NavTune(
         "alertBlur" to alertBlur,
         "alertRadius" to alertRadius,
         "alertDim" to alertDim,
+        "tabColor" to tabColor,
+        "tabDim" to tabDim,
     )
 
     /** Returns a copy with [changes] applied; unknown keys and non-finite values are ignored. */
@@ -223,6 +228,8 @@ data class NavTune(
             v.getValue("alertBlur"),
             v.getValue("alertRadius"),
             v.getValue("alertDim"),
+            v.getValue("tabColor"),
+            v.getValue("tabDim"),
         )
     }
 
@@ -360,6 +367,8 @@ val TuneSpecs = listOf(
     TuneSpec("bottom", "Distance from bottom (dp)", 0f, 48f, 1f, 0, TuneSection.Bar),
     TuneSpec("icon", "Icon size (dp)", 18f, 34f, 1f, 0, TuneSection.Bar),
     TuneSpec("label", "Label size (sp)", 9f, 15f, 0.5f, 1, TuneSection.Bar),
+    TuneSpec("tabColor", "Selected tab: 0 white · 1 blue · 2 green · 3 gold", 0f, 3f, 1f, 0, TuneSection.Bar),
+    TuneSpec("tabDim", "Other tabs brightness", 0.3f, 1f, 0.01f, 2, TuneSection.Bar),
     TuneSpec("pill", "Pill opacity", 0f, 1f, 0.01f, 2, TuneSection.Pill),
     TuneSpec("lens", "Swell on press", 1f, 1.5f, 0.01f, 2, TuneSection.Pill),
     TuneSpec("magnify", "Magnify on press", 1f, 2f, 0.05f, 2, TuneSection.Pill),

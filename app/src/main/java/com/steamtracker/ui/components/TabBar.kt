@@ -151,7 +151,17 @@ fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
             ) {
                 items.forEachIndexed { index, item ->
                     val selected = index == selectedIndex
-                    val tabTint by animateColorAsState(if (selected) c.primary else c.text, label = "tabTint")
+                    // iOS 26 style: the selected tab is white (black in light mode) by default; tabColor picks another.
+                    val selectedColor = when (tune.tabColor.toInt()) {
+                        1 -> c.primary
+                        2 -> c.success
+                        3 -> c.gold
+                        else -> c.text
+                    }
+                    val tabTint by animateColorAsState(
+                        if (selected) selectedColor else c.text.copy(alpha = tune.tabDim.coerceIn(0f, 1f)),
+                        label = "tabTint",
+                    )
                     Column(
                         Modifier
                             .weight(1f)
