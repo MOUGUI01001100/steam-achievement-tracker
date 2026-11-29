@@ -68,6 +68,7 @@ import com.steamtracker.ui.components.AppDropdownMenu
 import com.steamtracker.ui.components.ButtonVariant
 import com.steamtracker.ui.components.Card
 import com.steamtracker.ui.components.EmptyState
+import com.steamtracker.ui.components.FloatingButtons
 import com.steamtracker.ui.components.GlassIconButton
 import com.steamtracker.ui.components.GroupCell
 import com.steamtracker.ui.components.ListRow
@@ -113,22 +114,30 @@ fun LibraryScreen(
     val showSearch = searchOpen || state.query.isNotBlank()
 
     ReportTopBlur(list)
+    // iOS 26: search and the avatar float at the top (liquid glass over the page), the large title scrolls.
+    val totals = state.totals
+    val progress = totals?.takeIf { it.total > 0 }?.let { it.unlocked.toFloat() / it.total } ?: 0f
+    val avatarUrl = state.account?.avatarUrl
+    FloatingButtons(right = {
+        GlassIconButton(
+            if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
+            if (showSearch) "Close search" else "Search games",
+            { if (showSearch) { viewModel.onQueryChange(""); searchOpen = false } else searchOpen = true },
+        )
+        ProgressRing(progress, size = 48.dp, stroke = 3.dp, color = AppTheme.colors.success, track = AppTheme.colors.surfaceAlt) {
+            if (!avatarUrl.isNullOrBlank()) SteamImage(avatarUrl, "Avatar, ${(progress * 100).roundToInt()}% complete", Modifier.size(38.dp), shape = CircleShape)
+            else Text("${(progress * 100).roundToInt()}%", style = AppTheme.type.caption, color = AppTheme.colors.text)
+        }
+    })
     PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = list,
-            contentPadding = PaddingValues(start = Ui.ScreenPadding, end = Ui.ScreenPadding, top = top + 8.dp, bottom = Ui.TabBarSpace),
+            // Room for the floating buttons above the large title.
+            contentPadding = PaddingValues(start = Ui.ScreenPadding, end = Ui.ScreenPadding, top = top + 62.dp, bottom = Ui.TabBarSpace),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") {
-                Header(
-                    totals = state.totals,
-                    avatarUrl = state.account?.avatarUrl,
-                    searchOpen = showSearch,
-                    onSearch = {
-                        if (showSearch) { viewModel.onQueryChange(""); searchOpen = false } else searchOpen = true
-                    },
-                    modifier = Modifier.padding(bottom = 14.dp),
-                )
+                Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
             }
             if (showSearch) {
                 item(key = "search") { SearchField(state.query, viewModel::onQueryChange, "Search games", Modifier.padding(bottom = 14.dp)) }
@@ -167,15 +176,8 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun Header(
-    totals: LibraryTotals?,
-    avatarUrl: String?,
-    searchOpen: Boolean,
-    onSearch: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun Header(totals: LibraryTotals?, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
-    val progress = totals?.takeIf { it.total > 0 }?.let { it.unlocked.toFloat() / it.total } ?: 0f
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Library", style = AppTheme.type.largeTitle, color = c.text)
@@ -187,18 +189,6 @@ private fun Header(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-        }
-        GlassIconButton(
-            if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
-            if (searchOpen) "Close search" else "Search games",
-            onSearch,
-        )
-        Box(Modifier.padding(start = 10.dp)) {
-            // Overall completion as a ring around the avatar.
-            ProgressRing(progress, size = 48.dp, stroke = 3.dp, color = c.success, track = c.surfaceAlt) {
-                if (!avatarUrl.isNullOrBlank()) SteamImage(avatarUrl, "Avatar, ${(progress * 100).roundToInt()}% complete", Modifier.size(38.dp), shape = CircleShape)
-                else Text("${(progress * 100).roundToInt()}%", style = AppTheme.type.caption, color = c.text)
             }
         }
     }

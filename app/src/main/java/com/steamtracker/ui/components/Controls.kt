@@ -122,6 +122,10 @@ fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -
     val tune = buttonTune()
     val interaction = remember { MutableInteractionSource() }
     val fill = Color.White.copy(alpha = tune.roundFill.coerceIn(0f, 1f))
+    // Liquid glass only in the floating layer (outside the page it bends); frosted elsewhere.
+    val backdrop = LocalGlassBackdrop.current
+    val glass = !prominent && backdrop != null && LocalInFloatingLayer.current && tune.roundGlass >= 0.5f
+    val look = tune.glassLook().copy(refraction = tune.roundRefraction.dp, bezel = tune.roundBezel.dp, blur = tune.roundBlur.dp, zoom = 1f)
     val edge = (if (c.isDark) Color.White else Color.Black).copy(alpha = tune.roundBorder.coerceIn(0f, 1f))
     Box(
         modifier
@@ -134,6 +138,7 @@ fun GlassIconButton(icon: ImageVector, contentDescription: String, onClick: () -
                 spotColor = Color.Black.copy(alpha = ((if (c.isDark) 0.5f else 0.12f) * tune.roundShadow).coerceIn(0f, 1f)),
             )
             .clip(CircleShape)
+            .then(if (glass) Modifier.liquidGlass(backdrop, tune.roundSize.dp / 2, look) else Modifier)
             .background(if (prominent) c.primary else fill)
             .border(Ui.Hairline, if (prominent) Color.White.copy(alpha = 0.18f) else edge, CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),

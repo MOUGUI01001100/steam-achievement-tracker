@@ -46,6 +46,7 @@ import com.steamtracker.ui.appViewModel
 import com.steamtracker.ui.components.Chip
 import com.steamtracker.ui.components.EmptyState
 import com.steamtracker.ui.components.GlassIconButton
+import com.steamtracker.ui.components.FloatingButtons
 import com.steamtracker.ui.components.GroupCell
 import com.steamtracker.ui.components.HeroCard
 import com.steamtracker.ui.components.ListRow
@@ -105,13 +106,9 @@ fun GameDetailScreen(
                 }
             }
         }
-        GlassIconButton(
-            Icons.AutoMirrored.Rounded.ArrowBack,
-            "Back",
-            onBack,
-            Modifier.statusBarsPadding().padding(start = 16.dp, top = 8.dp),
-        )
     }
+    // Floating liquid glass back button (iOS 26).
+    FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) })
 }
 
 @Composable
