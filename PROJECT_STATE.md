@@ -189,6 +189,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.19.2: family games keep the time they were last seen being played (sync + watcher), so they stay at the top
   after you quit; removed the old "last played = newest unlock" reset for shared games.
 
+- [x] 1.19.3: hidden achievement descriptions also from IPlayerService/GetGameAchievements (keyless, direct), used
+  only when the schema and player list have none.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

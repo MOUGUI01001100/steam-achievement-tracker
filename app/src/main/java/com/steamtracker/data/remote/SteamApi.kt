@@ -139,6 +139,19 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
         }
     }
 
+    /**
+     * Achievement texts as the Steam client shows them (no key): includes the descriptions of hidden
+     * achievements, which GetSchemaForGame leaves empty. Map of api name to description.
+     */
+    suspend fun getGameAchievementDescriptions(appId: Int): Map<String, String> {
+        val json = get("/IPlayerService/GetGameAchievements/v1/", "appid" to appId.toString(), "language" to "english")
+        val list = json.optJSONObject("response")?.optJSONArray("achievements") ?: return emptyMap()
+        return list.objects()
+            .map { it.optString("internal_name") to it.optString("localized_desc") }
+            .filter { (name, desc) -> name.isNotBlank() && desc.isNotBlank() }
+            .toMap()
+    }
+
     /** Returns null when the game has no achievements for this player (Steam answers HTTP 400). */
     suspend fun getPlayerAchievements(key: String, steamId: String, appId: Int): List<PlayerAchievementDto>? {
         val json = try {
