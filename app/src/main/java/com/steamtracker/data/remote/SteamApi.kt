@@ -140,16 +140,25 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
     }
 
     /**
-     * Achievement texts as the Steam client shows them (no key): includes the descriptions of hidden
-     * achievements, which GetSchemaForGame leaves empty. Map of api name to description.
+     * The game's achievements as the Steam client lists them (no key). Includes the descriptions of
+     * hidden achievements, which GetSchemaForGame leaves empty, and works for some games whose
+     * GetSchemaForGame comes back empty.
      */
-    suspend fun getGameAchievementDescriptions(appId: Int): Map<String, String> {
+    suspend fun getClientAchievements(appId: Int): List<SchemaAchievementDto> {
         val json = get("/IPlayerService/GetGameAchievements/v1/", "appid" to appId.toString(), "language" to "english")
-        val list = json.optJSONObject("response")?.optJSONArray("achievements") ?: return emptyMap()
-        return list.objects()
-            .map { it.optString("internal_name") to it.optString("localized_desc") }
-            .filter { (name, desc) -> name.isNotBlank() && desc.isNotBlank() }
-            .toMap()
+        val list = json.optJSONObject("response")?.optJSONArray("achievements") ?: return emptyList()
+        val cdn = "https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/$appId/"
+        fun img(name: String) = if (name.isBlank()) "" else if (name.startsWith("http")) name else cdn + name
+        return list.objects().filter { it.optString("internal_name").isNotBlank() }.map {
+            SchemaAchievementDto(
+                apiName = it.getString("internal_name"),
+                displayName = it.optString("localized_name").ifBlank { it.getString("internal_name") },
+                description = it.optString("localized_desc"),
+                hidden = it.optBoolean("hidden"),
+                iconUrl = img(it.optString("icon")),
+                iconGrayUrl = img(it.optString("icon_gray")),
+            )
+        }
     }
 
     /** Steam IDs of the player's friends (needs a public friends list; Steam answers 401 otherwise). */
