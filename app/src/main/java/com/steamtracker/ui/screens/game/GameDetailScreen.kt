@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
 fun GameDetailScreen(
     appId: Int,
     onBack: () -> Unit,
-    viewModel: GameDetailViewModel = appViewModel(key = "game-$appId") { GameDetailViewModel(appId, it.repository) },
+    viewModel: GameDetailViewModel = appViewModel(key = "game-$appId") { GameDetailViewModel(appId, it.repository, it.pins) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val c = AppTheme.colors
@@ -110,7 +110,16 @@ fun GameDetailScreen(
                     }
                     itemsIndexed(state.achievements, key = { _, a -> "a-${a.apiName}" }) { index, a ->
                         GroupCell(index, state.achievements.size, pad.animateItem(), dividerStart = 81.dp) {
-                            AchievementRow(a, revealed = a.apiName in state.revealed, onToggleReveal = { viewModel.toggleReveal(a.apiName) })
+                            AchievementCell(
+                                a = a,
+                                gameName = game.name,
+                                revealed = a.apiName in state.revealed,
+                                expanded = state.expanded == a.apiName,
+                                pinned = a.apiName in state.pinned,
+                                friends = state.friends,
+                                onToggle = { viewModel.toggleExpand(a.apiName) },
+                                onPin = { viewModel.togglePin(a.apiName) },
+                            )
                         }
                     }
                 }
@@ -177,49 +186,4 @@ private fun Summary(game: Game, icons: List<String>, rare: Int, modifier: Modifi
         }
         if (info.isNotEmpty()) Text(info, style = AppTheme.type.footnote, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp))
     }
-}
-
-@Composable
-private fun AchievementRow(achievement: Achievement, revealed: Boolean, onToggleReveal: () -> Unit) {
-    val c = AppTheme.colors
-    val a = achievement
-    // Steam: a locked hidden achievement is a "Hidden achievement" row; tapping it shows the details.
-    val hiddenLocked = a.hidden && !a.achieved
-    val secret = hiddenLocked && !revealed
-    ListRow(
-        title = if (secret) "Hidden achievement" else a.displayName,
-        subtitle = when {
-            secret -> "Tap to reveal"
-            a.description.isNotBlank() -> a.description
-            hiddenLocked -> "No description on Steam yet."
-            else -> null
-        },
-        leading = {
-            when {
-                secret -> Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceAlt),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Lock, null, tint = c.muted, modifier = Modifier.size(20.dp)) }
-                a.achieved && isRare(a.globalPercent) -> RareGlowIcon(a.iconUrl, 52.dp, cornerRadius = 10.dp)
-                a.achieved -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp))
-                // Locked: Steam's own grey icon at full strength, like the Steam app.
-                a.iconGrayUrl.isNotBlank() -> SteamImage(a.iconGrayUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp))
-                else -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp), grayscale = true)
-            }
-        },
-        below = {
-            Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RarityPill(a.globalPercent)
-                if (a.achieved) {
-                    Icon(Icons.Rounded.CheckCircle, null, tint = c.successFill, modifier = Modifier.size(15.dp))
-                    if (a.unlockTime > 0) Text(formatUnixDate(a.unlockTime), style = AppTheme.type.footnote, color = c.muted)
-                } else {
-                    Icon(Icons.Rounded.Lock, null, tint = c.faint, modifier = Modifier.size(15.dp))
-                    Text(if (secret) "Hidden" else "Locked", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.Medium), color = c.muted)
-                }
-            }
-        },
-        onClick = if (hiddenLocked) onToggleReveal else null,
-        chevron = false,
-    )
 }

@@ -2,7 +2,9 @@ package com.steamtracker.ui.screens.game
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.steamtracker.data.FriendProgress
 import com.steamtracker.data.SteamRepository
+import com.steamtracker.data.settings.PinStore
 import com.steamtracker.data.local.Achievement
 import com.steamtracker.data.local.Game
 import com.steamtracker.data.userMessage
@@ -30,7 +32,19 @@ data class GameDetailUiState(
     val revealed: Set<String> = emptySet(),
     val refreshing: Boolean = false,
     val error: String? = null,
+    /** The achievement opened with a tap (api name), if any. */
+    val expanded: String? = null,
+    val pinned: Set<String> = emptySet(),
+    val friends: FriendsState = FriendsState.Idle,
 )
+
+/** Friends who own this game, loaded the first time a row is opened. */
+sealed interface FriendsState {
+    data object Idle : FriendsState
+    data object Loading : FriendsState
+    data class Loaded(val friends: List<FriendProgress>) : FriendsState
+    data class Failed(val message: String) : FriendsState
+}
 
 private data class DetailControls(
     val filter: AchievementFilter = AchievementFilter.All,
@@ -38,19 +52,30 @@ private data class DetailControls(
     val revealed: Set<String> = emptySet(),
     val refreshing: Boolean = false,
     val error: String? = null,
+    val expanded: String? = null,
 )
 
-class GameDetailViewModel(private val appId: Int, private val repository: SteamRepository) : ViewModel() {
+class GameDetailViewModel(
+    private val appId: Int,
+    private val repository: SteamRepository,
+    private val pins: PinStore,
+) : ViewModel() {
     private val controls = MutableStateFlow(DetailControls())
+    private val friends = MutableStateFlow<FriendsState>(FriendsState.Idle)
+    private val lists = combine(repository.observeGame(appId), repository.observeAchievements(appId), ::Pair)
 
-    val state: StateFlow<GameDetailUiState> = combine(
-        repository.observeGame(appId),
-        repository.observeAchievements(appId),
-        controls,
-    ) { game, list, ctl ->
+    val state: StateFlow<GameDetailUiState> = combine(lists, controls, pins.pins, friends) { (game, list), ctl, pinSet, fr ->
+        val pinned = list.map { it.apiName }.filter { PinStore.key(appId, it) in pinSet }.toSet()
         GameDetailUiState(
             game = game,
-            achievements = list.filterBy(ctl.filter).sortBy(ctl.sort),
+            // Pinned achievements first, then the chosen order.
+            achievements = list.filterBy(ctl.filter).sortBy(ctl.sort).let { sorted ->
+                val (top, rest) = sorted.partition { it.apiName in pinned }
+                top + rest
+            },
+            expanded = ctl.expanded,
+            pinned = pinned,
+            friends = fr,
             bannerIcons = list.filter { it.achieved && it.iconUrl.isNotBlank() }
                 .sortedBy { if (it.globalPercent < 0) 101.0 else it.globalPercent }
                 .take(10)
@@ -74,8 +99,25 @@ class GameDetailViewModel(private val appId: Int, private val repository: SteamR
 
     fun onFilterChange(value: AchievementFilter) = controls.update { it.copy(filter = value) }
     fun onSortChange(value: AchievementSort) = controls.update { it.copy(sort = value) }
-    fun toggleReveal(apiName: String) = controls.update {
-        it.copy(revealed = if (apiName in it.revealed) it.revealed - apiName else it.revealed + apiName)
+    /** Opens or closes a row; opening a hidden one also reveals it, and loads friends the first time. */
+    fun toggleExpand(apiName: String) {
+        controls.update {
+            if (it.expanded == apiName) it.copy(expanded = null)
+            else it.copy(expanded = apiName, revealed = it.revealed + apiName)
+        }
+        if (controls.value.expanded != null && (friends.value is FriendsState.Idle || friends.value is FriendsState.Failed)) loadFriends()
+    }
+
+    fun togglePin(apiName: String) = pins.toggle(appId, apiName)
+
+    private fun loadFriends() {
+        friends.value = FriendsState.Loading
+        viewModelScope.launch {
+            friends.value = repository.friendsForGame(appId).fold(
+                onSuccess = { FriendsState.Loaded(it) },
+                onFailure = { FriendsState.Failed(it.userMessage()) },
+            )
+        }
     }
 
     /** Removes a shared game from the list, then calls [onDone]. */

@@ -6,6 +6,7 @@ import com.steamtracker.data.local.Achievement
 import com.steamtracker.data.local.Game
 import com.steamtracker.data.local.SteamDao
 import com.steamtracker.data.remote.OwnedGameDto
+import com.steamtracker.data.remote.PlayerSummaryDto
 import com.steamtracker.data.remote.ProfileInput
 import com.steamtracker.data.remote.SteamApi
 import com.steamtracker.data.remote.SteamException
@@ -159,6 +160,47 @@ class SteamRepository(
             throw SteamException.HelperUnavailable()
         } catch (e: SteamException.Http) {
             if (e.code == 404 || e.code == 429 || e.code >= 500) throw SteamException.HelperUnavailable() else throw e
+        }
+    }
+
+    private var friendCache: Pair<Long, List<PlayerSummaryDto>>? = null
+    private val friendMutex = Mutex()
+
+    /** The player's friends (names, avatars), kept for 15 minutes. */
+    private suspend fun friends(account: Account): List<PlayerSummaryDto> = friendMutex.withLock {
+        friendCache?.takeIf { System.currentTimeMillis() - it.first < 15 * 60_000 }?.let { return it.second }
+        val key = account.apiKey
+        val ids = try {
+            withApi(key) { it.getFriendIds(key, account.steamId) }
+        } catch (e: SteamException.HelperUnavailable) {
+            throw FriendsException("Friend comparison isn't switched on in the sign-in service yet.")
+        } catch (e: SteamException.Http) {
+            if (e.code == 401 || e.code == 403) throw FriendsException("Your friends list is private on Steam. Set it to Public to compare.") else throw e
+        }
+        val list = ids.chunked(10).flatMap { chunk -> withApi(key) { it.getPlayerSummaries(key, chunk) } }
+            .sortedBy { it.personaName.lowercase() }
+        friendCache = System.currentTimeMillis() to list
+        list
+    }
+
+    /**
+     * Friends who own [appId] with their unlocks (api name to unlock time). Friends whose game
+     * details are private, or who don't own it, are left out.
+     */
+    suspend fun friendsForGame(appId: Int): Result<List<FriendProgress>> = runCatching {
+        val account = accounts.account.value ?: error("Not signed in.")
+        val key = account.apiKey
+        val permits = Semaphore(PARALLEL_REQUESTS)
+        coroutineScope {
+            friends(account).take(MAX_FRIENDS).map { f ->
+                async {
+                    permits.withPermit {
+                        runCatching { withApi(key) { it.getPlayerAchievements(key, f.steamId, appId) } }.getOrNull()
+                    }?.let { list ->
+                        FriendProgress(f.steamId, f.personaName, f.avatarUrl, list.filter { it.achieved }.associate { it.apiName to it.unlockTime })
+                    }
+                }
+            }.awaitAll().filterNotNull()
         }
     }
 
@@ -365,10 +407,17 @@ class SteamRepository(
 
     private companion object {
         const val PARALLEL_REQUESTS = 6
+        /** Friends checked per game (each is one Steam call). */
+        const val MAX_FRIENDS = 60
     }
 }
 
 fun Throwable.userMessage(): String = when (this) {
-    is SteamException, is IllegalArgumentException -> message ?: "Something went wrong."
+    is SteamException, is IllegalArgumentException, is FriendsException -> message ?: "Something went wrong."
     else -> "Something went wrong: ${message ?: javaClass.simpleName}"
 }
+
+/** A friend's unlocks in one game. */
+data class FriendProgress(val steamId: String, val name: String, val avatarUrl: String, val unlocked: Map<String, Long>)
+
+class FriendsException(message: String) : Exception(message)

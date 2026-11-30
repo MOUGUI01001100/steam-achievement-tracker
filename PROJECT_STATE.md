@@ -192,6 +192,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.19.3: hidden achievement descriptions also from IPlayerService/GetGameAchievements (keyless, direct), used
   only when the schema and player list have none.
 
+- [x] 1.20.0: game page rows expand on tap (concept X1; `game/AchievementCell.kt`): full description, worldwide %
+  bar, friends who have it (`repository.friendsForGame`, GetFriendList + friends' GetPlayerAchievements, up to 60),
+  YouTube/Google guide search, pin (`PinStore`, pinned first). Worker needs the GetFriendList route (in proxy/worker.js).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
