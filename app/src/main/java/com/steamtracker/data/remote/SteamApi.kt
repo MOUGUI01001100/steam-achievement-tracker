@@ -152,6 +152,22 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
             .toMap()
     }
 
+    /** Steam IDs of the player's friends (needs a public friends list; Steam answers 401 otherwise). */
+    suspend fun getFriendIds(key: String, steamId: String): List<String> {
+        val json = get("/ISteamUser/GetFriendList/v1/", "key" to key, "steamid" to steamId, "relationship" to "friend")
+        val list = json.optJSONObject("friendslist")?.optJSONArray("friends") ?: return emptyList()
+        return list.objects().map { it.optString("steamid") }.filter { it.isNotBlank() }
+    }
+
+    /** Names and avatars for up to ~10 Steam IDs at a time. */
+    suspend fun getPlayerSummaries(key: String, steamIds: List<String>): List<PlayerSummaryDto> {
+        val json = get("/ISteamUser/GetPlayerSummaries/v2/", "key" to key, "steamids" to steamIds.joinToString(","))
+        val players = json.optJSONObject("response")?.optJSONArray("players") ?: return emptyList()
+        return players.objects().map {
+            PlayerSummaryDto(it.getString("steamid"), it.optString("personaname"), it.optString("avatarfull"), it.optString("profileurl"))
+        }
+    }
+
     /** Returns null when the game has no achievements for this player (Steam answers HTTP 400). */
     suspend fun getPlayerAchievements(key: String, steamId: String, appId: Int): List<PlayerAchievementDto>? {
         val json = try {

@@ -4,7 +4,7 @@
 // and the Worker calls the Steam Web API with YOUR key, which is stored as the Worker secret
 // STEAM_API_KEY and never appears in the app or in this repository.
 //
-// Only the six Steam methods the app needs are forwarded; everything else gets 404.
+// Only the seven Steam methods the app needs are forwarded; everything else gets 404.
 // Game schemas (achievement names/icons) are cached for a day to save your key's daily quota.
 
 const STEAM = "https://api.steampowered.com";
@@ -21,6 +21,8 @@ const ROUTES = {
   "/IPlayerService/GetRecentlyPlayedGames/v1/": { params: ["steamid", "count"], ttl: 10 },
   "/ISteamUserStats/GetSchemaForGame/v2/": { params: ["appid", "l"], ttl: 86400 },
   "/ISteamUserStats/GetPlayerAchievements/v1/": { params: ["steamid", "appid", "l"], ttl: 5 },
+  // Friend comparison on the game page.
+  "/ISteamUser/GetFriendList/v1/": { params: ["steamid", "relationship"], ttl: 600 },
 };
 
 export default {
