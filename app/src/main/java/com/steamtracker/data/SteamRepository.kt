@@ -335,13 +335,14 @@ class SteamRepository(
     suspend fun addSharedGame(hit: StoreHit): Result<Unit> = runCatching {
         val account = accounts.account.value ?: error("Not signed in.")
         val key = account.apiKey
-        if (dao.getAllGames().any { it.appId == hit.appId }) return@runCatching
+        if (dao.getAllGames().any { it.appId == hit.appId && it.totalAchievements > 0 }) return@runCatching
         val schema = withApi(key) { it.getSchemaAchievements(key, hit.appId) }
+            .ifEmpty { runCatching { api.getClientAchievements(hit.appId) }.getOrDefault(emptyList()) }
         require(schema.isNotEmpty()) { "${hit.name} has no Steam achievements." }
-        val player = withApi(key) { it.getPlayerAchievements(key, account.steamId, hit.appId) }
-        requireNotNull(player) { "Steam has no achievement data for ${hit.name} on your profile yet. Play it once, then try again." }
-        val lastUnlock = player.maxOfOrNull { it.unlockTime } ?: 0
-        val dto = OwnedGameDto(hit.appId, hit.name, 0, lastUnlock, "", true)
+        // A family game with nothing unlocked yet may have no player list on Steam: add it at 0.
+        val player = runCatching { withApi(key) { it.getPlayerAchievements(key, account.steamId, hit.appId) } }.getOrNull().orEmpty()
+        val lastUnlock = player.filter { it.achieved }.maxOfOrNull { it.unlockTime } ?: 0
+        val dto = OwnedGameDto(hit.appId, hit.name, 0, maxOf(lastUnlock, System.currentTimeMillis() / 1000), "", true)
         dao.upsertGames(listOf(mergeGame(dto, null, shared = true)))
         fetchGameAchievements(account, dto)
     }
