@@ -206,6 +206,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.20.3: "+" adds a family game even with nothing unlocked (no player list needed; client-list fallback);
   it lands at the top (last played = when added).
 
+- [x] 1.21.0: Settings › Game list › Home style (ListTune "home" + heroH, heroGlass, tint): Classic, Glass hero
+  (iOS 26 concept Dk01), Art tint (iOS 27, Dk04; colour picked from the header art), Cards (HarmonyOS 7, Dk07).
+  `library/HomeStyles.kt`.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

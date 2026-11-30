@@ -1,0 +1,341 @@
+package com.steamtracker.ui.screens.library
+
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.ImageLoader
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import com.steamtracker.data.local.Game
+import com.steamtracker.data.local.LibraryTotals
+import com.steamtracker.data.local.headerUrl
+import com.steamtracker.data.local.heroUrl
+import com.steamtracker.data.local.isPerfect
+import com.steamtracker.data.local.progress
+import com.steamtracker.data.settings.ListTune
+import com.steamtracker.ui.components.ProgressRing
+import com.steamtracker.ui.components.squishy
+import com.steamtracker.ui.formatPlaytime
+import com.steamtracker.ui.theme.AppTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Calendar
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** Settings › Game list › Home style. */
+object HomeStyle {
+    const val CLASSIC = 0
+    /** iOS 26 · Glass hero: the game's art fills the top, a glass card floats on it. */
+    const val GLASS_HERO = 1
+    /** iOS 27 · Art-tinted: the whole page takes its colour from the current game. */
+    const val ART_TINT = 2
+    /** HarmonyOS 7 · Service cards: big continue card and two number cards. */
+    const val CARDS = 3
+}
+
+private val PlayingRed = Color(0xFFFF6B6B)
+private val Green = Color(0xFF30D158)
+
+private fun Game.leftCount() = (totalAchievements - unlockedAchievements).coerceAtLeast(0)
+
+// ---------------------------------------------------------------- iOS 26 · Glass hero
+
+/** The art behind the top of the page; moves up at half speed and fades as the list scrolls. */
+@Composable
+fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune) {
+    if (game == null) return
+    val bg = AppTheme.colors.bg
+    val height = tune["heroH"].dp
+    val scroll by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE } }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .graphicsLayer {
+                translationY = if (scroll == Float.MAX_VALUE) -size.height else -scroll * 0.5f
+                alpha = if (scroll == Float.MAX_VALUE) 0f else (1f - scroll / size.height).coerceIn(0f, 1f)
+            },
+    ) {
+        AsyncImage(
+            model = game.heroUrl, contentDescription = null, contentScale = ContentScale.Crop,
+            error = null, modifier = Modifier.fillMaxSize(),
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 1f to bg)))
+    }
+}
+
+/** The floating glass "Now playing" card. */
+@Composable
+fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(30.dp)
+    val tint = tune["heroGlass"]
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(top = (tune["heroH"] * 0.42f).dp)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = tint + 0.06f), Color.White.copy(alpha = tint))))
+            .background(Color.Black.copy(alpha = 0.25f))
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))), shape)
+            .tap(onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED",
+                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp),
+                color = if (nowPlaying) PlayingRed else Color.White.copy(alpha = 0.75f),
+            )
+            Text(game.name, style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            Text(subLine(game, Green), style = AppTheme.type.subheadline, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 3.dp))
+        }
+        Ring(game, 62.dp)
+    }
+}
+
+// ---------------------------------------------------------------- iOS 27 · Art-tinted
+
+/** A dark colour taken from the game's art, eased when the game changes. */
+@Composable
+fun rememberArtTint(game: Game?, strength: Float): Color {
+    val context = LocalContext.current
+    var picked by remember { mutableStateOf<Color?>(null) }
+    LaunchedEffect(game?.appId) {
+        picked = game?.let { g -> withContext(Dispatchers.IO) { dominantColor(context, g.headerUrl) } }
+    }
+    val base = AppTheme.colors.bg
+    val light = base.luminance() > 0.5f
+    val target = picked?.let { lerp(base, shade(it, light), strength) } ?: base
+    return animateColorAsState(target, tween(600), label = "tint").value
+}
+
+private suspend fun dominantColor(context: android.content.Context, url: String): Color? = runCatching {
+    val result = ImageLoader(context).execute(ImageRequest.Builder(context).data(url).allowHardware(false).size(64).build())
+    val bmp = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return null
+    val small = Bitmap.createScaledBitmap(bmp, 12, 12, true)
+    // The most colourful pixel that isn't too dark or too light.
+    var best = 0
+    var score = -1f
+    val hsv = FloatArray(3)
+    for (y in 0 until small.height) for (x in 0 until small.width) {
+        val p = small.getPixel(x, y)
+        android.graphics.Color.colorToHSV(p, hsv)
+        val s = hsv[1] * (if (hsv[2] in 0.25f..0.95f) 1f else 0.3f)
+        if (s > score) { score = s; best = p }
+    }
+    Color(best)
+}.getOrNull()
+
+/** Dark mode: a deep shade of the colour. Light mode: a pale one. */
+private fun shade(c: Color, light: Boolean): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(android.graphics.Color.rgb((c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt()), hsv)
+    hsv[1] = if (light) (hsv[1] * 0.35f).coerceAtMost(0.3f) else (hsv[1] * 0.9f).coerceAtMost(0.85f)
+    hsv[2] = if (light) 0.97f else 0.42f
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/** Background: the tint at the top fading to near black. */
+@Composable
+fun ArtTintBackground(tint: Color) {
+    val bg = AppTheme.colors.bg
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, 0.45f to lerp(tint, bg, 0.65f), 1f to lerp(tint, bg, 0.9f))))
+}
+
+@Composable
+fun ArtTintHeader(name: String?, modifier: Modifier = Modifier) {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val greet = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
+    Column(modifier.padding(horizontal = 4.dp)) {
+        Text(if (name.isNullOrBlank()) greet else "$greet, $name", style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.Bold), color = AppTheme.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("Your games", style = AppTheme.type.largeTitle.copy(fontWeight = FontWeight.Black), color = AppTheme.colors.text)
+    }
+}
+
+@Composable
+fun ArtTintHero(game: Game, nowPlaying: Boolean, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(36.dp)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(210.dp)
+            .clip(shape)
+            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .tap(onClick),
+    ) {
+        AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to lerp(tint, Color.Black, 0.35f).copy(alpha = 0.95f), 0.75f to Color.Transparent)))
+        Column(Modifier.fillMaxHeight().width(200.dp).padding(18.dp)) {
+            Text(
+                if (nowPlaying) "LIVE" else "LAST PLAYED",
+                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
+                color = Color.White,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(game.name, style = AppTheme.type.title2.copy(fontWeight = FontWeight.Black, lineHeight = 26.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${game.unlockedAchievements} of ${game.totalAchievements}" + if (game.isPerfect) " · Perfect" else " · ${game.leftCount()} left",
+                style = AppTheme.type.footnote, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 6.dp),
+            )
+            Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.18f))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.85f)))
+            }
+        }
+    }
+}
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, color: Color = AppTheme.colors.text) {
+    Text(text, style = AppTheme.type.title3.copy(fontWeight = FontWeight.ExtraBold), color = color, modifier = modifier.padding(horizontal = 4.dp))
+}
+
+// ---------------------------------------------------------------- HarmonyOS 7 · Service cards
+
+private val CardBg @Composable get() = Brush.linearGradient(listOf(AppTheme.colors.text.copy(alpha = 0.1f), AppTheme.colors.text.copy(alpha = 0.03f)))
+
+@Composable
+fun CardsHeader(onSearch: () -> Unit, gameCount: Int, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    Column(modifier) {
+        Text("Games", style = AppTheme.type.title1.copy(fontWeight = FontWeight.ExtraBold), color = c.text, modifier = Modifier.padding(horizontal = 4.dp))
+        Row(
+            Modifier
+                .padding(top = 12.dp)
+                .fillMaxWidth()
+                .height(42.dp)
+                .clip(RoundedCornerShape(21.dp))
+                .background(c.text.copy(alpha = 0.08f))
+                .clickable(onClickLabel = "Search games", onClick = onSearch)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Rounded.Search, null, tint = c.muted, modifier = Modifier.size(18.dp))
+            Text("Search $gameCount games", style = AppTheme.type.subheadline, color = c.muted)
+        }
+    }
+}
+
+@Composable
+fun CardsContinue(game: Game, nowPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(24.dp)
+    val bg = AppTheme.colors.bg
+    Box(modifier.fillMaxWidth().height(176.dp).clip(shape).tap(onClick)) {
+        AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.95f to bg.copy(alpha = 0.95f))))
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text(if (nowPlaying) "NOW PLAYING" else "CONTINUE", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color(0xFF3D8BFF))
+                Text(game.name, style = AppTheme.type.title3.copy(fontWeight = FontWeight.ExtraBold), color = AppTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (game.isPerfect) "All ${game.totalAchievements} achievements" else "${game.leftCount()} achievements left",
+                    style = AppTheme.type.footnote, color = AppTheme.colors.muted,
+                )
+            }
+            Text(
+                "${(game.progress * 100).roundToInt()}",
+                style = TextStyle(fontSize = 44.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold),
+                color = AppTheme.colors.text,
+            )
+            Text("%", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold), color = AppTheme.colors.text, modifier = Modifier.padding(bottom = 4.dp))
+        }
+    }
+}
+
+@Composable
+fun CardsStats(totals: LibraryTotals?, modifier: Modifier = Modifier) {
+    if (totals == null || totals.total <= 0) return
+    val pct = (totals.unlocked * 100f / totals.total).roundToInt()
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        NumberCard("Unlocked", "%,d".format(Locale.getDefault(), totals.unlocked), "$pct% of %,d".format(Locale.getDefault(), totals.total), listOf(Color(0xFF6FB1FF), Color(0xFFA57BFF)), Modifier.weight(1f))
+        NumberCard("Perfect", "${totals.perfectGames}", if (totals.perfectGames == 1) "game at 100%" else "games at 100%", listOf(Color(0xFFFFC861), Color(0xFFFF7A59)), Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun NumberCard(label: String, value: String, sub: String, colors: List<Color>, modifier: Modifier) {
+    val c = AppTheme.colors
+    val shape = RoundedCornerShape(24.dp)
+    Column(modifier.clip(shape).background(CardBg).border(1.dp, c.text.copy(alpha = 0.08f), shape).padding(14.dp)) {
+        Text(label, style = AppTheme.type.footnote, color = c.muted)
+        Text(value, style = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, brush = Brush.horizontalGradient(colors)), modifier = Modifier.padding(top = 4.dp))
+        Text(sub, style = AppTheme.type.caption, color = c.muted)
+    }
+}
+
+// ---------------------------------------------------------------- shared
+
+@Composable
+private fun Modifier.tap(onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return squishy(interaction).clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
+}
+
+private fun subLine(game: Game, green: Color) = androidx.compose.ui.text.buildAnnotatedString {
+    append("${game.unlockedAchievements} of ${game.totalAchievements}")
+    if (!game.isPerfect) {
+        append(" · ")
+        pushStyle(androidx.compose.ui.text.SpanStyle(color = green, fontWeight = FontWeight.Bold))
+        append("${game.leftCount()} left")
+        pop()
+    } else append(" · Perfect")
+    if (game.playtimeMinutes > 0) append(" · ${formatPlaytime(game.playtimeMinutes.toLong())}")
+}
+
+@Composable
+private fun Ring(game: Game, size: androidx.compose.ui.unit.Dp) {
+    ProgressRing(game.progress, size = size, stroke = 7.dp, color = if (game.isPerfect) BadgeBlue else Green, track = Color.White.copy(alpha = 0.18f)) {
+        Text("${(game.progress * 100).roundToInt()}%", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold), color = Color.White)
+    }
+}
