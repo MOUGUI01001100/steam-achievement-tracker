@@ -203,6 +203,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.20.2: one game failing no longer aborts the whole sync (games after it stayed unread and hidden). A never-read
   game whose player list Steam refuses is stored with 0 unlocked and `syncedLastPlayed = -1` (read again next sync).
 
+- [x] 1.20.3: "+" adds a family game even with nothing unlocked (no player list needed; client-list fallback);
+  it lands at the top (last played = when added).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
