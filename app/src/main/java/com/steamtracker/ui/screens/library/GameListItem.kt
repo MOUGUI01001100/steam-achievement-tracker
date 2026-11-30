@@ -84,7 +84,9 @@ fun GameListItem(
     val c = AppTheme.colors
     val perfect = game.isPerfect
     val radius = tune["radius"].dp
-    val grouped = tune.style == 0
+    // 0 Grouped, 4 Glass group (iOS 26), 6 Card group (HarmonyOS 7) are one block; 5 Square (iOS 27) has no background.
+    val grouped = tune.style == 0 || tune.style == 4 || tune.style == 6
+    val bare = tune.style == 5
     val shape: Shape = if (grouped) {
         when {
             count == 1 -> RoundedCornerShape(radius)
@@ -95,16 +97,19 @@ fun GameListItem(
     } else RoundedCornerShape(radius)
     val banner = perfect && tune.perfect == 1
     val surface = c.surface.copy(alpha = c.surface.alpha * tune["surface"])
-    val glass = tune.on("glass") && !grouped
+    val glass = tune.on("glass") && !grouped && tune.style != 5
 
     Box(
         modifier
             .fillMaxWidth()
-            .padding(bottom = if (grouped) 0.dp else tune["gap"].dp)
+            .padding(bottom = if (grouped) 0.dp else if (bare) 2.dp else tune["gap"].dp)
             .clip(shape)
             .then(
                 when {
                     banner -> Modifier.background(Brush.horizontalGradient(BannerColors))
+                    tune.style == 4 -> Modifier.background(c.text.copy(alpha = 0.07f))
+                    tune.style == 6 -> Modifier.background(Brush.linearGradient(listOf(c.text.copy(alpha = 0.1f), c.text.copy(alpha = 0.04f))))
+                    bare -> Modifier
                     glass -> Modifier.background(Color.White.copy(alpha = tune["glassTint"]))
                     else -> Modifier.background(surface)
                 },
@@ -143,8 +148,8 @@ fun GameListItem(
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .padding(
-                    start = if (tune.style == 2) (tune["edgeW"] * 0.62f).dp else 14.dp,
-                    end = 14.dp,
+                    start = if (tune.style == 2) (tune["edgeW"] * 0.62f).dp else if (bare) 4.dp else 14.dp,
+                    end = if (bare) 4.dp else 14.dp,
                     top = tune["rowPad"].dp,
                     bottom = tune["rowPad"].dp,
                 ),
@@ -157,7 +162,7 @@ fun GameListItem(
                     game.name,
                     color = if (banner || tune.style == 3) Color.White else c.text,
                     fontSize = tune["titleSize"].sp,
-                    fontWeight = if (tune.style == 0) FontWeight.Normal else FontWeight.SemiBold,
+                    fontWeight = if (tune.style == 0 || tune.style == 4) FontWeight.Normal else FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -183,7 +188,7 @@ fun GameListItem(
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(start = (14 + tune["thumbW"] + 12).dp)
+                    .padding(start = (14 + (if (tune.style == 6) 46f else tune["thumbW"]) + 12).dp)
                     .fillMaxWidth()
                     .height(0.5.dp)
                     .background(c.divider),
@@ -194,9 +199,11 @@ fun GameListItem(
 
 @Composable
 private fun Thumb(game: Game, perfect: Boolean, tune: ListTune) {
-    val w = tune["thumbW"].dp
-    val h = tune["thumbH"].dp
-    val r = tune["thumbR"].dp
+    // Square (iOS 27) and Card group (HarmonyOS 7) use square pictures.
+    val square = when (tune.style) { 5 -> 54f; 6 -> 46f; else -> 0f }
+    val w = if (square > 0) square.dp else tune["thumbW"].dp
+    val h = if (square > 0) square.dp else tune["thumbH"].dp
+    val r = when (tune.style) { 5 -> 14.dp; 6 -> 12.dp; else -> tune["thumbR"].dp }
     if (perfect && tune.perfect == 0) {
         PerfectThumb(
             game.headerUrl, seed = game.appId, width = w, height = h, corner = r,
@@ -261,7 +268,7 @@ private fun Trailing(game: Game, perfect: Boolean, tune: ListTune) {
     }
     val pct = (game.progress * 100).roundToInt()
     when {
-        tune.progress == 1 && game.unlockedAchievements > 0 -> ProgressRing(
+        (tune.progress == 1 || tune.style == 6) && game.unlockedAchievements > 0 -> ProgressRing(
             game.progress, size = tune["ringSize"].dp, stroke = (tune["ringSize"] / 9f).dp, color = Green,
             track = (if (tune.style == 3) Color.White else c.text).copy(alpha = 0.14f),
         ) {

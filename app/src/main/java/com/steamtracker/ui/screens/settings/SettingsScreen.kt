@@ -258,10 +258,14 @@ private fun HomeStyleGroup() {
     val tune by store.tune.collectAsState()
     Group(
         title = "Home style",
-        footer = "The top of your Library. Glass hero (iOS 26), Art tint (iOS 27: colour from the game you play), Cards (HarmonyOS 7). Fine-tune in Game list.",
+        footer = "The top of your Library. Glass hero (iOS 26), Art tint (iOS 27: colour from the game you play), Cards (HarmonyOS 7). Each comes with a matching list look; fine-tune both in Game list.",
     ) {
         Column(Modifier.padding(12.dp)) {
-            SegmentedControl(listOf("Classic", "Glass hero", "Art tint", "Cards"), tune.index("home").coerceIn(0, 3), onSelect = { store.set(mapOf("home" to it.toFloat())) })
+            SegmentedControl(listOf("Classic", "Glass hero", "Art tint", "Cards"), tune.index("home").coerceIn(0, 3), onSelect = { i ->
+                // Each home style comes with its matching list look; Classic goes back to Grouped.
+                val list = when (i) { 1 -> 4; 2 -> 5; 3 -> 6; else -> if (tune.style >= 4) 0 else tune.style }
+                store.set(mapOf("home" to i.toFloat(), "style" to list.toFloat()))
+            })
         }
     }
 }

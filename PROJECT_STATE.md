@@ -212,6 +212,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 
 - [x] 1.21.1: Home style switch also right on the Settings page (owner couldn't find it under Game list).
 
+- [x] 1.21.2: fixed Cards crash (bad format string "% of"). New list styles 4 Glass group / 5 Square / 6 Card group;
+  picking a home style on Settings sets its list style. Glass hero: white title with shadow, frosted-art glass card.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
