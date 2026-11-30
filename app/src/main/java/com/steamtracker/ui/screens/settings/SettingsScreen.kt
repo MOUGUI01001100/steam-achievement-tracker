@@ -261,9 +261,7 @@ private fun HomeStyleGroup() {
         footer = "The top of your Library. Glass hero (iOS 26), Art tint (iOS 27: colour from the game you play), Cards (HarmonyOS 7). Fine-tune in Game list.",
     ) {
         Column(Modifier.padding(12.dp)) {
-            SegmentedControl(listOf("Classic", "Glass hero", "Art tint", "Cards"), tune.index("home").coerceIn(0, 3)) {
-                store.set(mapOf("home" to it.toFloat()))
-            }
+            SegmentedControl(listOf("Classic", "Glass hero", "Art tint", "Cards"), tune.index("home").coerceIn(0, 3), onSelect = { store.set(mapOf("home" to it.toFloat())) })
         }
     }
 }
