@@ -267,7 +267,7 @@ class SteamRepository(
             // Shared games: re-read when new, or when Steam's playtime for them went up.
             val sharedStale = { dto: OwnedGameDto ->
                 val old = existing[dto.appId]
-                full || old == null || old.totalAchievements < 0 || old.playtimeMinutes != dto.playtimeMinutes
+                full || old == null || old.totalAchievements < 0 || old.syncedLastPlayed < 0 || old.playtimeMinutes != dto.playtimeMinutes
             }
             // Always re-read the game being played and the two most recent ones: Steam only updates
             // "last played" when a session ends, so new unlocks would otherwise wait until you quit.
@@ -284,10 +284,19 @@ class SteamRepository(
             val progressLock = Mutex()
             show(SyncState.Running(0, toFetch.size))
             val permits = Semaphore(PARALLEL_REQUESTS)
+            // One game failing no longer stops the others (it is read again on the next sync).
+            var firstError: Exception? = null
+            var failed = 0
             coroutineScope {
                 toFetch.map { dto ->
                     async {
-                        permits.withPermit { fetchGameAchievements(account, dto) }
+                        try {
+                            permits.withPermit { fetchGameAchievements(account, dto) }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            progressLock.withLock { failed++; if (firstError == null) firstError = e }
+                        }
                         progressLock.withLock {
                             done++
                             show(SyncState.Running(done, toFetch.size))
@@ -295,6 +304,8 @@ class SteamRepository(
                     }
                 }.awaitAll()
             }
+            // Only a sync where every game failed counts as failed (e.g. no connection).
+            firstError?.let { if (failed == toFetch.size) throw it }
             accounts.save(account.copy(lastSync = System.currentTimeMillis()))
             show(SyncState.Idle)
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -365,8 +376,18 @@ class SteamRepository(
         val schema = withApi(key) { it.getSchemaAchievements(key, dto.appId) }.ifEmpty {
             runCatching { api.getClientAchievements(dto.appId) }.getOrDefault(emptyList()).also { client = it }
         }
+        val before = dao.getAllGames().firstOrNull { it.appId == dto.appId }
+        // Steam sometimes refuses one game's player list (e.g. some Steam Family games). A game that
+        // was never read still shows (0 unlocked) and is read again next time; a known game keeps its data.
+        var playerFailed = false
         val player = if (schema.isEmpty()) emptyList()
-        else withApi(key) { it.getPlayerAchievements(key, account.steamId, dto.appId) }.orEmpty()
+        else try {
+            withApi(key) { it.getPlayerAchievements(key, account.steamId, dto.appId) }.orEmpty()
+        } catch (e: SteamException) {
+            if (before != null && before.totalAchievements > 0) throw e
+            playerFailed = true
+            emptyList()
+        }
         // Global percentages need no key, so they always go straight to Steam.
         val global = if (schema.isEmpty()) emptyMap()
         else runCatching { api.getGlobalPercentages(dto.appId) }.getOrDefault(emptyMap())
@@ -402,7 +423,7 @@ class SteamRepository(
                 current.copy(
                     totalAchievements = achievements.size,
                     unlockedAchievements = achievements.count { it.achieved },
-                    syncedLastPlayed = dto.lastPlayed,
+                    syncedLastPlayed = if (playerFailed) -1 else dto.lastPlayed,
                     lastUnlockTime = newest,
                     // Steam has no last-played time for shared games; their newest unlock stands in for it.
                     lastPlayed = if (current.shared) maxOf(current.lastPlayed, newest) else current.lastPlayed,
