@@ -196,6 +196,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   bar, friends who have it (`repository.friendsForGame`, GetFriendList + friends' GetPlayerAchievements, up to 60),
   YouTube/Google guide search, pin (`PinStore`, pinned first). Worker needs the GetFriendList route (in proxy/worker.js).
 
+- [x] 1.20.1: missing games — DB v3 re-reads games stored with 0 achievements; when GetSchemaForGame is empty the
+  app uses IPlayerService/GetGameAchievements (`getClientAchievements`). "Recently played" now sorts every game by
+  max(last played, newest unlock), like Steam/Tenacity (no more finish-date rule for 100% games).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

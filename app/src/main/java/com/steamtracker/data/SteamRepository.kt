@@ -8,6 +8,7 @@ import com.steamtracker.data.local.SteamDao
 import com.steamtracker.data.remote.OwnedGameDto
 import com.steamtracker.data.remote.PlayerSummaryDto
 import com.steamtracker.data.remote.ProfileInput
+import com.steamtracker.data.remote.SchemaAchievementDto
 import com.steamtracker.data.remote.SteamApi
 import com.steamtracker.data.remote.SteamException
 import com.steamtracker.data.remote.StoreHit
@@ -359,7 +360,11 @@ class SteamRepository(
 
     private suspend fun fetchGameAchievements(account: Account, dto: OwnedGameDto) {
         val key = account.apiKey
-        val schema = withApi(key) { it.getSchemaAchievements(key, dto.appId) }
+        // Some games come back empty from GetSchemaForGame; the Steam client's own list has them.
+        var client: List<SchemaAchievementDto>? = null
+        val schema = withApi(key) { it.getSchemaAchievements(key, dto.appId) }.ifEmpty {
+            runCatching { api.getClientAchievements(dto.appId) }.getOrDefault(emptyList()).also { client = it }
+        }
         val player = if (schema.isEmpty()) emptyList()
         else withApi(key) { it.getPlayerAchievements(key, account.steamId, dto.appId) }.orEmpty()
         // Global percentages need no key, so they always go straight to Steam.
@@ -371,7 +376,8 @@ class SteamRepository(
         // either; the Steam client's own list does. Only asked when something is still missing.
         val missing = schema.any { it.description.isBlank() && playerByName[it.apiName]?.description.isNullOrBlank() }
         val clientText = if (!missing) emptyMap()
-        else runCatching { api.getGameAchievementDescriptions(dto.appId) }.getOrDefault(emptyMap())
+        else (client ?: runCatching { api.getClientAchievements(dto.appId) }.getOrDefault(emptyList()))
+            .filter { it.description.isNotBlank() }.associate { it.apiName to it.description }
         val achievements = schema.map { s ->
             val p = playerByName[s.apiName]
             Achievement(

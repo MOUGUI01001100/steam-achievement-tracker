@@ -87,8 +87,8 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
     fun onFilterChange(value: LibraryFilter) { filter.value = value }
     fun refresh() = repository.startSync()
 
-    private fun Game.recentKey(): Long =
-        if (isPerfect && lastUnlockTime > 0) lastUnlockTime else maxOf(lastPlayed, lastUnlockTime)
+    /** Steam's last-played time (like Steam and Tenacity), or the newest unlock if that's later. */
+    private fun Game.recentKey(): Long = maxOf(lastPlayed, lastUnlockTime)
 
     private fun List<Game>.applyControls(ctl: Controls): List<Game> {
         val q = ctl.query.trim()
@@ -104,8 +104,6 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
             }
             .sortedWith(
                 when (ctl.sort) {
-                    // Unfinished games: the later of "last played" and the newest unlock. 100% games: the day they
-                    // were finished (their last unlock), since reopening a finished game updates Steam's last-played.
                     LibrarySort.Recent -> compareByDescending<Game> { it.recentKey() }.thenBy { it.name.lowercase() }
                     LibrarySort.Progress -> compareByDescending<Game> { it.progress }.thenByDescending { it.unlockedAchievements }
                     LibrarySort.Unlocked -> compareByDescending<Game> { it.lastUnlockTime }.thenBy { it.name.lowercase() }
