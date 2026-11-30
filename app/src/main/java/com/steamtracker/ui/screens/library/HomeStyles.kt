@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -112,34 +113,55 @@ fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune) {
     }
 }
 
-/** The floating glass "Now playing" card. */
+/** "Library" in white over the art (with a soft shadow so it reads on bright art). */
+@Composable
+fun GlassHeroHeader(totals: LibraryTotals?, modifier: Modifier = Modifier) {
+    val shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(0f, 2f), 12f)
+    Column(modifier.padding(horizontal = 4.dp)) {
+        Text("Library", style = AppTheme.type.largeTitle.copy(shadow = shadow), color = Color.White)
+        if (totals != null && totals.total > 0) {
+            Text(
+                "%,d of %,d achievements · %d perfect".format(Locale.getDefault(), totals.unlocked, totals.total, totals.perfectGames),
+                style = AppTheme.type.subheadline.copy(shadow = shadow), color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** The floating glass "Now playing" card: frosted art behind, a light rim and a top sheen. */
 @Composable
 fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(30.dp)
     val tint = tune["heroGlass"]
-    Row(
+    Box(
         modifier
             .fillMaxWidth()
-            .padding(top = (tune["heroH"] * 0.42f).dp)
+            .padding(top = (tune["heroH"] * 0.36f).dp)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = tint + 0.06f), Color.White.copy(alpha = tint))))
-            .background(Color.Black.copy(alpha = 0.25f))
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.06f))), shape)
-            .tap(onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .tap(onClick),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED",
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp),
-                color = if (nowPlaying) PlayingRed else Color.White.copy(alpha = 0.75f),
-            )
-            Text(game.name, style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-            Text(subLine(game, Green), style = AppTheme.type.subheadline, color = Color.White.copy(alpha = 0.75f), modifier = Modifier.padding(top = 3.dp))
+        // Frosted: the same art, heavily blurred, then darkened and lightened like glass.
+        AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().blur(36.dp))
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.32f)))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = tint + 0.1f), Color.White.copy(alpha = tint * 0.5f)))))
+        Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.05f))), shape))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED",
+                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp),
+                    color = if (nowPlaying) PlayingRed else Color.White.copy(alpha = 0.75f),
+                )
+                Text(game.name, style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                Text(subLine(game, Green), style = AppTheme.type.subheadline, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 3.dp))
+            }
+            Ring(game, 62.dp)
         }
-        Ring(game, 62.dp)
     }
 }
 
@@ -298,7 +320,7 @@ fun CardsStats(totals: LibraryTotals?, modifier: Modifier = Modifier) {
     if (totals == null || totals.total <= 0) return
     val pct = (totals.unlocked * 100f / totals.total).roundToInt()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        NumberCard("Unlocked", "%,d".format(Locale.getDefault(), totals.unlocked), "$pct% of %,d".format(Locale.getDefault(), totals.total), listOf(Color(0xFF6FB1FF), Color(0xFFA57BFF)), Modifier.weight(1f))
+        NumberCard("Unlocked", "%,d".format(Locale.getDefault(), totals.unlocked), "$pct% of " + "%,d".format(Locale.getDefault(), totals.total), listOf(Color(0xFF6FB1FF), Color(0xFFA57BFF)), Modifier.weight(1f))
         NumberCard("Perfect", "${totals.perfectGames}", if (totals.perfectGames == 1) "game at 100%" else "games at 100%", listOf(Color(0xFFFFC861), Color(0xFFFF7A59)), Modifier.weight(1f))
     }
 }

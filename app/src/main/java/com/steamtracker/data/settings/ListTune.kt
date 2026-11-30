@@ -10,7 +10,7 @@ import java.util.Locale
 /** Groups on the Settings › Game list screen. */
 enum class ListSection(val title: String, val footer: String) {
     Home("Home style", "The top of the Library page. Glass hero (iOS 26): the game's art fills the top with a glass card on it. Art tint (iOS 27): the page takes its colour from the game you're playing. Cards (HarmonyOS 7): a big continue card and number cards."),
-    Layout("Layout", "How the list is built: one grouped list like iOS Settings, or each game in its own card."),
+    Layout("Layout", "How the list is built: one grouped list like iOS Settings, or each game in its own card. Glass group (iOS 26), Square (iOS 27) and Card group (HarmonyOS 7) go with the home styles."),
     Art("Game art", "Size and shape of the game picture. Art width and fade are for Art-edge cards; blur and darkness for Glass over art."),
     Text("Text", "Sizes and what the second line of each game shows."),
     Progress("Progress", "How unfinished games show how far you are."),
@@ -51,7 +51,7 @@ val ListSpecs: List<ListSpec> = listOf(
     ListSpec("heroGlass", "Glass hero card tint", 0.1f, 0f, 0.3f, 0.01f, 2, ListSection.Home),
     ListSpec("tint", "Art tint strength", 0.85f, 0f, 1f, 0.05f, 2, ListSection.Home),
     // Layout
-    choice("style", "List style", 0, ListSection.Layout, "Grouped", "Cards", "Art edge", "Glass art"),
+    choice("style", "List style", 0, ListSection.Layout, "Grouped", "Cards", "Art edge", "Glass art", "Glass group", "Square", "Card group"),
     ListSpec("rowPad", "Row height padding (dp)", 11f, 4f, 22f, 1f, 0, ListSection.Layout),
     ListSpec("gap", "Space between cards (dp)", 10f, 0f, 24f, 1f, 0, ListSection.Layout),
     ListSpec("radius", "Card / group corners (dp)", 20f, 0f, 32f, 1f, 0, ListSection.Layout),

@@ -157,6 +157,8 @@ fun LibraryScreen(
             item(key = "header") {
                 when (home) {
                     HomeStyle.ART_TINT -> ArtTintHeader(state.account?.personaName, Modifier.padding(bottom = 16.dp))
+                    HomeStyle.GLASS_HERO -> if (showSearch) Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
+                        else GlassHeroHeader(state.totals, Modifier.padding(bottom = 14.dp))
                     HomeStyle.CARDS -> CardsHeader(onSearch = { searchOpen = true }, gameCount = state.libraryCount, modifier = Modifier.padding(bottom = 14.dp))
                     else -> Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
                 }
