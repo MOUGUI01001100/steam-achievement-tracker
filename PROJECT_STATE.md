@@ -210,6 +210,8 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   (iOS 26 concept Dk01), Art tint (iOS 27, Dk04; colour picked from the header art), Cards (HarmonyOS 7, Dk07).
   `library/HomeStyles.kt`.
 
+- [x] 1.21.1: Home style switch also right on the Settings page (owner couldn't find it under Game list).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

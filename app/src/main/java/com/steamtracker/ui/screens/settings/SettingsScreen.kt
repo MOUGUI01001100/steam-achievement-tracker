@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.components.SegmentedControl
 import com.steamtracker.ui.appContainer
 import com.steamtracker.notify.Notifications
 import com.steamtracker.notify.AchievementWatchService
@@ -124,6 +125,8 @@ fun SettingsScreen(
             }
         }
 
+        HomeStyleGroup()
+
         NotificationsGroup()
 
         Group(title = "App") {
@@ -244,5 +247,23 @@ private fun NotificationsGroup() {
             onClick = { toggle(!enabled) },
             chevron = false,
         )
+    }
+}
+
+/** Home style right on the Settings page (also in Settings › Game list, with its sliders). */
+@Composable
+private fun HomeStyleGroup() {
+    val c = AppTheme.colors
+    val store = appContainer().listTune
+    val tune by store.tune.collectAsState()
+    Group(
+        title = "Home style",
+        footer = "The top of your Library. Glass hero (iOS 26), Art tint (iOS 27: colour from the game you play), Cards (HarmonyOS 7). Fine-tune in Game list.",
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            SegmentedControl(listOf("Classic", "Glass hero", "Art tint", "Cards"), tune.index("home").coerceIn(0, 3)) {
+                store.set(mapOf("home" to it.toFloat()))
+            }
+        }
     }
 }
