@@ -191,7 +191,7 @@ private fun AchievementRow(achievement: Achievement, revealed: Boolean, onToggle
         subtitle = when {
             secret -> "Tap to reveal"
             a.description.isNotBlank() -> a.description
-            hiddenLocked -> "Steam gives no description for this one."
+            hiddenLocked -> "No description on Steam yet."
             else -> null
         },
         leading = {

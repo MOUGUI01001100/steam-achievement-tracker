@@ -325,6 +325,11 @@ class SteamRepository(
         else runCatching { api.getGlobalPercentages(dto.appId) }.getOrDefault(emptyMap())
 
         val playerByName = player.associateBy { it.apiName }
+        // Hidden achievements: the schema has no description and the player list often doesn't
+        // either; the Steam client's own list does. Only asked when something is still missing.
+        val missing = schema.any { it.description.isBlank() && playerByName[it.apiName]?.description.isNullOrBlank() }
+        val clientText = if (!missing) emptyMap()
+        else runCatching { api.getGameAchievementDescriptions(dto.appId) }.getOrDefault(emptyMap())
         val achievements = schema.map { s ->
             val p = playerByName[s.apiName]
             Achievement(
@@ -332,7 +337,7 @@ class SteamRepository(
                 apiName = s.apiName,
                 displayName = s.displayName,
                 // Hidden achievements have no description in the schema; the player list has it.
-                description = s.description.ifBlank { p?.description.orEmpty() },
+                description = s.description.ifBlank { p?.description.orEmpty() }.ifBlank { clientText[s.apiName].orEmpty() },
                 hidden = s.hidden,
                 iconUrl = s.iconUrl,
                 iconGrayUrl = s.iconGrayUrl,
