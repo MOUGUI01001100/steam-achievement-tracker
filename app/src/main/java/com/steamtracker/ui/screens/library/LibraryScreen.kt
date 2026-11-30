@@ -126,6 +126,11 @@ fun LibraryScreen(
     val rows = if (listTune.on("perfectLast")) state.games.sortedBy { it.isPerfect } else state.games
 
     ReportTopBlur(list)
+    // Settings › Game list › Home style: what sits behind the page (drawn first, under everything).
+    val home = listTune.index("home")
+    val tint = if (home == HomeStyle.ART_TINT) rememberArtTint(state.nextUp, listTune["tint"]) else Color.Unspecified
+    if (home == HomeStyle.ART_TINT) ArtTintBackground(tint)
+    if (home == HomeStyle.GLASS_HERO && !showSearch) GlassHeroBackdrop(state.nextUp, list, listTune)
     // iOS 26: search and the avatar float at the top (liquid glass over the page), the large title scrolls.
     val totals = state.totals
     val progress = totals?.takeIf { it.total > 0 }?.let { it.unlocked.toFloat() / it.total } ?: 0f
@@ -150,14 +155,29 @@ fun LibraryScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") {
-                Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
+                when (home) {
+                    HomeStyle.ART_TINT -> ArtTintHeader(state.account?.personaName, Modifier.padding(bottom = 16.dp))
+                    HomeStyle.CARDS -> CardsHeader(onSearch = { searchOpen = true }, gameCount = state.libraryCount, modifier = Modifier.padding(bottom = 14.dp))
+                    else -> Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
+                }
             }
             if (showSearch) {
                 item(key = "search") { SearchField(state.query, viewModel::onQueryChange, "Search games", Modifier.padding(bottom = 14.dp)) }
             }
             item(key = "sync") { SyncStatus(state.sync, onRetry = viewModel::refresh) }
             state.nextUp?.takeIf { !showSearch }?.let { game ->
-                item(key = "nextUp") { NextUpCard(game, onClick = { onGameClick(game.appId) }, Modifier.padding(bottom = 14.dp), nowPlaying = state.nowPlaying) }
+                item(key = "nextUp") {
+                    val open = { onGameClick(game.appId) }
+                    when (home) {
+                        HomeStyle.GLASS_HERO -> GlassHeroCard(game, state.nowPlaying, listTune, open, Modifier.padding(bottom = 18.dp))
+                        HomeStyle.ART_TINT -> ArtTintHero(game, state.nowPlaying, tint, open, Modifier.padding(bottom = 18.dp))
+                        HomeStyle.CARDS -> Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CardsContinue(game, state.nowPlaying, open)
+                            CardsStats(state.totals)
+                        }
+                        else -> NextUpCard(game, onClick = open, Modifier.padding(bottom = 14.dp), nowPlaying = state.nowPlaying)
+                    }
+                }
             }
             // Before the first 100% game only: a hint pointing at the first badge.
             if (unfiltered && !showSearch && state.perfect.isEmpty()) {
