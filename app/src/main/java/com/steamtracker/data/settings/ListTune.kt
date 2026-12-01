@@ -60,6 +60,7 @@ val ListSpecs: List<ListSpec> = listOf(
     ListSpec("heroTop", "Card position on the art", 0.38f, 0f, 0.8f, 0.02f, 2, ListSection.Home) onlyIf { it.home == 1 },
     choice("heroScroll", "When you scroll", 3, ListSection.Home, "Scrolls", "Stays", "Parallax", "Fades") onlyIf { it.home == 1 },
     ListSpec("heroFocus", "Art position (top to bottom)", 0.3f, 0f, 1f, 0.05f, 2, ListSection.Home) onlyIf { it.home == 1 },
+    ListSpec("heroShade", "Dark shade behind the title", 0.55f, 0f, 0.9f, 0.05f, 2, ListSection.Home) onlyIf { it.home == 1 },
     ListSpec("heroFadeFrom", "Fade to the page starts at", 0.3f, 0f, 0.95f, 0.05f, 2, ListSection.Home) onlyIf { it.home == 1 },
     ListSpec("heroRadius", "Card corners (dp)", 30f, 12f, 40f, 1f, 0, ListSection.Home) onlyIf { it.home == 1 },
     ListSpec("heroRing", "Ring size (dp)", 62f, 44f, 80f, 1f, 0, ListSection.Home) onlyIf { it.home == 1 },
