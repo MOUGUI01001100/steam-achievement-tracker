@@ -231,6 +231,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   GlassBackdrop; the card's panel is true liquid glass bending that art as it scrolls across it. heroFocus, heroFadeFrom.
   Worker GetFriendList route deployed (version 772f5ec4).
 
+- [x] 1.23.1: Glass hero art scrolls with the page by default (heroScroll: Scrolls / Stays / Parallax / Fades);
+  still recorded so the card's liquid glass bends it.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
