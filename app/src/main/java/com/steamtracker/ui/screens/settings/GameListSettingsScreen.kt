@@ -1,5 +1,9 @@
 package com.steamtracker.ui.screens.settings
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +55,13 @@ import com.steamtracker.ui.components.GroupDivider
 import com.steamtracker.ui.components.LargeTitle
 import com.steamtracker.ui.components.SegmentedControl
 import com.steamtracker.ui.components.Ui
+import com.steamtracker.data.local.isPerfect
+import com.steamtracker.ui.screens.library.ArtTintHero
+import com.steamtracker.ui.screens.library.CardsContinue
 import com.steamtracker.ui.screens.library.GameListItem
+import com.steamtracker.ui.screens.library.GlassHeroCard
+import com.steamtracker.ui.screens.library.HomeStyle
+import com.steamtracker.ui.screens.library.rememberArtTint
 import com.steamtracker.ui.theme.AppTheme
 import kotlin.math.roundToInt
 
@@ -82,8 +92,20 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
                 .padding(horizontal = Ui.ScreenPadding)
                 .padding(bottom = 10.dp),
         ) {
-            Text("PREVIEW", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = c.muted, modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
-            if (sample.isEmpty()) {
+            var cardPreview by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                Text("PREVIEW", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = c.muted, modifier = Modifier.padding(start = 4.dp).weight(1f))
+                // With a home style on, the preview can show its big card instead of the list.
+                if (tune.home != 0) SegmentedControl(listOf("List", "Big card"), if (cardPreview) 1 else 0, onSelect = { cardPreview = it == 1 }, modifier = Modifier.width(170.dp))
+            }
+            val cardGame = sample.firstOrNull { !it.isPerfect } ?: sample.firstOrNull()
+            if (tune.home != 0 && cardPreview && cardGame != null) {
+                when (tune.home) {
+                    HomeStyle.GLASS_HERO -> GlassHeroCard(cardGame, false, tune.with(mapOf("heroTop" to 0f)), onClick = {})
+                    HomeStyle.ART_TINT -> ArtTintHero(cardGame, false, rememberArtTint(cardGame, tune["tint"]), tune, onClick = {})
+                    else -> CardsContinue(cardGame, false, tune, onClick = {})
+                }
+            } else if (sample.isEmpty()) {
                 Text("Your games appear here after a sync.", style = AppTheme.type.subheadline, color = c.muted)
             } else {
                 Column {
@@ -115,8 +137,9 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
             }
 
             ListSection.entries.forEach { section ->
-                Group(title = section.title, footer = section.footer) {
-                    val specs = ListSpecs.filter { it.section == section }
+                // Only options that do something with the current choices (e.g. art-edge width only for Art edge).
+                val specs = ListSpecs.filter { it.section == section && it.visible(tune) }
+                if (specs.isNotEmpty()) Group(title = section.title, footer = section.footer) {
                     specs.forEachIndexed { i, spec ->
                         when {
                             spec.choices != null -> ChoiceRow(spec, tune.index(spec.key)) { store.set(mapOf(spec.key to it.toFloat())) }
