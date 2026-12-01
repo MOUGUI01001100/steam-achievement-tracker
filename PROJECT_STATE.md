@@ -224,6 +224,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   art, bar progress, …). Art tint card options: tintReach, tintGlow, tintFocus, tintGreet, tintTag, tintPanel,
   tintPanelW, tintTitle, tintProgress.
 
+- [x] 1.22.2: friends work without the Worker route: when GetFriendList isn't allowed, friend IDs come from the
+  public steamcommunity.com/profiles/<id>/friends/ page (`data-steamid`). Worker route still worth deploying.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

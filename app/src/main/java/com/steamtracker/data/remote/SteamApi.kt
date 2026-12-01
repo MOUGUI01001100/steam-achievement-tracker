@@ -168,6 +168,28 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
         return list.objects().map { it.optString("steamid") }.filter { it.isNotBlank() }
     }
 
+    /**
+     * Friends' Steam IDs read from the public friends page on steamcommunity.com (no key needed).
+     * Used when the sign-in service has no friends-list route. Empty if the list is private.
+     */
+    suspend fun getFriendIdsFromProfile(steamId: String): List<String> = withContext(Dispatchers.IO) {
+        val conn = (URL("https://steamcommunity.com/profiles/$steamId/friends/").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) SteamTracker")
+            setRequestProperty("Accept-Language", "en")
+        }
+        try {
+            val code = try { conn.responseCode } catch (e: IOException) { throw SteamException.Network(e) }
+            if (code !in 200..299) throw SteamException.Http(code)
+            val html = conn.inputStream.bufferedReader().use { it.readText() }
+            Regex("data-steamid=\"(7656\\d{13})\"").findAll(html).map { it.groupValues[1] }
+                .filter { it != steamId }.distinct().toList()
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /** Names and avatars for up to ~10 Steam IDs at a time. */
     suspend fun getPlayerSummaries(key: String, steamIds: List<String>): List<PlayerSummaryDto> {
         val json = get("/ISteamUser/GetPlayerSummaries/v2/", "key" to key, "steamids" to steamIds.joinToString(","))
