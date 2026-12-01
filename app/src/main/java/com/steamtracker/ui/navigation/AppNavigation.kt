@@ -192,10 +192,11 @@ private fun AppNavHost(navController: NavHostController) {
             CompositionLocalProvider(LocalNavScope provides this) {
                 // Tablets and unfolded phones: the list on the left, the chosen game on the right.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    if (maxWidth >= 840.dp) {
+                    val screenWidth = maxWidth
+                    if (screenWidth >= 840.dp) {
                         var selected by rememberSaveable { mutableStateOf<Int?>(null) }
                         Row(Modifier.fillMaxSize()) {
-                            Box(Modifier.width((maxWidth * 0.42f).coerceIn(360.dp, 520.dp)).fillMaxHeight()) {
+                            Box(Modifier.width((screenWidth * 0.42f).coerceIn(360.dp, 520.dp)).fillMaxHeight()) {
                                 LibraryScreen(onGameClick = { selected = it }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
                             }
                             Box(Modifier.weight(1f).fillMaxHeight()) {
