@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.library
 
+import com.steamtracker.ui.i18n.tr
 import androidx.compose.foundation.lazy.items
 import com.steamtracker.ui.feel.shimmer
 import androidx.compose.runtime.LaunchedEffect
@@ -239,7 +240,7 @@ private fun Header(totals: LibraryTotals?, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Library", style = AppTheme.type.largeTitle, color = c.text)
+            Text(tr("Library"), style = AppTheme.type.largeTitle, color = c.text)
             if (totals != null && totals.total > 0) {
                 Text(
                     "%,d of %,d achievements · %d perfect".format(Locale.getDefault(), totals.unlocked, totals.total, totals.perfectGames),
@@ -274,14 +275,14 @@ private fun SectionHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(title ?: if (filter == LibraryFilter.All) "All games" else filter.label, style = AppTheme.type.title3, color = c.text)
+                Text(title ?: tr(if (filter == LibraryFilter.All) "All games" else filter.label), style = AppTheme.type.title3, color = c.text)
                 Text("$count", style = AppTheme.type.title3, color = c.muted)
                 Icon(Icons.Rounded.KeyboardArrowDown, "Filter games", tint = c.muted, modifier = Modifier.size(20.dp))
             }
             AppDropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
                 LibraryFilter.entries.forEach { f ->
                     DropdownMenuItem(
-                        text = { Text(if (f == LibraryFilter.All) "All games" else f.label, fontWeight = if (f == filter) FontWeight.Bold else null) },
+                        text = { Text(tr(if (f == LibraryFilter.All) "All games" else f.label), fontWeight = if (f == filter) FontWeight.Bold else null) },
                         onClick = { onFilter(f); filterMenu = false },
                     )
                 }
@@ -293,13 +294,13 @@ private fun SectionHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(sort.label, style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.primary)
+                Text(tr(sort.label), style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.primary)
                 Icon(Icons.Rounded.KeyboardArrowDown, "Sort games", tint = c.primary, modifier = Modifier.size(18.dp))
             }
             AppDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                 LibrarySort.entries.forEach { s ->
                     DropdownMenuItem(
-                        text = { Text(s.label, fontWeight = if (s == sort) FontWeight.Bold else null) },
+                        text = { Text(tr(s.label), fontWeight = if (s == sort) FontWeight.Bold else null) },
                         onClick = { onSort(s); sortMenu = false },
                     )
                 }
@@ -347,7 +348,7 @@ private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier) {
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(if (offline) Color(0xFFFF9F0A) else c.successFill))
-        Text(text, style = AppTheme.type.footnote, color = c.muted)
+        Text(tr(text), style = AppTheme.type.footnote, color = c.muted)
     }
 }
 

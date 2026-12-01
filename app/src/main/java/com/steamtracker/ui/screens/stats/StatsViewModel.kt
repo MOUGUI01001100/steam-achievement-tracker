@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import com.steamtracker.data.userMessage
 
 data class StatsUiState(
     val loaded: Boolean = false,
@@ -24,7 +26,25 @@ data class StatsUiState(
 val RarityBuckets = listOf(1.0, 5.0, 10.0, 25.0, 50.0, 101.0)
 val RarityLabels = listOf("<1%", "1–5", "5–10", "10–25", "25–50", "50%+")
 
-class StatsViewModel(repository: SteamRepository) : ViewModel() {
+/** Friends' recent unlocks: null while loading. */
+data class FriendFeed(val items: List<com.steamtracker.data.FriendUnlock>? = null, val error: String? = null)
+
+class StatsViewModel(private val repository: SteamRepository) : ViewModel() {
+    private val _feed = kotlinx.coroutines.flow.MutableStateFlow(FriendFeed())
+    val feed: StateFlow<FriendFeed> = _feed
+
+    init { loadFeed(false) }
+
+    fun loadFeed(force: Boolean = true) {
+        _feed.value = FriendFeed()
+        viewModelScope.launch {
+            _feed.value = repository.friendActivity(force).fold(
+                onSuccess = { FriendFeed(it) },
+                onFailure = { FriendFeed(emptyList(), it.userMessage()) },
+            )
+        }
+    }
+
     val state: StateFlow<StatsUiState> = combine(
         repository.observeTotals(),
         repository.observeRarest(10),

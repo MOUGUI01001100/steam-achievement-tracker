@@ -1,5 +1,7 @@
 package com.steamtracker.ui.screens.stats
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +66,7 @@ import kotlin.math.roundToInt
 @Composable
 fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewModel { StatsViewModel(it.repository) }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val feed by viewModel.feed.collectAsStateWithLifecycle()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (!state.loaded) {
         LoadingState("Crunching numbers…")
@@ -84,6 +87,7 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
         }
         item { StatsHero(t, Modifier.padding(bottom = 22.dp)) }
         if (state.rarity.any { it.second > 0 }) item(key = "rarity") { RarityChart(state.rarity, Modifier.padding(bottom = 22.dp)) }
+        friendFeed(feed, onRetry = viewModel::loadFeed)
         achievementGroup("Next best · easiest to get", state.nextBest, showDate = false, onGameClick)
         achievementGroup("Rarest unlocks", state.rarest, showDate = false, onGameClick)
         achievementGroup("Recent unlocks", state.recent, showDate = true, onGameClick)
@@ -168,6 +172,46 @@ private fun RarityChart(buckets: List<Pair<Int, Int>>, modifier: Modifier = Modi
                 "Share of the achievements in your games that you've unlocked, by how many players have them.",
                 style = AppTheme.type.footnote, color = c.muted,
             )
+        }
+    }
+}
+
+/** "Friends' activity": what friends unlocked in the last two weeks. */
+private fun LazyListScope.friendFeed(feed: FriendFeed, onRetry: () -> Unit) {
+    item(key = "feed-title") { GroupTitle("Friends' activity") }
+    val items = feed.items
+    when {
+        items == null -> item(key = "feed-loading") {
+            GroupCell(0, 1, Modifier.padding(bottom = 22.dp)) { ListRow(title = "Checking your friends…", subtitle = "Their recent games and unlocks") }
+        }
+        items.isEmpty() -> item(key = "feed-empty") {
+            GroupCell(0, 1, Modifier.padding(bottom = 22.dp)) {
+                ListRow(
+                    title = if (feed.error != null) "Couldn't load friends" else "Nothing new from friends",
+                    subtitle = feed.error ?: "No unlocks in the last two weeks.",
+                    onClick = onRetry,
+                    chevron = false,
+                )
+            }
+        }
+        else -> {
+            val shown = items.take(15)
+            itemsIndexed(shown, key = { i, u -> "feed-$i-${u.appId}-${u.achievement}" }) { index, u ->
+                GroupCell(index, shown.size, if (index == shown.size - 1) Modifier.padding(bottom = 22.dp) else Modifier, dividerStart = 73.dp) {
+                    ListRow(
+                        title = "${u.friend} · ${u.achievement}",
+                        titleMaxLines = 1,
+                        subtitle = "${u.gameName} · " + android.text.format.DateUtils.getRelativeTimeSpanString(u.time * 1000, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS),
+                        leading = {
+                            Box {
+                                SteamImage(u.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp))
+                                SteamImage(u.avatarUrl, u.friend, Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(22.dp), shape = CircleShape)
+                            }
+                        },
+                        trailing = if (u.percent >= 0) ({ RarityPill(u.percent) }) else null,
+                    )
+                }
+            }
         }
     }
 }

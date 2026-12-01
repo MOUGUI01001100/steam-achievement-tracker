@@ -1,5 +1,6 @@
 package com.steamtracker.ui.components
 
+import com.steamtracker.ui.i18n.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -175,7 +176,7 @@ fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(item.icon, contentDescription = item.label, tint = tabTint, modifier = Modifier.size(tune.icon.dp))
-                        Text(item.label, fontSize = tune.label.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, color = tabTint, maxLines = 1)
+                        Text(tr(item.label), fontSize = tune.label.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, color = tabTint, maxLines = 1)
                     }
                 }
             }

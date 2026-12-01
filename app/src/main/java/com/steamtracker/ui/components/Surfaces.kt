@@ -1,5 +1,6 @@
 package com.steamtracker.ui.components
 
+import com.steamtracker.ui.i18n.tr
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -118,14 +119,14 @@ fun HeroStat(icon: ImageVector, tint: Color, label: String, value: String, modif
 @Composable
 fun GroupTitle(text: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = AppTheme.type.footnote.copy(fontWeight = FontWeight.Medium), color = AppTheme.colors.muted, modifier = Modifier.weight(1f))
+        Text(tr(text).uppercase(), style = AppTheme.type.footnote.copy(fontWeight = FontWeight.Medium), color = AppTheme.colors.muted, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
 
 @Composable
 fun GroupFooter(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = AppTheme.type.footnote, color = AppTheme.colors.muted, modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+    Text(tr(text), style = AppTheme.type.footnote, color = AppTheme.colors.muted, modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp))
 }
 
 /** Inset grouped list (iOS Settings style). Separate rows with [GroupDivider]. */
@@ -216,15 +217,15 @@ fun ListRow(
             icon != null -> IconTile(icon, if (danger) c.dangerFill else iconColor)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(title, style = AppTheme.type.body, color = if (danger) c.danger else c.text, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
+            Text(tr(title), style = AppTheme.type.body, color = if (danger) c.danger else c.text, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = AppTheme.type.footnote.copy(fontSize = 14.sp, lineHeight = 19.sp), color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(tr(subtitle), style = AppTheme.type.footnote.copy(fontSize = 14.sp, lineHeight = 19.sp), color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             below?.invoke()
         }
         if (value != null) {
             Text(
-                value,
+                tr(value),
                 style = if (valueColor != null) AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold) else AppTheme.type.body,
                 color = valueColor ?: c.muted,
                 maxLines = 1,

@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.library
 
+import com.steamtracker.ui.i18n.tr
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.animation.animateColorAsState
@@ -156,7 +157,7 @@ fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune, backdrop
 fun GlassHeroHeader(totals: LibraryTotals?, modifier: Modifier = Modifier) {
     val shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(0f, 2f), 12f)
     Column(modifier.padding(horizontal = 4.dp)) {
-        Text("Library", style = AppTheme.type.largeTitle.copy(shadow = shadow), color = Color.White)
+        Text(tr("Library"), style = AppTheme.type.largeTitle.copy(shadow = shadow), color = Color.White)
         if (totals != null && totals.total > 0) {
             Text(
                 "%,d of %,d achievements · %d perfect".format(Locale.getDefault(), totals.unlocked, totals.total, totals.perfectGames),
@@ -194,7 +195,7 @@ fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED",
+                    tr(if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED"),
                     style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp),
                     color = if (nowPlaying) PlayingRed else Color.White.copy(alpha = 0.75f),
                 )
@@ -261,7 +262,7 @@ fun ArtTintHeader(name: String?, modifier: Modifier = Modifier, greet: Boolean =
     val hello = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
     Column(modifier.padding(horizontal = 4.dp)) {
         if (greet) Text(if (name.isNullOrBlank()) hello else "$hello, $name", style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.Bold), color = AppTheme.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("Your games", style = AppTheme.type.largeTitle.copy(fontWeight = FontWeight.Black), color = AppTheme.colors.text)
+        Text(tr("Your games"), style = AppTheme.type.largeTitle.copy(fontWeight = FontWeight.Black), color = AppTheme.colors.text)
     }
 }
 
