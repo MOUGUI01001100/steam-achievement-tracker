@@ -173,7 +173,7 @@ fun LibraryScreen(
                 }
             }
             if (!showSearch) item(key = "status", contentType = "status") {
-                FreshnessLine(state.account?.lastSync ?: 0L, Modifier.padding(start = 4.dp, bottom = 12.dp))
+                FreshnessLine(state.account?.lastSync ?: 0L, Modifier.padding(start = 4.dp, bottom = 12.dp), onArt = home == HomeStyle.GLASS_HERO)
             }
             if (showSearch) {
                 item(key = "search") { SearchField(state.query, viewModel::onQueryChange, "Search games", Modifier.padding(bottom = 14.dp)) }
@@ -334,7 +334,7 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
 
 /** "Updated 2 min ago", or "Offline · showing saved games" when Steam can't be reached. */
 @Composable
-private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier) {
+private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier, onArt: Boolean = false) {
     val c = AppTheme.colors
     val report by appContainer().syncHealth.report.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -348,7 +348,12 @@ private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier) {
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(if (offline) Color(0xFFFF9F0A) else c.successFill))
-        Text(tr(text), style = AppTheme.type.footnote, color = c.muted)
+        Text(
+            tr(text),
+            // Over the Glass hero art: white with a shadow, so it reads on any picture.
+            style = if (onArt) AppTheme.type.footnote.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(0f, 2f), 14f)) else AppTheme.type.footnote,
+            color = if (onArt) Color.White.copy(alpha = 0.9f) else c.muted,
+        )
     }
 }
 

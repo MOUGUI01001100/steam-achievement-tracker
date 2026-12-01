@@ -268,6 +268,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.28.1: undid in-app guides (owner's request): YouTube/Google open in the YouTube app or browser again;
   androidx.browser removed.
 
+- [x] 1.28.2: Glass hero title readable on bright art: dark top shade (`heroShade`, default 0.55), stronger text
+  shadow, white "Updated…" line over the art.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

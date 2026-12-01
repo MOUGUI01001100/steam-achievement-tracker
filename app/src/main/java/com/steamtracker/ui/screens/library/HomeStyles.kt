@@ -149,19 +149,24 @@ fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune, backdrop
             modifier = Modifier.fillMaxSize(),
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(tune["heroFadeFrom"] to Color.Transparent, 1f to bg)))
+        // A dark shade behind the title so it stays readable on bright art.
+        val shade = tune["heroShade"]
+        if (shade > 0f) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = shade), 0.42f to Color.Black.copy(alpha = shade * 0.6f), 0.7f to Color.Transparent)))
+        }
     }
 }
 
 /** "Library" in white over the art (with a soft shadow so it reads on bright art). */
 @Composable
 fun GlassHeroHeader(totals: LibraryTotals?, modifier: Modifier = Modifier) {
-    val shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(0f, 2f), 12f)
+    val shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(0f, 2f), 18f)
     Column(modifier.padding(horizontal = 4.dp)) {
         Text(tr("Library"), style = AppTheme.type.largeTitle.copy(shadow = shadow), color = Color.White)
         if (totals != null && totals.total > 0) {
             Text(
                 "%,d of %,d achievements · %d perfect".format(Locale.getDefault(), totals.unlocked, totals.total, totals.perfectGames),
-                style = AppTheme.type.subheadline.copy(shadow = shadow), color = Color.White.copy(alpha = 0.85f),
+                style = AppTheme.type.subheadline.copy(shadow = shadow, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.92f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
