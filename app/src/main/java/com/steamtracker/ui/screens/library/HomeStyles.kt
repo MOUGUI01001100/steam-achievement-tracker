@@ -113,7 +113,18 @@ fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune, backdrop
     val bg = AppTheme.colors.bg
     val height = tune["heroH"].dp
     val mode = tune.index("heroScroll") // 0 scrolls with the page · 1 stays · 2 parallax · 3 scrolls away and fades
-    val scroll by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE } }
+    // How far the page has scrolled. The title is only the first, short item, so the sizes of the items
+    // above the first visible one are remembered and added up (the picture used to vanish as soon as
+    // the title left the screen).
+    val sizes = remember { HashMap<Int, Int>() }
+    val scroll by remember {
+        derivedStateOf {
+            list.layoutInfo.visibleItemsInfo.forEach { sizes[it.index] = it.size }
+            val first = list.firstVisibleItemIndex
+            if (first > 6) Float.MAX_VALUE
+            else ((0 until first).sumOf { sizes[it] ?: 0 } + list.firstVisibleItemScrollOffset).toFloat()
+        }
+    }
     Box(
         Modifier
             .fillMaxWidth()
