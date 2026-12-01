@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import androidx.compose.material.icons.rounded.Warning
 import com.steamtracker.ui.components.SegmentedControl
 import com.steamtracker.ui.appContainer
 import com.steamtracker.notify.Notifications
@@ -63,6 +64,8 @@ import com.steamtracker.ui.theme.AppTheme
 fun SettingsScreen(
     onNavBar: () -> Unit = {},
     onGameList: () -> Unit = {},
+    onSyncHealth: () -> Unit = {},
+    onCrashes: () -> Unit = {},
     viewModel: SettingsViewModel = appViewModel { SettingsViewModel(it.repository, it.updates) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -144,6 +147,30 @@ fun SettingsScreen(
                 icon = Icons.Rounded.Settings,
                 iconColor = c.tileTeal,
                 onClick = onGameList,
+            )
+            GroupDivider(59.dp)
+            val health by appContainer().syncHealth.report.collectAsState()
+            ListRow(
+                title = "Sync health",
+                subtitle = "What was read from Steam, and what Steam refused",
+                icon = Icons.Rounded.Refresh,
+                iconColor = c.tileTeal,
+                value = when {
+                    health?.offline == true -> "Offline"
+                    (health?.problems?.size ?: 0) > 0 -> "${health?.problems?.size} issues"
+                    else -> null
+                },
+                onClick = onSyncHealth,
+            )
+            GroupDivider(59.dp)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val crashCount = remember { com.steamtracker.data.health.CrashLog.list(context).size }
+            ListRow(
+                title = "Crash reports",
+                icon = Icons.Rounded.Warning,
+                iconColor = c.tileOrange,
+                value = if (crashCount > 0) "$crashCount" else "None",
+                onClick = onCrashes,
             )
             GroupDivider(59.dp)
             ListRow(

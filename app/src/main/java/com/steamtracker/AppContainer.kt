@@ -3,6 +3,7 @@ package com.steamtracker
 import android.content.Context
 import com.steamtracker.data.SteamRepository
 import com.steamtracker.data.account.AccountStore
+import com.steamtracker.data.health.SyncHealthStore
 import com.steamtracker.data.local.AppDatabase
 import com.steamtracker.data.remote.SteamApi
 import com.steamtracker.data.settings.ListTuneStore
@@ -19,12 +20,15 @@ import kotlinx.coroutines.SupervisorJob
 class AppContainer(context: Context) {
     private val database = AppDatabase.create(context)
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Settings › Sync health: what the last sync read and which games Steam refused. */
+    val syncHealth = SyncHealthStore(context)
     val repository = SteamRepository(
         api = SteamApi(),
         helperApi = BuildConfig.STEAM_PROXY_URL.takeIf { it.isNotBlank() }?.let { SteamApi(it.trimEnd('/')) },
         dao = database.steamDao(),
         accounts = AccountStore(context),
         scope = appScope,
+        health = syncHealth,
     )
     /** Tab bar look, editable in Settings › Navigation bar. */
     val navTune = NavTuneStore(context)
