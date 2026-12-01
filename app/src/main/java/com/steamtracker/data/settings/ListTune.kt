@@ -122,7 +122,7 @@ val ListSpecs: List<ListSpec> = listOf(
     ListSpec("frameW", "Medallion frame (dp)", 2f, 0f, 4f, 0.5f, 1, ListSection.Perfect) onlyIf { it.perfect == 0 && it.style != 2 },
     ListSpec("frameGlow", "Medallion glow", 0f, 0f, 1.5f, 0.05f, 2, ListSection.Perfect) onlyIf { it.perfect == 0 && it.style != 2 },
     toggle("showRare", "Show rare count", true, ListSection.Perfect),
-    toggle("perfectLast", "Put 100% games at the end", true, ListSection.Perfect),
+    toggle("perfectLast", "Put 100% games at the end", false, ListSection.Perfect),
     // Animation
     toggle("motion", "Animations", true, ListSection.Motion),
     ListSpec("breathe", "Frame breathing (s per breath)", 1f, 1f, 8f, 0.5f, 1, ListSection.Motion) onlyIf { it.motion && it.perfect == 0 },
