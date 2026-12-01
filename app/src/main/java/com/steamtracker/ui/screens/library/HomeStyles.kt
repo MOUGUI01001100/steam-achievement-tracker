@@ -35,9 +35,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -223,17 +225,17 @@ private fun shade(c: Color, light: Boolean): Color {
 
 /** Background: the tint at the top fading to near black. */
 @Composable
-fun ArtTintBackground(tint: Color) {
+fun ArtTintBackground(tint: Color, reach: Float = 0.45f) {
     val bg = AppTheme.colors.bg
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, 0.45f to lerp(tint, bg, 0.65f), 1f to lerp(tint, bg, 0.9f))))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tint, reach to lerp(tint, bg, 0.65f), 1f to lerp(tint, bg, 0.9f))))
 }
 
 @Composable
-fun ArtTintHeader(name: String?, modifier: Modifier = Modifier) {
+fun ArtTintHeader(name: String?, modifier: Modifier = Modifier, greet: Boolean = true) {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val greet = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
+    val hello = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
     Column(modifier.padding(horizontal = 4.dp)) {
-        Text(if (name.isNullOrBlank()) greet else "$greet, $name", style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.Bold), color = AppTheme.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (greet) Text(if (name.isNullOrBlank()) hello else "$hello, $name", style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.Bold), color = AppTheme.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("Your games", style = AppTheme.type.largeTitle.copy(fontWeight = FontWeight.Black), color = AppTheme.colors.text)
     }
 }
@@ -244,39 +246,61 @@ fun ArtTintHero(game: Game, nowPlaying: Boolean, tint: Color, tune: ListTune, on
     val shape = RoundedCornerShape(radius)
     val art = rememberGlassBackdrop()
     val look = heroLook(tune)
+    val glow = tune["tintGlow"]
+    val onPanel = tune.index("tintPanel") == 0
+    val prog = tune.index("tintProgress") // 0 bar · 1 ring · 2 both · 3 none
     Box(
         modifier
             .fillMaxWidth()
             .height(tune["tintH"].dp)
+            .then(if (glow > 0f) Modifier.shadow((28 * glow).dp, shape, ambientColor = tint, spotColor = lerp(tint, Color.White, 0.2f)) else Modifier)
             .clip(shape)
             .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
             .tap(onClick),
     ) {
         Box(Modifier.fillMaxSize().glassBackdropSource(art)) {
-            AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(
+                game.heroUrl, null, contentScale = ContentScale.Crop,
+                alignment = BiasAlignment(0f, tune["tintFocus"] * 2f - 1f),
+                modifier = Modifier.fillMaxSize(),
+            )
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to lerp(tint, Color.Black, 0.35f).copy(alpha = tune["tintFade"]), 0.75f to Color.Transparent)))
         }
-        Text(
-            if (nowPlaying) "● LIVE" else "LAST PLAYED",
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
-            color = Color.White,
-            modifier = Modifier.padding(16.dp).heroGlass(art, 14.dp, tune, look).padding(horizontal = 11.dp, vertical = 6.dp),
-        )
+        if (tune.on("tintTag")) {
+            Text(
+                if (nowPlaying) "● LIVE" else "LAST PLAYED",
+                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
+                color = Color.White,
+                modifier = Modifier.padding(16.dp).heroGlass(art, 14.dp, tune, look).padding(horizontal = 11.dp, vertical = 6.dp),
+            )
+        }
+        if (prog == 1 || prog == 2) {
+            Box(Modifier.align(Alignment.TopEnd).padding(14.dp)) { Ring(game, 52.dp) }
+        }
         Column(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(12.dp)
-                .width(230.dp)
-                .heroGlass(art, (tune["tintRadius"] - 10f).coerceAtLeast(10f).dp, tune, look)
-                .padding(14.dp),
+                .then(
+                    if (onPanel) Modifier.width(tune["tintPanelW"].dp).heroGlass(art, (tune["tintRadius"] - 10f).coerceAtLeast(10f).dp, tune, look).padding(14.dp)
+                    else Modifier.fillMaxWidth(0.7f).padding(6.dp),
+                ),
         ) {
-            Text(game.name, style = AppTheme.type.title3.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val shadow = if (onPanel) null else androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(0f, 2f), 10f)
+            val size = tune["tintTitle"]
+            Text(
+                game.name,
+                style = TextStyle(fontSize = size.sp, lineHeight = (size * 1.15f).sp, fontWeight = FontWeight.Black, shadow = shadow),
+                color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 "${game.unlockedAchievements} of ${game.totalAchievements}" + if (game.isPerfect) " · Perfect" else " · ${game.leftCount()} left",
-                style = AppTheme.type.footnote, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp),
+                style = AppTheme.type.footnote.copy(shadow = shadow), color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp),
             )
-            Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.18f))) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.9f)))
+            if (prog == 0 || prog == 2) {
+                Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.18f))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.9f)))
+                }
             }
         }
     }

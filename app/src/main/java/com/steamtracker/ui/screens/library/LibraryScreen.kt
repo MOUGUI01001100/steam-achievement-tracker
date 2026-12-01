@@ -129,7 +129,7 @@ fun LibraryScreen(
     // Settings › Game list › Home style: what sits behind the page (drawn first, under everything).
     val home = listTune.index("home")
     val tint = if (home == HomeStyle.ART_TINT) rememberArtTint(state.nextUp, listTune["tint"]) else Color.Unspecified
-    if (home == HomeStyle.ART_TINT) ArtTintBackground(tint)
+    if (home == HomeStyle.ART_TINT) ArtTintBackground(tint, listTune["tintReach"])
     if (home == HomeStyle.GLASS_HERO && !showSearch) GlassHeroBackdrop(state.nextUp, list, listTune)
     // iOS 26: search and the avatar float at the top (liquid glass over the page), the large title scrolls.
     val totals = state.totals
@@ -156,7 +156,7 @@ fun LibraryScreen(
         ) {
             item(key = "header") {
                 when (home) {
-                    HomeStyle.ART_TINT -> ArtTintHeader(state.account?.personaName, Modifier.padding(bottom = 16.dp))
+                    HomeStyle.ART_TINT -> ArtTintHeader(state.account?.personaName, Modifier.padding(bottom = 16.dp), greet = listTune.on("tintGreet"))
                     HomeStyle.GLASS_HERO -> if (showSearch) Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
                         else GlassHeroHeader(state.totals, Modifier.padding(bottom = 14.dp))
                     HomeStyle.CARDS -> CardsHeader(onSearch = { searchOpen = true }, gameCount = state.libraryCount, modifier = Modifier.padding(bottom = 14.dp))
