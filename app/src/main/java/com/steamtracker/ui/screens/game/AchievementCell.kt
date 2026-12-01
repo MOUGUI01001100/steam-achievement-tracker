@@ -82,6 +82,7 @@ fun AchievementCell(
     onPin: () -> Unit,
 ) {
     val c = AppTheme.colors
+    val haptic = com.steamtracker.ui.feel.haptics()
     val hiddenLocked = a.hidden && !a.achieved
     val secret = hiddenLocked && !revealed && !expanded
     Column(Modifier.background(if (expanded) c.text.copy(alpha = 0.04f) else Color.Transparent)) {
@@ -108,7 +109,7 @@ fun AchievementCell(
             },
             below = belowContent(expanded, a, secret),
             trailing = trailingContent(expanded, pinned, onPin),
-            onClick = onToggle,
+            onClick = { haptic.light(); onToggle() },
             chevron = false,
         )
         AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -143,12 +144,13 @@ private fun belowContent(expanded: Boolean, a: Achievement, secret: Boolean): (@
 @Composable
 private fun PinButton(pinned: Boolean, onPin: () -> Unit) {
     val c = AppTheme.colors
+    val haptic = com.steamtracker.ui.feel.haptics()
     Box(
         Modifier
             .size(36.dp)
             .clip(CircleShape)
             .background(if (pinned) RareGold.copy(alpha = 0.2f) else c.surfaceAlt)
-            .clickable(role = Role.Button, onClickLabel = if (pinned) "Unpin" else "Pin to top", onClick = onPin),
+            .clickable(role = Role.Button, onClickLabel = if (pinned) "Unpin" else "Pin to top") { haptic.confirm(); onPin() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(PinIcon, if (pinned) "Unpin" else "Pin to top", tint = if (pinned) RareGold else c.muted, modifier = Modifier.size(18.dp))

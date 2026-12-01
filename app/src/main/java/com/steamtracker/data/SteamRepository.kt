@@ -47,6 +47,8 @@ class SteamRepository(
     private val scope: CoroutineScope,
     /** Settings › Sync health. */
     private val health: SyncHealthStore? = null,
+    /** Called when a game reaches 100% (not on its first read), for the celebration. */
+    private val onPerfected: ((Int) -> Unit)? = null,
 ) {
     val account: StateFlow<Account?> = accounts.account
 
@@ -447,6 +449,11 @@ class SteamRepository(
         dao.replaceAchievements(dto.appId, achievements)
         val current = dao.getAllGames().firstOrNull { it.appId == dto.appId } ?: mergeGame(dto, null)
         val newest = achievements.maxOfOrNull { it.unlockTime } ?: 0
+        // Just finished: celebrate (only when the game was already known and not yet perfect).
+        val wasPerfect = current.totalAchievements > 0 && current.unlockedAchievements >= current.totalAchievements
+        if (!playerFailed && current.totalAchievements > 0 && !wasPerfect && achievements.isNotEmpty() && achievements.all { it.achieved }) {
+            onPerfected?.invoke(dto.appId)
+        }
         dao.upsertGames(
             listOf(
                 current.copy(

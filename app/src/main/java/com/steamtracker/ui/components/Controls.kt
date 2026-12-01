@@ -296,6 +296,7 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
 @Composable
 fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
+    val haptic = com.steamtracker.ui.feel.haptics()
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -323,7 +324,10 @@ fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) 
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(Ui.Pill)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(index) },
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            if (index != selectedIndex) haptic.tick()
+                            onSelect(index)
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

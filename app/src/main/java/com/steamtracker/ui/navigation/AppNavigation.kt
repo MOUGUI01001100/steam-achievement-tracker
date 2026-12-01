@@ -1,5 +1,11 @@
 package com.steamtracker.ui.navigation
 
+import com.steamtracker.ui.feel.CelebrationOverlay
+import com.steamtracker.ui.feel.LocalSharedScope
+import com.steamtracker.ui.feel.LocalNavScope
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import com.steamtracker.ui.screens.health.CrashReportsScreen
 import com.steamtracker.ui.screens.health.SyncHealthScreen
 import androidx.compose.animation.fadeIn
@@ -131,20 +137,31 @@ private fun MainScaffold() {
             // Liquid glass menus and alerts, above everything.
             UpdatePrompt()
             OverlayLayer(overlays)
+            // A game just reached 100%: full-screen celebration.
+            CelebrationOverlay()
         }
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun AppNavHost(navController: NavHostController) {
+    // Shared transitions: a game's art flies from the list into its page (and back).
+    SharedTransitionLayout {
+    CompositionLocalProvider(LocalSharedScope provides this) {
     NavHost(
         navController = navController,
         startDestination = Routes.LIBRARY,
         enterTransition = { fadeIn() },
         exitTransition = { fadeOut() },
+        // Back (and Android's predictive back gesture): the page shrinks a little as it leaves.
+        popEnterTransition = { fadeIn() },
+        popExitTransition = { scaleOut(targetScale = 0.9f) + fadeOut() },
     ) {
         composable(Routes.LIBRARY) {
-            LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+            CompositionLocalProvider(LocalNavScope provides this) {
+                LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+            }
         }
         composable(Routes.ADD_GAME) {
             AddGameScreen(
@@ -166,8 +183,12 @@ private fun AppNavHost(navController: NavHostController) {
         composable(Routes.CRASHES) { CrashReportsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.NAVBAR) { NavBarSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.GAME, arguments = listOf(navArgument("appId") { type = NavType.IntType })) { entry ->
-            GameDetailScreen(appId = entry.arguments?.getInt("appId") ?: 0, onBack = { navController.popBackStack() })
+            CompositionLocalProvider(LocalNavScope provides this) {
+                GameDetailScreen(appId = entry.arguments?.getInt("appId") ?: 0, onBack = { navController.popBackStack() })
+            }
         }
+    }
+    }
     }
 }
 

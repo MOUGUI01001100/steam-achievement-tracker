@@ -63,6 +63,7 @@ import com.steamtracker.ui.components.LoadingState
 import com.steamtracker.ui.components.RarityPill
 import com.steamtracker.ui.components.SegmentedControl
 import com.steamtracker.ui.components.SteamImage
+import com.steamtracker.ui.feel.sharedArt
 import com.steamtracker.ui.components.Ui
 import com.steamtracker.ui.formatPlaytime
 import com.steamtracker.ui.formatUnixDate
@@ -149,7 +150,8 @@ private fun Banner(game: Game) {
     val c = AppTheme.colors
     Column {
         Box(Modifier.fillMaxWidth().aspectRatio(460f / 215f)) {
-            SteamImage(game.headerUrl, game.name, Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp))
+            // The same art as the list row, so it flies from the list into this page.
+            SteamImage(game.headerUrl, game.name, Modifier.fillMaxSize().sharedArt(game.appId), shape = RoundedCornerShape(0.dp))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to c.bg)))
         }
         Text(

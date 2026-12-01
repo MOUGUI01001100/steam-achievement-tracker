@@ -192,12 +192,13 @@ private fun ChoiceRow(spec: ListSpec, selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun ToggleRow(spec: ListSpec, on: Boolean, onChange: (Boolean) -> Unit) {
+    val haptic = com.steamtracker.ui.feel.haptics()
     val c = AppTheme.colors
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(spec.label, style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
         Switch(
             checked = on,
-            onCheckedChange = onChange,
+            onCheckedChange = { haptic.toggle(it); onChange(it) },
             colors = SwitchDefaults.colors(checkedTrackColor = c.success, checkedThumbColor = Color.White, uncheckedThumbColor = Color.White, uncheckedTrackColor = c.surfaceAlt, uncheckedBorderColor = Color.Transparent),
         )
     }
