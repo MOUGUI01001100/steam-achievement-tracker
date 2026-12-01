@@ -1,5 +1,6 @@
 package com.steamtracker.ui.components
 
+import com.steamtracker.ui.i18n.tr
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -117,7 +118,7 @@ fun AppButton(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (icon != null) Icon(icon, null, tint = fg.copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(if (large) 21.dp else 18.dp))
                 Text(
-                    text,
+                    tr(text),
                     style = (if (large) AppTheme.type.body else AppTheme.type.subheadline)
                         .copy(fontWeight = FontWeight.SemiBold, fontSize = if (large) tune.pillText.sp else (tune.pillText - 2f).sp),
                     color = fg.copy(alpha = if (enabled) 1f else 0.4f),
@@ -254,7 +255,7 @@ fun AppTextField(
         if (leadingIcon != null) Icon(leadingIcon, null, tint = c.muted, modifier = Modifier.size(20.dp))
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) {
-                Text(placeholder, style = AppTheme.type.body, color = c.muted.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tr(placeholder), style = AppTheme.type.body, color = c.muted.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             BasicTextField(
                 value = value,
@@ -331,7 +332,7 @@ fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) 
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        label,
+                        tr(label),
                         style = AppTheme.type.subheadline.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
                         color = c.text,
                         maxLines = 1,

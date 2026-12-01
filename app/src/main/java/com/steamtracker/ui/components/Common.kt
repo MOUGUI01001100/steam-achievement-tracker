@@ -1,5 +1,6 @@
 package com.steamtracker.ui.components
 
+import com.steamtracker.ui.i18n.tr
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,8 +105,8 @@ fun RarityPill(percent: Double, modifier: Modifier = Modifier) {
 fun LargeTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null, trailing: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = AppTheme.type.largeTitle, color = AppTheme.colors.text)
-            if (subtitle != null) Text(subtitle, style = AppTheme.type.subheadline, color = AppTheme.colors.muted)
+            Text(tr(title), style = AppTheme.type.largeTitle, color = AppTheme.colors.text)
+            if (subtitle != null) Text(tr(subtitle), style = AppTheme.type.subheadline, color = AppTheme.colors.muted)
         }
         trailing?.invoke()
     }
@@ -120,8 +121,8 @@ fun EmptyState(icon: ImageVector, title: String, message: String, modifier: Modi
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, null, tint = c.faint, modifier = Modifier.size(48.dp))
-        Text(title, style = AppTheme.type.title3, color = c.text, textAlign = TextAlign.Center)
-        Text(message, style = AppTheme.type.subheadline, color = c.muted, textAlign = TextAlign.Center)
+        Text(tr(title), style = AppTheme.type.title3, color = c.text, textAlign = TextAlign.Center)
+        Text(tr(message), style = AppTheme.type.subheadline, color = c.muted, textAlign = TextAlign.Center)
         if (action != null) {
             Spacer(Modifier.height(8.dp))
             action()

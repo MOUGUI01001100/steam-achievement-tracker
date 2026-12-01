@@ -260,6 +260,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   rows + ListSpecs + TuneSpecs); onboarding (3 pages before first sign-in, `OnboardingPrefs`, asks notification
   permission); watcher starts right after sign-in.
 
+- [x] 1.28.0 (AAA batch 5): Stats › Friends' activity (`friendActivity`: 30 friends × 2 recent games, unlocks in
+  14 days, cached 10 min); share card image (`ui/share/ShareCard.kt`, 1080×1350, FileProvider cache/share) from the
+  game page and the 100% celebration; tablet split view (≥ 840 dp: Library left, game right, `embedded`); language
+  setting (Phone / English / Français / العربية) with `tr()` in shared components + key screens, Arabic RTL.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

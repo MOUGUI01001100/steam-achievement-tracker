@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.onboarding
 
+import com.steamtracker.ui.i18n.tr
 import android.Manifest
 import android.content.Context
 import android.os.Build
@@ -100,8 +101,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 val p = pages[i]
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
                     Box(Modifier.height(160.dp), contentAlignment = Alignment.Center) { p.art() }
-                    Text(p.title, style = androidx.compose.ui.text.TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 36.sp), color = c.text, textAlign = TextAlign.Center)
-                    Text(p.body, style = AppTheme.type.body, color = c.muted, textAlign = TextAlign.Center)
+                    Text(tr(p.title), style = androidx.compose.ui.text.TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Black, lineHeight = 36.sp), color = c.text, textAlign = TextAlign.Center)
+                    Text(tr(p.body), style = AppTheme.type.body, color = c.muted, textAlign = TextAlign.Center)
                 }
             }
             Spacer(Modifier.weight(1f))

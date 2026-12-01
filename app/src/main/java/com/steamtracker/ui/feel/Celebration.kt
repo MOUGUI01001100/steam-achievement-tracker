@@ -1,5 +1,6 @@
 package com.steamtracker.ui.feel
 
+import com.steamtracker.ui.i18n.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -97,7 +98,7 @@ fun CelebrationOverlay() {
                 Box(Modifier.graphicsLayer { scaleX = badge.value; scaleY = badge.value; rotationZ = (1f - badge.value) * -40f }) {
                     PerfectBadge(size = 120.dp)
                 }
-                Text("Perfect game", style = androidx.compose.ui.text.TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Black), color = Color.White)
+                Text(tr("Perfect game"), style = androidx.compose.ui.text.TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Black), color = Color.White)
                 AsyncImage(g.headerUrl, null, modifier = Modifier.fillMaxWidth().aspectRatio(460f / 215f).clip(RoundedCornerShape(18.dp)))
                 Text(
                     "${g.name}\nAll ${g.totalAchievements} achievements" + if (g.playtimeMinutes > 0) " · ${formatPlaytime(g.playtimeMinutes.toLong())}" else "",
@@ -105,7 +106,10 @@ fun CelebrationOverlay() {
                     color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
                 )
-                AppButton("Done", onClick = { container.celebrations.done(g.appId) }, variant = ButtonVariant.Primary, modifier = Modifier.fillMaxWidth())
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                AppButton("Share", onClick = { scope.launch { runCatching { com.steamtracker.ui.share.ShareCard.shareGame(context, g, 0) } } }, variant = ButtonVariant.Primary, modifier = Modifier.fillMaxWidth())
+                AppButton("Done", onClick = { container.celebrations.done(g.appId) }, variant = ButtonVariant.Gray, modifier = Modifier.fillMaxWidth())
             }
         }
     }

@@ -1,5 +1,14 @@
 package com.steamtracker.ui.navigation
 
+import com.steamtracker.ui.i18n.LocalLang
+import com.steamtracker.ui.i18n.Lang
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import com.steamtracker.ui.screens.onboarding.OnboardingScreen
@@ -94,6 +103,13 @@ fun SteamTrackerRoot() {
     androidx.compose.runtime.LaunchedEffect(account != null) {
         if (account != null) com.steamtracker.notify.AchievementWatchService.startIfEnabled(context)
     }
+    // Language: French, or Arabic laid out right to left.
+    val lang by appContainer().lang.lang.collectAsStateWithLifecycle()
+    val shown = lang.resolved()
+    CompositionLocalProvider(
+        LocalLang provides shown,
+        androidx.compose.ui.platform.LocalLayoutDirection provides if (shown == Lang.Arabic) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,
+    ) {
     Box(Modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         if (account == null && !onboarded) {
             // First launch: three short screens before sign-in.
@@ -105,6 +121,7 @@ fun SteamTrackerRoot() {
             // The update prompt lives inside, where alerts can be liquid glass.
             MainScaffold()
         }
+    }
     }
 }
 
@@ -173,7 +190,32 @@ private fun AppNavHost(navController: NavHostController) {
     ) {
         composable(Routes.LIBRARY) {
             CompositionLocalProvider(LocalNavScope provides this) {
-                LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+                // Tablets and unfolded phones: the list on the left, the chosen game on the right.
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    if (maxWidth >= 840.dp) {
+                        var selected by rememberSaveable { mutableStateOf<Int?>(null) }
+                        Row(Modifier.fillMaxSize()) {
+                            Box(Modifier.width((maxWidth * 0.42f).coerceIn(360.dp, 520.dp)).fillMaxHeight()) {
+                                LibraryScreen(onGameClick = { selected = it }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                val id = selected
+                                if (id == null) {
+                                    Text(
+                                        "Choose a game",
+                                        style = AppTheme.type.title3,
+                                        color = AppTheme.colors.muted,
+                                        modifier = Modifier.align(Alignment.Center),
+                                    )
+                                } else {
+                                    androidx.compose.runtime.key(id) { GameDetailScreen(appId = id, onBack = { selected = null }, embedded = true) }
+                                }
+                            }
+                        }
+                    } else {
+                        LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+                    }
+                }
             }
         }
         composable(Routes.ADD_GAME) {

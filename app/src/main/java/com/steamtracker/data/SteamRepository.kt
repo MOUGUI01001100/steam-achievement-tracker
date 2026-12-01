@@ -183,6 +183,55 @@ class SteamRepository(
     private var friendCache: Pair<Long, List<PlayerSummaryDto>>? = null
     private val friendMutex = Mutex()
 
+    private var activityCache: Pair<Long, List<FriendUnlock>>? = null
+
+    /**
+     * What friends unlocked lately: their recently played games (up to 2 each) and the achievements
+     * they unlocked in the last 14 days, newest first. Kept for 10 minutes.
+     */
+    suspend fun friendActivity(force: Boolean = false): Result<List<FriendUnlock>> = runCatching {
+        activityCache?.takeIf { !force && System.currentTimeMillis() - it.first < 10 * 60_000 }?.let { return@runCatching it.second }
+        val account = accounts.account.value ?: error("Not signed in.")
+        val key = account.apiKey
+        val since = System.currentTimeMillis() / 1000 - 14 * 24 * 3600
+        val permits = Semaphore(PARALLEL_REQUESTS)
+        val schemas = HashMap<Int, Map<String, SchemaAchievementDto>>()
+        val globals = HashMap<Int, Map<String, Double>>()
+        val lock = Mutex()
+        suspend fun schemaOf(appId: Int): Map<String, SchemaAchievementDto> {
+            lock.withLock { schemas[appId] }?.let { return it }
+            val m = runCatching { withApi(key) { it.getSchemaAchievements(key, appId) } }.getOrDefault(emptyList()).associateBy { it.apiName }
+            val g = runCatching { api.getGlobalPercentages(appId) }.getOrDefault(emptyMap())
+            lock.withLock { schemas[appId] = m; globals[appId] = g }
+            return m
+        }
+        val list = coroutineScope {
+            friends(account).take(30).map { f ->
+                async {
+                    permits.withPermit {
+                        val recent = runCatching { withApi(key) { it.getRecentlyPlayedGames(key, f.steamId) } }.getOrDefault(emptyList()).take(2)
+                        recent.flatMap { g ->
+                            val unlocked = runCatching { withApi(key) { it.getPlayerAchievements(key, f.steamId, g.appId) } }.getOrNull().orEmpty()
+                                .filter { it.achieved && it.unlockTime >= since }
+                            if (unlocked.isEmpty()) return@flatMap emptyList()
+                            val schema = schemaOf(g.appId)
+                            unlocked.map { a ->
+                                val s = schema[a.apiName]
+                                FriendUnlock(
+                                    friend = f.personaName, avatarUrl = f.avatarUrl, appId = g.appId, gameName = g.name,
+                                    achievement = s?.displayName ?: a.apiName, iconUrl = s?.iconUrl.orEmpty(),
+                                    percent = lock.withLock { globals[g.appId]?.get(a.apiName) } ?: -1.0, time = a.unlockTime,
+                                )
+                            }
+                        }
+                    }
+                }
+            }.awaitAll().flatten().sortedByDescending { it.time }.take(60)
+        }
+        activityCache = System.currentTimeMillis() to list
+        list
+    }
+
     /** The player's friends (names, avatars), kept for 15 minutes. */
     private suspend fun friends(account: Account): List<PlayerSummaryDto> = friendMutex.withLock {
         friendCache?.takeIf { System.currentTimeMillis() - it.first < 15 * 60_000 }?.let { return it.second }
@@ -486,3 +535,15 @@ fun Throwable.userMessage(): String = when (this) {
 data class FriendProgress(val steamId: String, val name: String, val avatarUrl: String, val unlocked: Map<String, Long>)
 
 class FriendsException(message: String) : Exception(message)
+
+/** One achievement a friend unlocked recently. */
+data class FriendUnlock(
+    val friend: String,
+    val avatarUrl: String,
+    val appId: Int,
+    val gameName: String,
+    val achievement: String,
+    val iconUrl: String,
+    val percent: Double,
+    val time: Long,
+)

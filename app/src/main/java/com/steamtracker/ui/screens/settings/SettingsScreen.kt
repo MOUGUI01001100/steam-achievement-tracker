@@ -137,6 +137,8 @@ fun SettingsScreen(
 
         HomeStyleGroup()
 
+        LanguageGroup()
+
         NotificationsGroup()
 
         Group(title = "App") {
@@ -340,6 +342,22 @@ private fun SettingsSearchResults(
         hits.forEachIndexed { i, h ->
             if (i > 0) GroupDivider(16.dp)
             ListRow(title = h.title, subtitle = h.where, onClick = h.open)
+        }
+    }
+}
+
+/** Settings › Language: phone language, English, French or Arabic (right to left). */
+@Composable
+private fun LanguageGroup() {
+    val store = appContainer().lang
+    val lang by store.lang.collectAsState()
+    Group(title = "Language", footer = "Arabic switches the layout to right to left. Some screens are still in English.") {
+        Column(Modifier.padding(12.dp)) {
+            SegmentedControl(
+                listOf("Phone", "English", "Français", "العربية"),
+                com.steamtracker.ui.i18n.Lang.entries.indexOf(lang),
+                onSelect = { store.set(com.steamtracker.ui.i18n.Lang.entries[it]) },
+            )
         }
     }
 }

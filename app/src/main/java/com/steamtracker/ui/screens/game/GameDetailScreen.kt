@@ -1,5 +1,8 @@
 package com.steamtracker.ui.screens.game
 
+import kotlinx.coroutines.launch
+import com.steamtracker.ui.share.ShareCard
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +78,8 @@ import kotlin.math.roundToInt
 fun GameDetailScreen(
     appId: Int,
     onBack: () -> Unit,
+    /** Shown beside the list on a tablet: no floating back/share buttons. */
+    embedded: Boolean = false,
     viewModel: GameDetailViewModel = appViewModel(key = "game-$appId") { GameDetailViewModel(appId, it.repository, it.pins) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,9 +134,16 @@ fun GameDetailScreen(
     }
     // Floating liquid glass back button (iOS 26); shared games can be removed from the list.
     var confirmRemove by remember { mutableStateOf(false) }
-    val removeButton: (@Composable RowScope.() -> Unit)? =
-        if (game?.shared == true) { { GlassIconButton(Icons.Rounded.Delete, "Remove from list", { confirmRemove = true }) } } else null
-    FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) }, right = removeButton)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val shareScope = androidx.compose.runtime.rememberCoroutineScope()
+    val rightButtons: @Composable RowScope.() -> Unit = {
+        // Share card: the game's art with your progress (or "Perfect game").
+        if (game != null && game.totalAchievements > 0) {
+            GlassIconButton(Icons.Rounded.Share, "Share", { shareScope.launch { runCatching { ShareCard.shareGame(context, game, state.rareCount) } } })
+        }
+        if (game?.shared == true) GlassIconButton(Icons.Rounded.Delete, "Remove from list", { confirmRemove = true })
+    }
+    if (!embedded) FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) }, right = rightButtons)
     if (confirmRemove && game != null) {
         IOSAlert(
             title = "Remove ${game.name}?",

@@ -25,6 +25,8 @@ class AppContainer(context: Context) {
     val syncHealth = SyncHealthStore(context)
     /** Games that just hit 100%, waiting for their celebration. */
     val celebrations = CelebrationStore(context)
+    /** App language (Settings › Language). */
+    val lang = com.steamtracker.ui.i18n.LangStore(context)
     val repository = SteamRepository(
         api = SteamApi(),
         helperApi = BuildConfig.STEAM_PROXY_URL.takeIf { it.isNotBlank() }?.let { SteamApi(it.trimEnd('/')) },
