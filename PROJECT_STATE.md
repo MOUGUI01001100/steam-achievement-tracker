@@ -227,6 +227,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.22.2: friends work without the Worker route: when GetFriendList isn't allowed, friend IDs come from the
   public steamcommunity.com/profiles/<id>/friends/ page (`data-steamid`). Worker route still worth deploying.
 
+- [x] 1.23.0: Glass hero — the big art stays put (heroScroll: stays / parallax / scrolls away) and is recorded as a
+  GlassBackdrop; the card's panel is true liquid glass bending that art as it scrolls across it. heroFocus, heroFadeFrom.
+  Worker GetFriendList route deployed (version 772f5ec4).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
