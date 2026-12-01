@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.components.SearchField
 import androidx.compose.material.icons.rounded.Warning
 import com.steamtracker.ui.components.SegmentedControl
 import com.steamtracker.ui.appContainer
@@ -87,6 +88,12 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         LargeTitle("Settings")
+        var query by rememberSaveable { mutableStateOf("") }
+        SearchField(query, { query = it }, "Search settings")
+        if (query.isNotBlank()) {
+            SettingsSearchResults(query, onNavBar = onNavBar, onGameList = onGameList, onSyncHealth = onSyncHealth, onCrashes = onCrashes, onUpdate = viewModel::checkForUpdates)
+            return@Column
+        }
 
         if (account != null) {
             Group {
@@ -293,6 +300,46 @@ private fun HomeStyleGroup() {
                 val list = when (i) { 1 -> 4; 2 -> 5; 3 -> 6; else -> if (tune.style >= 4) 0 else tune.style }
                 store.set(mapOf("home" to i.toFloat(), "style" to list.toFloat()))
             })
+        }
+    }
+}
+
+/** One searchable setting: its name, where it lives, extra words it can be found by, and how to open it. */
+private class SettingHit(val title: String, val where: String, val words: String, val open: () -> Unit)
+
+/** Settings search: every option in Settings, Game list and Glass & blur, by name. */
+@Composable
+private fun SettingsSearchResults(
+    query: String,
+    onNavBar: () -> Unit,
+    onGameList: () -> Unit,
+    onSyncHealth: () -> Unit,
+    onCrashes: () -> Unit,
+    onUpdate: () -> Unit,
+) {
+    val all = remember {
+        listOf(
+            SettingHit("Home style", "Settings", "classic glass hero art tint cards ios harmony", {}),
+            SettingHit("Achievement notifications", "Settings › Notifications", "alert unlock notify 10 seconds", {}),
+            SettingHit("Glass & blur", "Settings", "liquid glass tab bar navbar blur", onNavBar),
+            SettingHit("Game list", "Settings", "list layout art progress perfect animation", onGameList),
+            SettingHit("Sync health", "Settings", "missing games refused offline sync refresh", onSyncHealth),
+            SettingHit("Crash reports", "Settings", "crash bug error report", onCrashes),
+            SettingHit("Software update", "Settings", "update version download apk", onUpdate),
+        ) +
+            com.steamtracker.data.settings.ListSpecs.map { SettingHit(it.label, "Game list › ${it.section.title}", it.key, onGameList) } +
+            com.steamtracker.data.settings.TuneSpecs.map { SettingHit(it.label, "Glass & blur › ${it.section.title}", it.key, onNavBar) }
+    }
+    val q = query.trim().lowercase()
+    val hits = all.filter { q in it.title.lowercase() || q in it.where.lowercase() || q in it.words.lowercase() }.take(40)
+    if (hits.isEmpty()) {
+        Group { ListRow(title = "No settings match “$query”") }
+        return
+    }
+    Group(title = "${hits.size} found") {
+        hits.forEachIndexed { i, h ->
+            if (i > 0) GroupDivider(16.dp)
+            ListRow(title = h.title, subtitle = h.where, onClick = h.open)
         }
     }
 }

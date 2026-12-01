@@ -255,6 +255,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   (`observeRarityPoints`, 6 rarity bands); game page "About N h to 100% at your pace" (`estimateToPerfect`).
   SteamImage stops shining on load errors.
 
+- [x] 1.27.0 (AAA batch 4): live "Now playing" notification while playing (channel `live`: art, progress bar,
+  session chronometer, "+N this session"); themed icon already set (adaptive monochrome); Settings search (static
+  rows + ListSpecs + TuneSpecs); onboarding (3 pages before first sign-in, `OnboardingPrefs`, asks notification
+  permission); watcher starts right after sign-in.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

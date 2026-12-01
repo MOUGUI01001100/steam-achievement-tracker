@@ -1,5 +1,9 @@
 package com.steamtracker.ui.navigation
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.steamtracker.ui.screens.onboarding.OnboardingScreen
+import com.steamtracker.ui.screens.onboarding.OnboardingPrefs
 import com.steamtracker.ui.feel.CelebrationOverlay
 import com.steamtracker.ui.feel.LocalSharedScope
 import com.steamtracker.ui.feel.LocalNavScope
@@ -84,8 +88,17 @@ private val tabs = listOf(
 @Composable
 fun SteamTrackerRoot() {
     val account by appContainer().repository.account.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var onboarded by remember { mutableStateOf(OnboardingPrefs.done(context)) }
+    // Start the achievement watcher right after sign-in (not only on the next launch).
+    androidx.compose.runtime.LaunchedEffect(account != null) {
+        if (account != null) com.steamtracker.notify.AchievementWatchService.startIfEnabled(context)
+    }
     Box(Modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        if (account == null) {
+        if (account == null && !onboarded) {
+            // First launch: three short screens before sign-in.
+            OnboardingScreen(onDone = { onboarded = true })
+        } else if (account == null) {
             SetupScreen()
             UpdatePrompt()
         } else {

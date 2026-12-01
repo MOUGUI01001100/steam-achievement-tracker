@@ -27,6 +27,7 @@ import com.steamtracker.MainActivity
 import com.steamtracker.R
 import com.steamtracker.SteamTrackerApp
 import com.steamtracker.data.local.Achievement
+import com.steamtracker.data.local.headerUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -64,6 +65,9 @@ class AchievementWatchService : Service() {
         val container = (application as SteamTrackerApp).container
         val repo = container.repository
         var shown: Int? = -1
+        var sessionStart = 0L
+        var sessionUnlocks = 0
+        var art: android.graphics.Bitmap? = null
         while (scope.isActive) {
             if (!container.notify.enabled.value || repo.account.value == null) {
                 stopSelf()
@@ -71,19 +75,52 @@ class AchievementWatchService : Service() {
             }
             val playing = runCatching { repo.fetchNowPlaying() }.getOrNull()
             if (playing != shown) {
+                // A new session: restart the timer and the count, and load the game's art for the notice.
                 shown = playing
-                val name = playing?.let { id -> repo.observeGame(id).firstOrNullSafe()?.name }
-                NotificationManagerCompat.from(this).notifyIfAllowed(this, ONGOING_ID, ongoing(name))
+                sessionStart = System.currentTimeMillis()
+                sessionUnlocks = 0
+                art = playing?.let { id -> repo.observeGame(id).firstOrNullSafe()?.let { Notifications.loadArt(this, it.headerUrl) } }
             }
             if (playing != null) {
                 val fresh = runCatching { repo.checkNewUnlocks(playing) }.getOrDefault(emptyList())
-                val gameName = repo.observeGame(playing).firstOrNullSafe()?.name.orEmpty()
-                fresh.forEach { Notifications.unlocked(this, it, gameName) }
+                val game = repo.observeGame(playing).firstOrNullSafe()
+                sessionUnlocks += fresh.size
+                fresh.forEach { Notifications.unlocked(this, it, game?.name.orEmpty()) }
+                NotificationManagerCompat.from(this).notifyIfAllowed(this, ONGOING_ID, live(game, sessionStart, sessionUnlocks, art))
                 delay(IN_GAME_MS)
             } else {
+                NotificationManagerCompat.from(this).notifyIfAllowed(this, ONGOING_ID, ongoing(null))
                 delay(IDLE_MS)
             }
         }
+    }
+
+    /** While you play: the game, a progress bar, the session timer and how many you unlocked this session. */
+    private fun live(game: com.steamtracker.data.local.Game?, since: Long, unlocks: Int, art: android.graphics.Bitmap?): Notification {
+        if (game == null || game.totalAchievements <= 0) return ongoing(game?.name)
+        val left = game.totalAchievements - game.unlockedAchievements
+        val pct = game.unlockedAchievements * 100 / game.totalAchievements
+        return NotificationCompat.Builder(this, Notifications.CHANNEL_LIVE)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(game.name)
+            .setContentText(
+                "${game.unlockedAchievements} of ${game.totalAchievements} · $pct%" +
+                    (if (left > 0) " · $left left" else " · Perfect") +
+                    if (unlocks > 0) " · +$unlocks this session" else "",
+            )
+            .setSubText("Playing")
+            .setProgress(game.totalAchievements, game.unlockedAchievements, false)
+            .setLargeIcon(art)
+            .setWhen(since)
+            .setUsesChronometer(true)
+            .setShowWhen(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(Notifications.openApp(this))
+            .build()
     }
 
     private fun ongoing(gameName: String?): Notification =
@@ -138,6 +175,7 @@ class WatchRestartReceiver : BroadcastReceiver() {
 object Notifications {
     const val CHANNEL_WATCH = "watch"
     const val CHANNEL_UNLOCKS = "unlocks"
+    const val CHANNEL_LIVE = "live"
 
     fun allowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
@@ -148,6 +186,12 @@ object Notifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_UNLOCKS, "Achievement unlocked", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "A notification each time you unlock an achievement."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_LIVE, "Now playing", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Progress and session time for the game you're playing."
+                setShowBadge(false)
             },
         )
         nm.createNotificationChannel(
@@ -186,6 +230,8 @@ object Notifications {
             .build()
         runCatching { NotificationManagerCompat.from(context).notify((a.appId.toString() + a.apiName).hashCode(), n) }
     }
+
+    suspend fun loadArt(context: Context, url: String): Bitmap? = loadBitmap(context, url)
 
     private suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCatching {
         val result = ImageLoader(context).execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
