@@ -6,6 +6,7 @@ import com.steamtracker.data.account.AccountStore
 import com.steamtracker.data.health.SyncHealthStore
 import com.steamtracker.data.local.AppDatabase
 import com.steamtracker.data.remote.SteamApi
+import com.steamtracker.data.settings.CelebrationStore
 import com.steamtracker.data.settings.ListTuneStore
 import com.steamtracker.data.settings.NavTuneStore
 import com.steamtracker.data.settings.NotifySettings
@@ -22,6 +23,8 @@ class AppContainer(context: Context) {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** Settings › Sync health: what the last sync read and which games Steam refused. */
     val syncHealth = SyncHealthStore(context)
+    /** Games that just hit 100%, waiting for their celebration. */
+    val celebrations = CelebrationStore(context)
     val repository = SteamRepository(
         api = SteamApi(),
         helperApi = BuildConfig.STEAM_PROXY_URL.takeIf { it.isNotBlank() }?.let { SteamApi(it.trimEnd('/')) },
@@ -29,6 +32,7 @@ class AppContainer(context: Context) {
         accounts = AccountStore(context),
         scope = appScope,
         health = syncHealth,
+        onPerfected = celebrations::add,
     )
     /** Tab bar look, editable in Settings › Navigation bar. */
     val navTune = NavTuneStore(context)

@@ -61,6 +61,7 @@ fun PerfectThumb(
     sheenEvery: Float = 4.5f,
     sheenStrength: Float = 0.35f,
     animate: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val t = rememberInfiniteTransition(label = "medallion")
     val breatheAnim by t.animateFloat(
@@ -106,7 +107,7 @@ fun PerfectThumb(
             .clip(shape)
             .then(if (frame > 0.dp) Modifier.border(frame, lerpColor(FrameBlue, FrameBlueLight, breathe), shape) else Modifier),
     ) {
-        SteamImage(url, null, Modifier.size(width, height), shape = shape)
+        SteamImage(url, null, modifier.size(width, height), shape = shape)
         Box(
             Modifier
                 .size(width, height)

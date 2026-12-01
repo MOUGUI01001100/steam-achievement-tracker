@@ -1,5 +1,7 @@
 package com.steamtracker.ui.screens.library
 
+import androidx.compose.foundation.lazy.items
+import com.steamtracker.ui.feel.shimmer
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableLongStateOf
@@ -120,7 +122,7 @@ fun LibraryScreen(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     if (!state.loaded) {
-        LoadingState("Loading library…")
+        SkeletonLibrary(top)
         return
     }
     val unfiltered = state.query.isBlank() && state.filter == LibraryFilter.All
@@ -206,6 +208,10 @@ fun LibraryScreen(
                     onSort = viewModel::onSortChange,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
+            }
+            // First sync: grey placeholder rows instead of an empty page.
+            if (rows.isEmpty() && syncing && unfiltered) {
+                items(6, key = { "skeleton$it" }, contentType = { "skeleton" }) { SkeletonRow() }
             }
             if (rows.isEmpty() && !syncing) {
                 item(key = "empty") {
@@ -342,5 +348,27 @@ private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(if (offline) Color(0xFFFF9F0A) else c.successFill))
         Text(text, style = AppTheme.type.footnote, color = c.muted)
+    }
+}
+
+/** Placeholder while the library loads: the shape of the page, gently shining. */
+@Composable
+private fun SkeletonLibrary(top: androidx.compose.ui.unit.Dp) {
+    Column(Modifier.fillMaxSize().padding(top = top + 64.dp).padding(horizontal = Ui.ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(170.dp, 34.dp).clip(RoundedCornerShape(10.dp)).shimmer())
+        Box(Modifier.size(240.dp, 14.dp).clip(RoundedCornerShape(7.dp)).shimmer())
+        Box(Modifier.fillMaxWidth().height(200.dp).padding(top = 8.dp).clip(RoundedCornerShape(26.dp)).shimmer())
+        repeat(5) { SkeletonRow() }
+    }
+}
+
+@Composable
+private fun SkeletonRow() {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(96.dp, 46.dp).clip(RoundedCornerShape(10.dp)).shimmer())
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.fillMaxWidth(0.7f).height(14.dp).clip(RoundedCornerShape(7.dp)).shimmer())
+            Box(Modifier.fillMaxWidth(0.4f).height(11.dp).clip(RoundedCornerShape(6.dp)).shimmer())
+        }
     }
 }

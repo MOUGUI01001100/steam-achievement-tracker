@@ -52,6 +52,7 @@ import com.steamtracker.data.local.progress
 import com.steamtracker.data.settings.ListTune
 import com.steamtracker.ui.components.ProgressRing
 import com.steamtracker.ui.components.SteamImage
+import com.steamtracker.ui.feel.sharedArt
 import com.steamtracker.ui.components.squishy
 import com.steamtracker.ui.formatPlaytime
 import com.steamtracker.ui.formatUnixDate
@@ -214,13 +215,13 @@ private fun Thumb(game: Game, perfect: Boolean, tune: ListTune) {
     val r = when (tune.style) { 5 -> 14.dp; 6 -> 12.dp; else -> tune["thumbR"].dp }
     if (perfect && tune.perfect == 0) {
         PerfectThumb(
-            game.headerUrl, seed = game.appId, width = w, height = h, corner = r,
+            game.headerUrl, seed = game.appId, modifier = Modifier.sharedArt(game.appId), width = w, height = h, corner = r,
             frame = tune["frameW"].dp, glowStrength = tune["frameGlow"],
             breatheSeconds = tune["breathe"], sheenEvery = tune["sheenEvery"], sheenStrength = tune["sheen"],
             animate = tune.motion,
         )
     } else {
-        SteamImage(game.headerUrl, null, Modifier.size(w, h), shape = RoundedCornerShape(r))
+        SteamImage(game.headerUrl, null, Modifier.sharedArt(game.appId).size(w, h), shape = RoundedCornerShape(r))
     }
 }
 

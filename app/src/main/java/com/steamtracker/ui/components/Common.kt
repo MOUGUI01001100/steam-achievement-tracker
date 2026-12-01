@@ -1,5 +1,9 @@
 package com.steamtracker.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import com.steamtracker.ui.feel.shimmer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,13 +59,16 @@ fun SteamImage(
     shape: Shape = RoundedCornerShape(Radius.xs),
     grayscale: Boolean = false,
 ) {
+    // Shines softly until the picture has loaded (skeleton), then shows it.
+    var loaded by remember(url) { mutableStateOf(false) }
     AsyncImage(
         model = url,
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
         colorFilter = if (grayscale) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
         alpha = if (grayscale) 0.55f else 1f,
-        modifier = modifier.clip(shape).background(AppTheme.colors.surfaceAlt),
+        onSuccess = { loaded = true },
+        modifier = modifier.clip(shape).then(if (loaded) Modifier.background(AppTheme.colors.surfaceAlt) else Modifier.shimmer()),
     )
 }
 

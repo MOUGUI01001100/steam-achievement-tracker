@@ -73,6 +73,7 @@ private fun Color.scaled(k: Float) = copy(alpha = (alpha * k).coerceIn(0f, 1f))
  */
 @Composable
 fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = com.steamtracker.ui.feel.haptics()
     val c = AppTheme.colors
     val haze = LocalHazeState.current
     val backdrop = LocalGlassBackdrop.current
@@ -166,7 +167,10 @@ fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clickable(interactionSource = interactions[index], indication = null) { onSelect(index) },
+                            .clickable(interactionSource = interactions[index], indication = null) {
+                                if (index != selectedIndex) haptic.tick()
+                                onSelect(index)
+                            },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {

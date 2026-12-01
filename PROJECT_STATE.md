@@ -245,6 +245,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   (`SyncHealthStore`: last read, games read, refused games with reasons, unread / no-achievement counts, refresh
   everything); list content types; startup profile (`src/main/baseline-prof.txt` + profileinstaller).
 
+- [x] 1.25.0 (AAA batch 2): shared art transition list → game page (`ui/feel/Feel.kt` sharedArt, SharedTransitionLayout
+  in AppNavHost); haptics (tabs, segments, switches, pin, achievement rows); 100% celebration (`CelebrationStore`,
+  repository `onPerfected`, `ui/feel/Celebration.kt` with confetti); predictive back (manifest flag + shrink pop
+  transition); skeleton loading (shimmer for the library, first sync rows and every SteamImage).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
