@@ -378,6 +378,7 @@ private fun heroLook(tune: ListTune): GlassLook {
 }
 
 /** A glass panel: liquid glass over [art] (or a plain dark tint), tint and a light rim. */
+@Composable
 private fun Modifier.heroGlass(art: GlassBackdrop?, radius: Dp, tune: ListTune, look: GlassLook): Modifier {
     val shape = RoundedCornerShape(radius)
     val liquid = tune.on("heroLiquid") && art != null
