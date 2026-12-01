@@ -265,6 +265,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   game page and the 100% celebration; tablet split view (≥ 840 dp: Library left, game right, `embedded`); language
   setting (Phone / English / Français / العربية) with `tr()` in shared components + key screens, Arabic RTL.
 
+- [x] 1.28.1: undid in-app guides (owner's request): YouTube/Google open in the YouTube app or browser again;
+  androidx.browser removed.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
