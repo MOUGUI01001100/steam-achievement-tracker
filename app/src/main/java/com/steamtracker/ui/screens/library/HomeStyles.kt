@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
@@ -61,7 +63,14 @@ import com.steamtracker.data.local.heroUrl
 import com.steamtracker.data.local.isPerfect
 import com.steamtracker.data.local.progress
 import com.steamtracker.data.settings.ListTune
+import com.steamtracker.ui.appContainer
+import com.steamtracker.ui.components.GlassBackdrop
+import com.steamtracker.ui.components.GlassLook
 import com.steamtracker.ui.components.ProgressRing
+import com.steamtracker.ui.components.glassBackdropSource
+import com.steamtracker.ui.components.glassLook
+import com.steamtracker.ui.components.liquidGlass
+import com.steamtracker.ui.components.rememberGlassBackdrop
 import com.steamtracker.ui.components.squishy
 import com.steamtracker.ui.formatPlaytime
 import com.steamtracker.ui.theme.AppTheme
@@ -129,25 +138,30 @@ fun GlassHeroHeader(totals: LibraryTotals?, modifier: Modifier = Modifier) {
     }
 }
 
-/** The floating glass "Now playing" card: frosted art behind, a light rim and a top sheen. */
+/**
+ * The floating glass "Now playing" card. Its glass is real liquid glass over the game's art (the art
+ * is recorded inside the card, the panel is its sibling), tuned in Settings › Game list › Home style.
+ */
 @Composable
 fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(30.dp)
-    val tint = tune["heroGlass"]
+    val radius = tune["heroRadius"].dp
+    val art = rememberGlassBackdrop()
+    val look = heroLook(tune)
     Box(
         modifier
             .fillMaxWidth()
-            .padding(top = (tune["heroH"] * 0.36f).dp)
-            .clip(shape)
+            .padding(top = (tune["heroH"] * tune["heroTop"]).dp)
+            .clip(RoundedCornerShape(radius))
             .tap(onClick),
     ) {
-        // Frosted: the same art, heavily blurred, then darkened and lightened like glass.
-        AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().blur(36.dp))
-        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.32f)))
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = tint + 0.1f), Color.White.copy(alpha = tint * 0.5f)))))
-        Box(Modifier.matchParentSize().border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.05f))), shape))
+        Box(Modifier.matchParentSize().glassBackdropSource(art)) {
+            AsyncImage(
+                game.heroUrl, null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().then(if (tune.on("heroLiquid")) Modifier else Modifier.blur(36.dp)),
+            )
+        }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().heroGlass(art, radius, tune, look).padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -160,7 +174,7 @@ fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -
                 Text(game.name, style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                 Text(subLine(game, Green), style = AppTheme.type.subheadline, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 3.dp))
             }
-            Ring(game, 62.dp)
+            Ring(game, tune["heroRing"].dp)
         }
     }
 }
@@ -225,33 +239,44 @@ fun ArtTintHeader(name: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ArtTintHero(game: Game, nowPlaying: Boolean, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(36.dp)
+fun ArtTintHero(game: Game, nowPlaying: Boolean, tint: Color, tune: ListTune, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val radius = tune["tintRadius"].dp
+    val shape = RoundedCornerShape(radius)
+    val art = rememberGlassBackdrop()
+    val look = heroLook(tune)
     Box(
         modifier
             .fillMaxWidth()
-            .height(210.dp)
+            .height(tune["tintH"].dp)
             .clip(shape)
             .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
             .tap(onClick),
     ) {
-        AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to lerp(tint, Color.Black, 0.35f).copy(alpha = 0.95f), 0.75f to Color.Transparent)))
-        Column(Modifier.fillMaxHeight().width(200.dp).padding(18.dp)) {
-            Text(
-                if (nowPlaying) "LIVE" else "LAST PLAYED",
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
-                color = Color.White,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 5.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(game.name, style = AppTheme.type.title2.copy(fontWeight = FontWeight.Black, lineHeight = 26.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.fillMaxSize().glassBackdropSource(art)) {
+            AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to lerp(tint, Color.Black, 0.35f).copy(alpha = tune["tintFade"]), 0.75f to Color.Transparent)))
+        }
+        Text(
+            if (nowPlaying) "● LIVE" else "LAST PLAYED",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
+            color = Color.White,
+            modifier = Modifier.padding(16.dp).heroGlass(art, 14.dp, tune, look).padding(horizontal = 11.dp, vertical = 6.dp),
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(12.dp)
+                .width(230.dp)
+                .heroGlass(art, (tune["tintRadius"] - 10f).coerceAtLeast(10f).dp, tune, look)
+                .padding(14.dp),
+        ) {
+            Text(game.name, style = AppTheme.type.title3.copy(fontWeight = FontWeight.Black), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 "${game.unlockedAchievements} of ${game.totalAchievements}" + if (game.isPerfect) " · Perfect" else " · ${game.leftCount()} left",
-                style = AppTheme.type.footnote, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 6.dp),
+                style = AppTheme.type.footnote, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp),
             )
             Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.18f))) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.85f)))
+                Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.9f)))
             }
         }
     }
@@ -290,27 +315,34 @@ fun CardsHeader(onSearch: () -> Unit, gameCount: Int, modifier: Modifier = Modif
 }
 
 @Composable
-fun CardsContinue(game: Game, nowPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(24.dp)
-    val bg = AppTheme.colors.bg
-    Box(modifier.fillMaxWidth().height(176.dp).clip(shape).tap(onClick)) {
-        AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 0.95f to bg.copy(alpha = 0.95f))))
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.Bottom) {
+fun CardsContinue(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val radius = tune["cardsRadius"].dp
+    val art = rememberGlassBackdrop()
+    val look = heroLook(tune)
+    Box(modifier.fillMaxWidth().height(tune["cardsH"].dp).clip(RoundedCornerShape(radius)).tap(onClick)) {
+        Box(Modifier.fillMaxSize().glassBackdropSource(art)) {
+            AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        Row(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(10.dp)
+                .fillMaxWidth()
+                .heroGlass(art, (tune["cardsRadius"] - 8f).coerceAtLeast(8f).dp, tune, look)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(if (nowPlaying) "NOW PLAYING" else "CONTINUE", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color(0xFF3D8BFF))
-                Text(game.name, style = AppTheme.type.title3.copy(fontWeight = FontWeight.ExtraBold), color = AppTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (nowPlaying) "NOW PLAYING" else "CONTINUE", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color(0xFF6FB1FF))
+                Text(game.name, style = AppTheme.type.title3.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (game.isPerfect) "All ${game.totalAchievements} achievements" else "${game.leftCount()} achievements left",
-                    style = AppTheme.type.footnote, color = AppTheme.colors.muted,
+                    style = AppTheme.type.footnote, color = Color.White.copy(alpha = 0.75f),
                 )
             }
-            Text(
-                "${(game.progress * 100).roundToInt()}",
-                style = TextStyle(fontSize = 44.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold),
-                color = AppTheme.colors.text,
-            )
-            Text("%", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold), color = AppTheme.colors.text, modifier = Modifier.padding(bottom = 4.dp))
+            val n = tune["cardsNumber"]
+            Text("${(game.progress * 100).roundToInt()}", style = TextStyle(fontSize = n.sp, lineHeight = n.sp, fontWeight = FontWeight.ExtraBold), color = Color.White)
+            Text("%", style = TextStyle(fontSize = (n * 0.4f).sp, fontWeight = FontWeight.ExtraBold), color = Color.White, modifier = Modifier.padding(bottom = (n * 0.1f).dp))
         }
     }
 }
@@ -337,6 +369,24 @@ private fun NumberCard(label: String, value: String, sub: String, colors: List<C
 }
 
 // ---------------------------------------------------------------- shared
+
+/** The tab bar's glass (Settings › Glass & blur) with the big card's own refraction, bezel and blur. */
+@Composable
+private fun heroLook(tune: ListTune): GlassLook {
+    val nav by appContainer().navTune.flow(AppTheme.colors.isDark).collectAsState()
+    return nav.glassLook().copy(refraction = tune["heroRefraction"].dp, bezel = tune["heroBezel"].dp, blur = tune["heroBlur"].dp, zoom = 1f)
+}
+
+/** A glass panel: liquid glass over [art] (or a plain dark tint), tint and a light rim. */
+@Composable
+private fun Modifier.heroGlass(art: GlassBackdrop?, radius: Dp, tune: ListTune, look: GlassLook): Modifier {
+    val shape = RoundedCornerShape(radius)
+    val liquid = tune.on("heroLiquid") && art != null
+    return clip(shape)
+        .then(if (liquid) Modifier.liquidGlass(art, radius, look) else Modifier)
+        .background(Color(0xFF16161A).copy(alpha = if (liquid) tune["heroTint"] else maxOf(tune["heroTint"], 0.5f)))
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color.White.copy(alpha = 0.06f))), shape)
+}
 
 @Composable
 private fun Modifier.tap(onClick: () -> Unit): Modifier {

@@ -172,10 +172,10 @@ fun LibraryScreen(
                     val open = { onGameClick(game.appId) }
                     when (home) {
                         HomeStyle.GLASS_HERO -> GlassHeroCard(game, state.nowPlaying, listTune, open, Modifier.padding(bottom = 18.dp))
-                        HomeStyle.ART_TINT -> ArtTintHero(game, state.nowPlaying, tint, open, Modifier.padding(bottom = 18.dp))
+                        HomeStyle.ART_TINT -> ArtTintHero(game, state.nowPlaying, tint, listTune, open, Modifier.padding(bottom = 18.dp))
                         HomeStyle.CARDS -> Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CardsContinue(game, state.nowPlaying, open)
-                            CardsStats(state.totals)
+                            CardsContinue(game, state.nowPlaying, listTune, open)
+                            if (listTune.on("cardsStats")) CardsStats(state.totals)
                         }
                         else -> NextUpCard(game, onClick = open, Modifier.padding(bottom = 14.dp), nowPlaying = state.nowPlaying)
                     }

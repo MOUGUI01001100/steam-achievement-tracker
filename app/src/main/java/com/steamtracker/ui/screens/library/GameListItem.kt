@@ -52,6 +52,7 @@ import com.steamtracker.data.local.progress
 import com.steamtracker.data.settings.ListTune
 import com.steamtracker.ui.components.ProgressRing
 import com.steamtracker.ui.components.SteamImage
+import com.steamtracker.ui.components.squishy
 import com.steamtracker.ui.formatPlaytime
 import com.steamtracker.ui.formatUnixDate
 import com.steamtracker.ui.theme.AppTheme
@@ -99,9 +100,11 @@ fun GameListItem(
     val surface = c.surface.copy(alpha = c.surface.alpha * tune["surface"])
     val glass = tune.on("glass") && !grouped && tune.style != 5
 
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .fillMaxWidth()
+            .then(if (tune.motion && tune.on("press")) Modifier.squishy(interaction, scaleTo = 0.97f) else Modifier)
             .padding(bottom = if (grouped) 0.dp else if (bare) 2.dp else tune["gap"].dp)
             .clip(shape)
             .then(
@@ -115,7 +118,7 @@ fun GameListItem(
                 },
             )
             .then(if (glass) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = tune["glassRim"]), Color.White.copy(alpha = 0.02f))), shape) else Modifier)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+            .clickable(interaction, indication = null, onClick = onClick),
     ) {
         // Backgrounds per style.
         when {
@@ -162,7 +165,12 @@ fun GameListItem(
                     game.name,
                     color = if (banner || tune.style == 3) Color.White else c.text,
                     fontSize = tune["titleSize"].sp,
-                    fontWeight = if (tune.style == 0 || tune.style == 4) FontWeight.Normal else FontWeight.SemiBold,
+                    fontWeight = when (tune.index("titleWeight")) {
+                        1 -> FontWeight.Normal
+                        2 -> FontWeight.SemiBold
+                        3 -> FontWeight.Bold
+                        else -> if (tune.style == 0 || tune.style == 4) FontWeight.Normal else FontWeight.SemiBold
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -282,7 +290,7 @@ private fun Trailing(game: Game, perfect: Boolean, tune: ListTune) {
                 game.unlockedAchievements == 0 -> c.muted
                 else -> c.text
             },
-            fontSize = 17.sp,
+            fontSize = tune["pctSize"].sp,
             fontWeight = FontWeight.SemiBold,
         )
     }

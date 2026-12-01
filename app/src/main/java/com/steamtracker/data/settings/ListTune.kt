@@ -16,7 +16,7 @@ enum class ListSection(val title: String, val footer: String) {
     Progress("Progress", "How unfinished games show how far you are."),
     Perfect("100% games", "How finished games stand out. Rare = achievements fewer than 10% of players have."),
     Motion("Animation", "Turn everything off, or change each animation's speed and strength."),
-    Glass("Glass style", "A glass look for cards: see-through tint, a light rim and a sheen. Real liquid glass bends what is behind it, and the list itself is what the bar's glass bends, so cards use this glass style instead."),
+    Glass("Glass style", "Cards, Art edge and Glass art only. A glass look for cards: see-through tint, a light rim and a sheen. Real liquid glass bends what is behind it, and the list itself is what the bar's glass bends, so cards use this glass style instead."),
 }
 
 /**
@@ -34,6 +34,8 @@ data class ListSpec(
     val section: ListSection,
     val choices: List<String>? = null,
     val toggle: Boolean = false,
+    /** Shown in Settings only when this is true (options that do nothing for the current choices hide). */
+    val visible: (ListTune) -> Boolean = { true },
 ) {
     fun format(v: Float): String = String.format(Locale.US, "%.${digits}f", v)
 }
@@ -44,59 +46,86 @@ private fun choice(key: String, label: String, default: Int, section: ListSectio
 private fun toggle(key: String, label: String, on: Boolean, section: ListSection) =
     ListSpec(key, label, if (on) 1f else 0f, 0f, 1f, 1f, 0, section, toggle = true)
 
+private infix fun ListSpec.onlyIf(rule: (ListTune) -> Boolean) = copy(visible = rule)
+
+// Which list styles use what (0 Grouped, 1 Cards, 2 Art edge, 3 Glass art, 4 Glass group, 5 Square, 6 Card group).
+private val ListTune.separate get() = style in setOf(1, 2, 3, 5)
+private val ListTune.ownThumb get() = style !in setOf(2, 5, 6)
+
 val ListSpecs: List<ListSpec> = listOf(
     // Home
     choice("home", "Home style", 0, ListSection.Home, "Classic", "Glass hero", "Art tint", "Cards"),
-    ListSpec("heroH", "Glass hero art height (dp)", 430f, 280f, 560f, 10f, 0, ListSection.Home),
-    ListSpec("heroGlass", "Glass hero card tint", 0.1f, 0f, 0.3f, 0.01f, 2, ListSection.Home),
-    ListSpec("tint", "Art tint strength", 0.85f, 0f, 1f, 0.05f, 2, ListSection.Home),
+    // Glass hero (iOS 26)
+    ListSpec("heroH", "Art height (dp)", 430f, 280f, 560f, 10f, 0, ListSection.Home) onlyIf { it.home == 1 },
+    ListSpec("heroTop", "Card position on the art", 0.36f, 0f, 0.8f, 0.02f, 2, ListSection.Home) onlyIf { it.home == 1 },
+    ListSpec("heroRadius", "Card corners (dp)", 30f, 12f, 40f, 1f, 0, ListSection.Home) onlyIf { it.home == 1 },
+    ListSpec("heroRing", "Ring size (dp)", 62f, 44f, 80f, 1f, 0, ListSection.Home) onlyIf { it.home == 1 },
+    // Art tint (iOS 27)
+    ListSpec("tint", "Tint strength", 0.85f, 0f, 1f, 0.05f, 2, ListSection.Home) onlyIf { it.home == 2 },
+    ListSpec("tintH", "Card height (dp)", 210f, 150f, 300f, 5f, 0, ListSection.Home) onlyIf { it.home == 2 },
+    ListSpec("tintRadius", "Card corners (dp)", 36f, 12f, 44f, 1f, 0, ListSection.Home) onlyIf { it.home == 2 },
+    ListSpec("tintFade", "Colour over the art", 0.95f, 0f, 1f, 0.05f, 2, ListSection.Home) onlyIf { it.home == 2 },
+    // Cards (HarmonyOS 7)
+    ListSpec("cardsH", "Card height (dp)", 176f, 130f, 260f, 5f, 0, ListSection.Home) onlyIf { it.home == 3 },
+    ListSpec("cardsRadius", "Card corners (dp)", 24f, 8f, 40f, 1f, 0, ListSection.Home) onlyIf { it.home == 3 },
+    ListSpec("cardsNumber", "Big % size (sp)", 44f, 28f, 64f, 1f, 0, ListSection.Home) onlyIf { it.home == 3 },
+    toggle("cardsStats", "Unlocked and Perfect cards", true, ListSection.Home) onlyIf { it.home == 3 },
+    // Liquid glass on the big card (all three)
+    toggle("heroLiquid", "Liquid glass panel", true, ListSection.Home) onlyIf { it.home != 0 },
+    ListSpec("heroTint", "Glass tint", 0.25f, 0f, 0.9f, 0.01f, 2, ListSection.Home) onlyIf { it.home != 0 },
+    ListSpec("heroRefraction", "Glass refraction (dp)", 30f, 0f, 60f, 0.5f, 1, ListSection.Home) onlyIf { it.home != 0 && it.on("heroLiquid") },
+    ListSpec("heroBezel", "Glass bezel (dp)", 24f, 4f, 50f, 0.5f, 1, ListSection.Home) onlyIf { it.home != 0 && it.on("heroLiquid") },
+    ListSpec("heroBlur", "Glass blur (dp)", 6f, 0f, 30f, 0.5f, 1, ListSection.Home) onlyIf { it.home != 0 && it.on("heroLiquid") },
     // Layout
     choice("style", "List style", 0, ListSection.Layout, "Grouped", "Cards", "Art edge", "Glass art", "Glass group", "Square", "Card group"),
     ListSpec("rowPad", "Row height padding (dp)", 11f, 4f, 22f, 1f, 0, ListSection.Layout),
-    ListSpec("gap", "Space between cards (dp)", 10f, 0f, 24f, 1f, 0, ListSection.Layout),
-    ListSpec("radius", "Card / group corners (dp)", 20f, 0f, 32f, 1f, 0, ListSection.Layout),
-    ListSpec("surface", "Card background strength", 1f, 0f, 1f, 0.05f, 2, ListSection.Layout),
-    toggle("dividers", "Lines between rows (grouped)", true, ListSection.Layout),
+    ListSpec("gap", "Space between cards (dp)", 10f, 0f, 24f, 1f, 0, ListSection.Layout) onlyIf { it.separate },
+    ListSpec("radius", "Card / group corners (dp)", 20f, 0f, 32f, 1f, 0, ListSection.Layout) onlyIf { it.style != 5 },
+    ListSpec("surface", "Card background strength", 1f, 0f, 1f, 0.05f, 2, ListSection.Layout) onlyIf { it.style in 0..2 },
+    toggle("dividers", "Lines between rows", true, ListSection.Layout) onlyIf { !it.separate },
     // Game art
-    ListSpec("thumbW", "Picture width (dp)", 76f, 40f, 128f, 1f, 0, ListSection.Art),
-    ListSpec("thumbH", "Picture height (dp)", 36f, 20f, 72f, 1f, 0, ListSection.Art),
-    ListSpec("thumbR", "Picture corners (dp)", 8f, 0f, 20f, 1f, 0, ListSection.Art),
-    ListSpec("edgeW", "Art-edge width (dp)", 120f, 70f, 220f, 2f, 0, ListSection.Art),
-    ListSpec("edgeFade", "Art-edge fade", 0.6f, 0f, 1f, 0.05f, 2, ListSection.Art),
-    ListSpec("artBlur", "Glass art blur (dp)", 18f, 0f, 40f, 1f, 0, ListSection.Art),
-    ListSpec("artDark", "Glass art darkness", 0.55f, 0f, 0.9f, 0.05f, 2, ListSection.Art),
+    ListSpec("thumbW", "Picture width (dp)", 76f, 40f, 128f, 1f, 0, ListSection.Art) onlyIf { it.ownThumb },
+    ListSpec("thumbH", "Picture height (dp)", 36f, 20f, 72f, 1f, 0, ListSection.Art) onlyIf { it.ownThumb },
+    ListSpec("thumbR", "Picture corners (dp)", 8f, 0f, 20f, 1f, 0, ListSection.Art) onlyIf { it.ownThumb },
+    ListSpec("edgeW", "Art-edge width (dp)", 120f, 70f, 220f, 2f, 0, ListSection.Art) onlyIf { it.style == 2 },
+    ListSpec("edgeFade", "Art-edge fade", 0.6f, 0f, 1f, 0.05f, 2, ListSection.Art) onlyIf { it.style == 2 },
+    ListSpec("artBlur", "Glass art blur (dp)", 18f, 0f, 40f, 1f, 0, ListSection.Art) onlyIf { it.style == 3 },
+    ListSpec("artDark", "Glass art darkness", 0.55f, 0f, 0.9f, 0.05f, 2, ListSection.Art) onlyIf { it.style == 3 },
     // Text
     ListSpec("titleSize", "Name size (sp)", 17f, 12f, 22f, 0.5f, 1, ListSection.Text),
     ListSpec("subSize", "Second line size (sp)", 14f, 10f, 18f, 0.5f, 1, ListSection.Text),
     toggle("showCount", "Show achievements (40 of 51)", true, ListSection.Text),
     toggle("showTime", "Show playtime", true, ListSection.Text),
     toggle("showFamily", "Show “Family” on shared games", true, ListSection.Text),
+    choice("titleWeight", "Name weight", 0, ListSection.Text, "Auto", "Regular", "Semibold", "Bold"),
     // Progress
     choice("progress", "Progress shown as", 0, ListSection.Progress, "Percent", "Ring", "Bar", "Segments"),
-    ListSpec("ringSize", "Ring size (dp)", 34f, 22f, 52f, 1f, 0, ListSection.Progress),
-    ListSpec("barH", "Bar height (dp)", 4f, 2f, 10f, 0.5f, 1, ListSection.Progress),
-    toggle("edgeLine", "Progress line along the card bottom", true, ListSection.Progress),
+    ListSpec("pctSize", "Percent size (sp)", 17f, 12f, 24f, 0.5f, 1, ListSection.Progress) onlyIf { it.progress == 0 && it.style != 6 },
+    ListSpec("ringSize", "Ring size (dp)", 34f, 22f, 52f, 1f, 0, ListSection.Progress) onlyIf { it.progress == 1 || it.style == 6 },
+    ListSpec("barH", "Bar height (dp)", 4f, 2f, 10f, 0.5f, 1, ListSection.Progress) onlyIf { it.progress == 2 || it.progress == 3 },
+    toggle("edgeLine", "Progress line along the card bottom", true, ListSection.Progress) onlyIf { it.separate },
     // 100% games
     choice("perfect", "100% style", 0, ListSection.Perfect, "Medallion", "Steam banner", "Pill", "Badge"),
-    ListSpec("badge", "Badge size (dp)", 26f, 14f, 44f, 1f, 0, ListSection.Perfect),
-    ListSpec("frameW", "Medallion frame (dp)", 2f, 0f, 4f, 0.5f, 1, ListSection.Perfect),
-    ListSpec("frameGlow", "Medallion glow", 0.6f, 0f, 1.5f, 0.05f, 2, ListSection.Perfect),
+    ListSpec("badge", "Badge size (dp)", 26f, 14f, 44f, 1f, 0, ListSection.Perfect) onlyIf { it.perfect != 2 },
+    ListSpec("frameW", "Medallion frame (dp)", 2f, 0f, 4f, 0.5f, 1, ListSection.Perfect) onlyIf { it.perfect == 0 && it.style != 2 },
+    ListSpec("frameGlow", "Medallion glow", 0.6f, 0f, 1.5f, 0.05f, 2, ListSection.Perfect) onlyIf { it.perfect == 0 && it.style != 2 },
     toggle("showRare", "Show rare count", true, ListSection.Perfect),
     toggle("perfectLast", "Put 100% games at the end", false, ListSection.Perfect),
     // Animation
     toggle("motion", "Animations", true, ListSection.Motion),
-    ListSpec("breathe", "Frame breathing (s per breath)", 3f, 1f, 8f, 0.5f, 1, ListSection.Motion),
-    ListSpec("sheenEvery", "Sheen every (s)", 4.5f, 2f, 15f, 0.5f, 1, ListSection.Motion),
-    ListSpec("sheen", "Sheen strength", 0.35f, 0f, 0.8f, 0.05f, 2, ListSection.Motion),
-    ListSpec("twinkle", "Badge sparkle (s per twinkle)", 2.4f, 0.8f, 6f, 0.2f, 1, ListSection.Motion),
-    ListSpec("stars", "Banner stars", 12f, 0f, 24f, 1f, 0, ListSection.Motion),
-    ListSpec("starSpeed", "Banner star speed", 1f, 0.4f, 2.5f, 0.1f, 1, ListSection.Motion),
-    toggle("entrance", "Rows slide in when the list loads", true, ListSection.Motion),
+    ListSpec("breathe", "Frame breathing (s per breath)", 3f, 1f, 8f, 0.5f, 1, ListSection.Motion) onlyIf { it.motion && it.perfect == 0 },
+    ListSpec("sheenEvery", "Sheen every (s)", 4.5f, 2f, 15f, 0.5f, 1, ListSection.Motion) onlyIf { it.motion && it.perfect == 0 },
+    ListSpec("sheen", "Sheen strength", 0.35f, 0f, 0.8f, 0.05f, 2, ListSection.Motion) onlyIf { it.motion && it.perfect == 0 },
+    ListSpec("twinkle", "Badge sparkle (s per twinkle)", 2.4f, 0.8f, 6f, 0.2f, 1, ListSection.Motion) onlyIf { it.motion && (it.perfect == 0 || it.perfect == 1) },
+    ListSpec("stars", "Banner stars", 12f, 0f, 24f, 1f, 0, ListSection.Motion) onlyIf { it.motion && it.perfect == 1 },
+    ListSpec("starSpeed", "Banner star speed", 1f, 0.4f, 2.5f, 0.1f, 1, ListSection.Motion) onlyIf { it.motion && it.perfect == 1 },
+    toggle("entrance", "Rows slide in when the list loads", true, ListSection.Motion) onlyIf { it.motion },
+    toggle("press", "Rows shrink a little when pressed", true, ListSection.Motion) onlyIf { it.motion },
     // Glass style
-    toggle("glass", "Glass cards", false, ListSection.Glass),
-    ListSpec("glassTint", "Glass tint", 0.12f, 0f, 0.5f, 0.01f, 2, ListSection.Glass),
-    ListSpec("glassRim", "Light rim", 0.35f, 0f, 1f, 0.05f, 2, ListSection.Glass),
-    ListSpec("glassSheen", "Glass sheen", 0.18f, 0f, 0.6f, 0.02f, 2, ListSection.Glass),
+    toggle("glass", "Glass cards", false, ListSection.Glass) onlyIf { it.style in 1..3 },
+    ListSpec("glassTint", "Glass tint", 0.12f, 0f, 0.5f, 0.01f, 2, ListSection.Glass) onlyIf { it.style in 1..3 && it.on("glass") },
+    ListSpec("glassRim", "Light rim", 0.35f, 0f, 1f, 0.05f, 2, ListSection.Glass) onlyIf { it.style in 1..3 && it.on("glass") },
+    ListSpec("glassSheen", "Glass sheen", 0.18f, 0f, 0.6f, 0.02f, 2, ListSection.Glass) onlyIf { it.style in 1..3 && it.on("glass") },
 )
 
 private val SpecByKey = ListSpecs.associateBy { it.key }
@@ -116,6 +145,7 @@ class ListTune(private val values: Map<String, Float>) {
     val progress get() = index("progress")    // 0 percent · 1 ring · 2 bar · 3 segments
     val perfect get() = index("perfect")      // 0 medallion · 1 steam banner · 2 pill · 3 badge
     val motion get() = on("motion")
+    val home get() = index("home")            // 0 classic · 1 glass hero · 2 art tint · 3 cards
 
     /** One line with every value, for "Copy values". */
     fun summary(): String = "list: " + ListSpecs.joinToString(", ") { "${it.key}=${it.format(get(it.key))}" }
