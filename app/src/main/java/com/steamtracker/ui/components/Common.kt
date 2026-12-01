@@ -68,6 +68,7 @@ fun SteamImage(
         colorFilter = if (grayscale) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
         alpha = if (grayscale) 0.55f else 1f,
         onSuccess = { loaded = true },
+        onError = { loaded = true },
         modifier = modifier.clip(shape).then(if (loaded) Modifier.background(AppTheme.colors.surfaceAlt) else Modifier.shimmer()),
     )
 }

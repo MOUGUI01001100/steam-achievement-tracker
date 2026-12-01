@@ -15,13 +15,29 @@ data class StatsUiState(
     val totals: LibraryTotals? = null,
     val rarest: List<AchievementWithGame> = emptyList(),
     val recent: List<AchievementWithGame> = emptyList(),
+    val nextBest: List<AchievementWithGame> = emptyList(),
+    /** Unlocked and all achievements per rarity bucket (<1, 1–5, 5–10, 10–25, 25–50, 50+ %). */
+    val rarity: List<Pair<Int, Int>> = emptyList(),
 )
+
+/** Bucket edges for the rarity chart, in percent of players. */
+val RarityBuckets = listOf(1.0, 5.0, 10.0, 25.0, 50.0, 101.0)
+val RarityLabels = listOf("<1%", "1–5", "5–10", "10–25", "25–50", "50%+")
 
 class StatsViewModel(repository: SteamRepository) : ViewModel() {
     val state: StateFlow<StatsUiState> = combine(
         repository.observeTotals(),
         repository.observeRarest(10),
         repository.observeRecent(10),
-    ) { totals, rarest, recent -> StatsUiState(true, totals, rarest, recent) }
+        repository.observeNextBest(10),
+        repository.observeRarityPoints(),
+    ) { totals, rarest, recent, next, points ->
+        val buckets = RarityBuckets.mapIndexed { i, hi ->
+            val lo = if (i == 0) -1.0 else RarityBuckets[i - 1]
+            val inBucket = points.filter { it.percent >= lo && it.percent < hi && !(i == 0 && it.percent < 0) }
+            inBucket.count { it.achieved } to inBucket.size
+        }
+        StatsUiState(true, totals, rarest, recent, next, buckets)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
 }

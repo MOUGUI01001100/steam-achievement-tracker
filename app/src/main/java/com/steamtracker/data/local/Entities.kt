@@ -83,3 +83,6 @@ fun List<Game>.cardGame(nowPlaying: Int?): Game? {
     return withAchievements.firstOrNull { it.appId == nowPlaying }
         ?: withAchievements.maxByOrNull { maxOf(it.lastPlayed, it.lastUnlockTime) }
 }
+
+/** One achievement's rarity (percent of players) and whether the player has it. */
+data class RarityPoint(val percent: Double, val achieved: Boolean)

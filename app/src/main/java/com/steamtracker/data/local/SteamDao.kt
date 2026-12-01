@@ -63,6 +63,19 @@ interface SteamDao {
     )
     fun observeRecentUnlocks(limit: Int): Flow<List<AchievementWithGame>>
 
+    /** "Next best": locked achievements most players have, so the easiest to get next (hidden ones left out). */
+    @Query(
+        """SELECT a.appId, a.apiName, a.displayName, a.description, a.iconGrayUrl AS iconUrl, a.unlockTime, a.globalPercent, g.name AS gameName
+           FROM achievements a JOIN games g ON g.appId = a.appId
+           WHERE a.achieved = 0 AND a.hidden = 0 AND a.globalPercent >= 0
+           ORDER BY a.globalPercent DESC LIMIT :limit"""
+    )
+    fun observeNextBest(limit: Int): Flow<List<AchievementWithGame>>
+
+    /** Every achievement's rarity and whether it's unlocked (for the rarity chart). */
+    @Query("SELECT globalPercent AS percent, achieved FROM achievements WHERE globalPercent >= 0")
+    fun observeRarityPoints(): Flow<List<RarityPoint>>
+
     @Query(
         """SELECT COUNT(*) AS games,
                   COALESCE(SUM(CASE WHEN unlockedAchievements > 0 THEN 1 ELSE 0 END), 0) AS startedGames,

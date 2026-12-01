@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Single source of truth for the version: bump it to publish an update (see release workflow). */
-val appVersion = "1.25.0"
+val appVersion = "1.26.0"
 
 /** 1.2.3 -> 10203, so versionCode always grows with versionName. */
 fun versionCodeOf(name: String): Int =
@@ -99,4 +99,6 @@ dependencies {
     implementation(libs.haze)
     // Installs the startup profile (src/main/baseline-prof.txt) so the app starts faster from the first launch.
     implementation(libs.androidx.profileinstaller)
+    // Guides open in an in-app browser sheet (Custom Tabs).
+    implementation(libs.androidx.browser)
 }

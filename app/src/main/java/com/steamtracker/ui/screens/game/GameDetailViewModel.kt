@@ -36,7 +36,27 @@ data class GameDetailUiState(
     val expanded: String? = null,
     val pinned: Set<String> = emptySet(),
     val friends: FriendsState = FriendsState.Idle,
+    /** Rough time left to 100% at the player's own pace (null when there's too little to go on). */
+    val estimateMinutes: Int? = null,
 )
+
+/**
+ * Time to 100% from the player's own pace (minutes per unlock so far), with each locked achievement
+ * weighted by how much rarer it is than the ones already unlocked.
+ */
+fun estimateToPerfect(game: Game?, list: List<Achievement>): Int? {
+    if (game == null || game.playtimeMinutes < 60) return null
+    val got = list.filter { it.achieved }
+    val left = list.filter { !it.achieved }
+    if (got.size < 3 || left.isEmpty()) return null
+    val pace = game.playtimeMinutes.toDouble() / got.size
+    val typical = got.mapNotNull { it.globalPercent.takeIf { p -> p > 0 } }.sorted().let { if (it.isEmpty()) 50.0 else it[it.size / 2] }
+    val weight = left.sumOf { a ->
+        val p = a.globalPercent.takeIf { it > 0 } ?: typical
+        kotlin.math.sqrt(typical / p.coerceAtLeast(0.5)).coerceIn(0.5, 4.0)
+    }
+    return (pace * weight).toInt()
+}
 
 /** Friends who own this game, loaded the first time a row is opened. */
 sealed interface FriendsState {
@@ -76,6 +96,7 @@ class GameDetailViewModel(
             expanded = ctl.expanded,
             pinned = pinned,
             friends = fr,
+            estimateMinutes = estimateToPerfect(game, list),
             bannerIcons = list.filter { it.achieved && it.iconUrl.isNotBlank() }
                 .sortedBy { if (it.globalPercent < 0) 101.0 else it.globalPercent }
                 .take(10)

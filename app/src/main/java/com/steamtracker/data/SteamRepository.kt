@@ -134,6 +134,8 @@ class SteamRepository(
     fun observeRareCounts() = dao.observeRareCounts().map { list -> list.associate { it.appId to it.rare } }
     fun observeRarest(limit: Int = 25) = dao.observeRarestUnlocked(limit)
     fun observeRecent(limit: Int = 25) = dao.observeRecentUnlocks(limit)
+    fun observeNextBest(limit: Int = 10) = dao.observeNextBest(limit)
+    fun observeRarityPoints() = dao.observeRarityPoints()
 
     /** True when users can sign in with only their profile (no API key of their own). */
     val canSignInWithoutKey: Boolean get() = helperApi != null

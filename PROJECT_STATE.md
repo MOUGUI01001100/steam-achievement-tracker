@@ -250,6 +250,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   repository `onPerfected`, `ui/feel/Celebration.kt` with confetti); predictive back (manifest flag + shrink pop
   transition); skeleton loading (shimmer for the library, first sync rows and every SteamImage).
 
+- [x] 1.26.0 (AAA batch 3): guides open in a Custom Tabs sheet in the app (androidx.browser); Stats › "Next best"
+  (locked, not hidden, highest % of players, `observeNextBest`) and "How rare your unlocks are" chart
+  (`observeRarityPoints`, 6 rarity bands); game page "About N h to 100% at your pace" (`estimateToPerfect`).
+  SteamImage stops shining on load errors.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
