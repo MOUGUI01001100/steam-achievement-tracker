@@ -86,6 +86,7 @@ import com.steamtracker.ui.components.ProgressRing
 import com.steamtracker.ui.components.SearchField
 import com.steamtracker.ui.components.SteamImage
 import com.steamtracker.ui.components.Ui
+import com.steamtracker.ui.components.rememberGlassBackdrop
 import com.steamtracker.ui.components.squishy
 import com.steamtracker.ui.formatPlaytime
 import com.steamtracker.ui.theme.AppTheme
@@ -130,7 +131,9 @@ fun LibraryScreen(
     val home = listTune.index("home")
     val tint = if (home == HomeStyle.ART_TINT) rememberArtTint(state.nextUp, listTune["tint"]) else Color.Unspecified
     if (home == HomeStyle.ART_TINT) ArtTintBackground(tint, listTune["tintReach"])
-    if (home == HomeStyle.GLASS_HERO && !showSearch) GlassHeroBackdrop(state.nextUp, list, listTune)
+    // Glass hero: the big art is recorded so the card's liquid glass bends it as it glides over.
+    val heroArt = rememberGlassBackdrop()
+    if (home == HomeStyle.GLASS_HERO && !showSearch) GlassHeroBackdrop(state.nextUp, list, listTune, heroArt)
     // iOS 26: search and the avatar float at the top (liquid glass over the page), the large title scrolls.
     val totals = state.totals
     val progress = totals?.takeIf { it.total > 0 }?.let { it.unlocked.toFloat() / it.total } ?: 0f
@@ -171,7 +174,7 @@ fun LibraryScreen(
                 item(key = "nextUp") {
                     val open = { onGameClick(game.appId) }
                     when (home) {
-                        HomeStyle.GLASS_HERO -> GlassHeroCard(game, state.nowPlaying, listTune, open, Modifier.padding(bottom = 18.dp))
+                        HomeStyle.GLASS_HERO -> GlassHeroCard(game, state.nowPlaying, listTune, open, Modifier.padding(bottom = 18.dp), pageArt = heroArt)
                         HomeStyle.ART_TINT -> ArtTintHero(game, state.nowPlaying, tint, listTune, open, Modifier.padding(bottom = 18.dp))
                         HomeStyle.CARDS -> Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             CardsContinue(game, state.nowPlaying, listTune, open)

@@ -1,5 +1,10 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.data.local.heroUrl
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.steamtracker.ui.components.glassBackdropSource
+import com.steamtracker.ui.components.rememberGlassBackdrop
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -101,7 +106,14 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
             val cardGame = sample.firstOrNull { !it.isPerfect } ?: sample.firstOrNull()
             if (tune.home != 0 && cardPreview && cardGame != null) {
                 when (tune.home) {
-                    HomeStyle.GLASS_HERO -> GlassHeroCard(cardGame, false, tune.with(mapOf("heroTop" to 0f)), onClick = {})
+                    HomeStyle.GLASS_HERO -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+                        // The art as it sits behind the Library page, with the glass card bending it.
+                        val bd = rememberGlassBackdrop()
+                        Box(Modifier.matchParentSize().glassBackdropSource(bd)) {
+                            AsyncImage(cardGame.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                        GlassHeroCard(cardGame, false, tune.with(mapOf("heroTop" to 0f)), onClick = {}, modifier = Modifier.padding(vertical = 34.dp, horizontal = 14.dp), pageArt = bd)
+                    }
                     HomeStyle.ART_TINT -> ArtTintHero(cardGame, false, rememberArtTint(cardGame, tune["tint"]), tune, onClick = {})
                     else -> CardsContinue(cardGame, false, tune, onClick = {})
                 }

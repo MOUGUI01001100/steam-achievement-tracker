@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
@@ -100,27 +102,38 @@ private fun Game.leftCount() = (totalAchievements - unlockedAchievements).coerce
 
 // ---------------------------------------------------------------- iOS 26 · Glass hero
 
-/** The art behind the top of the page; moves up at half speed and fades as the list scrolls. */
+/**
+ * The art behind the top of the page, recorded into [backdrop] so the glass card bends it (like the
+ * tab bar). Settings › Home style › "When you scroll": the image stays (the card glides over it),
+ * moves slower than the list (parallax), or scrolls away and fades.
+ */
 @Composable
-fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune) {
+fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune, backdrop: GlassBackdrop?) {
     if (game == null) return
     val bg = AppTheme.colors.bg
     val height = tune["heroH"].dp
+    val mode = tune.index("heroScroll") // 0 stays · 1 parallax · 2 scrolls away
     val scroll by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE } }
     Box(
         Modifier
             .fillMaxWidth()
             .height(height)
-            .graphicsLayer {
-                translationY = if (scroll == Float.MAX_VALUE) -size.height else -scroll * 0.5f
-                alpha = if (scroll == Float.MAX_VALUE) 0f else (1f - scroll / size.height).coerceIn(0f, 1f)
-            },
+            // Offset (layout) rather than a graphics layer, so the glass knows where the art is.
+            .offset { IntOffset(0, if (mode == 1) -(minOf(scroll, 4000f) * 0.35f).roundToInt() else 0) }
+            .then(
+                if (mode == 2) Modifier.graphicsLayer {
+                    translationY = if (scroll == Float.MAX_VALUE) -size.height else -scroll * 0.5f
+                    alpha = if (scroll == Float.MAX_VALUE) 0f else (1f - scroll / size.height).coerceIn(0f, 1f)
+                } else Modifier,
+            )
+            .glassBackdropSource(backdrop),
     ) {
         AsyncImage(
             model = game.heroUrl, contentDescription = null, contentScale = ContentScale.Crop,
-            error = null, modifier = Modifier.fillMaxSize(),
+            alignment = BiasAlignment(0f, tune["heroFocus"] * 2f - 1f),
+            modifier = Modifier.fillMaxSize(),
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 1f to bg)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(tune["heroFadeFrom"] to Color.Transparent, 1f to bg)))
     }
 }
 
@@ -141,14 +154,15 @@ fun GlassHeroHeader(totals: LibraryTotals?, modifier: Modifier = Modifier) {
 }
 
 /**
- * The floating glass "Now playing" card. Its glass is real liquid glass over the game's art (the art
- * is recorded inside the card, the panel is its sibling), tuned in Settings › Game list › Home style.
+ * The floating "Now playing" card: true liquid glass (like the tab bar) over the big art behind the
+ * page ([pageArt]), so as the list scrolls the card glides across the art and bends it. Without
+ * liquid glass (off, or Android 12) it shows its own blurred copy of the art instead.
  */
 @Composable
-fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -> Unit, modifier: Modifier = Modifier, pageArt: GlassBackdrop? = null) {
     val radius = tune["heroRadius"].dp
-    val art = rememberGlassBackdrop()
     val look = heroLook(tune)
+    val liquid = tune.on("heroLiquid") && pageArt != null
     Box(
         modifier
             .fillMaxWidth()
@@ -156,14 +170,11 @@ fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -
             .clip(RoundedCornerShape(radius))
             .tap(onClick),
     ) {
-        Box(Modifier.matchParentSize().glassBackdropSource(art)) {
-            AsyncImage(
-                game.heroUrl, null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().then(if (tune.on("heroLiquid")) Modifier else Modifier.blur(36.dp)),
-            )
+        if (!liquid) {
+            AsyncImage(game.heroUrl, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize().blur(36.dp))
         }
         Row(
-            Modifier.fillMaxWidth().heroGlass(art, radius, tune, look).padding(horizontal = 18.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().heroGlass(if (liquid) pageArt else null, radius, tune, look).padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
