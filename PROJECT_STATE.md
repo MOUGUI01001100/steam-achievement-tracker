@@ -234,6 +234,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.23.1: Glass hero art scrolls with the page by default (heroScroll: Scrolls / Stays / Parallax / Fades);
   still recorded so the card's liquid glass bends it.
 
+- [x] 1.23.2: Glass hero picture no longer vanishes once the title scrolls off (scroll distance now sums the
+  remembered sizes of the items above the first visible one).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
