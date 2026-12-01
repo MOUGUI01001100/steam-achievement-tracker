@@ -1,5 +1,7 @@
 package com.steamtracker.ui.navigation
 
+import com.steamtracker.ui.screens.health.CrashReportsScreen
+import com.steamtracker.ui.screens.health.SyncHealthScreen
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -55,6 +57,8 @@ import dev.chrisbanes.haze.hazeSource
 
 private object Routes {
     const val LIBRARY = "library"
+    const val SYNC_HEALTH = "settings/sync"
+    const val CRASHES = "settings/crashes"
     const val STATS = "stats"
     const val SETTINGS = "settings"
     const val GAME = "game/{appId}"
@@ -97,7 +101,7 @@ private fun MainScaffold() {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     // The navigation bar settings keep the tab bar on screen as a live preview.
-    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS) Routes.SETTINGS else route) }
+    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS || route == Routes.SYNC_HEALTH || route == Routes.CRASHES) Routes.SETTINGS else route) }
 
     CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur, LocalFloatingBar provides floating, LocalOverlayHost provides overlays) {
         Box(Modifier.fillMaxSize()) {
@@ -150,9 +154,16 @@ private fun AppNavHost(navController: NavHostController) {
         }
         composable(Routes.STATS) { StatsScreen(onGameClick = { navController.navigate(Routes.game(it)) }) }
         composable(Routes.SETTINGS) {
-            SettingsScreen(onNavBar = { navController.navigate(Routes.NAVBAR) }, onGameList = { navController.navigate(Routes.LIST_SETTINGS) })
+            SettingsScreen(
+                onNavBar = { navController.navigate(Routes.NAVBAR) },
+                onGameList = { navController.navigate(Routes.LIST_SETTINGS) },
+                onSyncHealth = { navController.navigate(Routes.SYNC_HEALTH) },
+                onCrashes = { navController.navigate(Routes.CRASHES) },
+            )
         }
         composable(Routes.LIST_SETTINGS) { GameListSettingsScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.SYNC_HEALTH) { SyncHealthScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.CRASHES) { CrashReportsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.NAVBAR) { NavBarSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.GAME, arguments = listOf(navArgument("appId") { type = NavType.IntType })) { entry ->
             GameDetailScreen(appId = entry.arguments?.getInt("appId") ?: 0, onBack = { navController.popBackStack() })

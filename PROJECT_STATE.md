@@ -240,6 +240,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.23.3: Lahcen's values of 1/12/2026 02:23 are the Game list defaults (Glass hero home, Fades scroll,
   glass tint 0.06 / refraction 40.5 / bezel 40, 100% games last, faster medallion breathing, no sheen, …).
 
+- [x] 1.24.0 (AAA batch 1): offline/freshness line on Library ("Updated x ago" / "Offline · showing saved games");
+  crash log saved on the phone (`data/health/CrashLog.kt`, Settings › Crash reports, share); Settings › Sync health
+  (`SyncHealthStore`: last read, games read, refused games with reasons, unread / no-achievement counts, refresh
+  everything); list content types; startup profile (`src/main/baseline-prof.txt` + profileinstaller).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

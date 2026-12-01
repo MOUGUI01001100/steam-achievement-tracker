@@ -2,6 +2,8 @@ package com.steamtracker.data
 
 import com.steamtracker.data.account.Account
 import com.steamtracker.data.account.AccountStore
+import com.steamtracker.data.health.GameProblem
+import com.steamtracker.data.health.SyncHealthStore
 import com.steamtracker.data.local.Achievement
 import com.steamtracker.data.local.Game
 import com.steamtracker.data.local.SteamDao
@@ -43,6 +45,8 @@ class SteamRepository(
     private val accounts: AccountStore,
     /** App-lifetime scope so a sync survives screen changes. */
     private val scope: CoroutineScope,
+    /** Settings › Sync health. */
+    private val health: SyncHealthStore? = null,
 ) {
     val account: StateFlow<Account?> = accounts.account
 
@@ -56,6 +60,8 @@ class SteamRepository(
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
     private val syncMutex = Mutex()
+    /** Games Steam only partly answered for during the current sync (for Sync health). */
+    private val syncNotes = java.util.Collections.synchronizedList(mutableListOf<GameProblem>())
     private var syncJob: Job? = null
 
     /** Starts a background sync unless one is already running. */
@@ -113,6 +119,12 @@ class SteamRepository(
     }
 
     fun observeLibrary() = dao.observeGamesWithAchievements()
+
+    /** Every stored game, including ones not read yet and ones without achievements (Sync health). */
+    suspend fun allStoredGames() = dao.getAllGames()
+
+    /** Re-reads everything (Sync health › Refresh everything). */
+    fun fullRefresh() = startSync(full = true)
     fun observeGame(appId: Int) = dao.observeGame(appId)
     fun observeAchievements(appId: Int) = dao.observeAchievements(appId)
     fun observeTotals() = dao.observeTotals()
@@ -284,6 +296,8 @@ class SteamRepository(
                 // A full refresh also re-reads shared games added by hand.
                 (if (full) keptShared.filter { it !in recentIds }.mapNotNull { existing[it]?.toDto() } else emptyList())
             var done = 0
+            syncNotes.clear()
+            val problems = java.util.Collections.synchronizedList(mutableListOf<GameProblem>())
             val progressLock = Mutex()
             show(SyncState.Running(0, toFetch.size))
             val permits = Semaphore(PARALLEL_REQUESTS)
@@ -299,6 +313,7 @@ class SteamRepository(
                             throw e
                         } catch (e: Exception) {
                             progressLock.withLock { failed++; if (firstError == null) firstError = e }
+                            problems += GameProblem(dto.appId, dto.name, e.userMessage())
                         }
                         progressLock.withLock {
                             done++
@@ -310,11 +325,20 @@ class SteamRepository(
             // Only a sync where every game failed counts as failed (e.g. no connection).
             firstError?.let { if (failed == toFetch.size) throw it }
             accounts.save(account.copy(lastSync = System.currentTimeMillis()))
+            if (toFetch.isEmpty()) health?.setOffline(false)
+            else health?.save(
+                com.steamtracker.data.health.SyncReport(
+                    at = System.currentTimeMillis(), checked = toFetch.size, read = toFetch.size - failed,
+                    problems = problems.toList() + syncNotes.toList(), offline = false, error = null,
+                ),
+            )
             show(SyncState.Idle)
         } catch (e: kotlinx.coroutines.CancellationException) {
             show(SyncState.Idle)
             throw e
         } catch (e: Exception) {
+            // Can't reach Steam: the saved library stays on screen, marked offline.
+            health?.setOffline(e is SteamException.Network || e.cause is java.io.IOException, e.userMessage())
             show(SyncState.Failed(e.userMessage()))
         } finally {
             syncMutex.unlock()
@@ -390,6 +414,7 @@ class SteamRepository(
         } catch (e: SteamException) {
             if (before != null && before.totalAchievements > 0) throw e
             playerFailed = true
+            syncNotes += GameProblem(dto.appId, dto.name, "Steam refused your achievement list for this game (${e.userMessage()}). Shown as 0 unlocked; tried again next sync.")
             emptyList()
         }
         // Global percentages need no key, so they always go straight to Steam.

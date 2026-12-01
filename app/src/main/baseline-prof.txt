@@ -1,0 +1,4 @@
+# Startup profile: these classes are compiled ahead of time on install, so the first launch and the
+# first scroll are fast (no JIT warm-up). Compose, Coil and Room ship their own profiles.
+HSPLcom/steamtracker/**->**(**)**
+Lcom/steamtracker/**;

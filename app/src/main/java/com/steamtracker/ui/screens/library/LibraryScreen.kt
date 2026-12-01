@@ -1,5 +1,8 @@
 package com.steamtracker.ui.screens.library
 
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -157,7 +160,7 @@ fun LibraryScreen(
             contentPadding = PaddingValues(start = Ui.ScreenPadding, end = Ui.ScreenPadding, top = top + 62.dp, bottom = Ui.TabBarSpace),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(key = "header") {
+            item(key = "header", contentType = "header") {
                 when (home) {
                     HomeStyle.ART_TINT -> ArtTintHeader(state.account?.personaName, Modifier.padding(bottom = 16.dp), greet = listTune.on("tintGreet"))
                     HomeStyle.GLASS_HERO -> if (showSearch) Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
@@ -165,6 +168,9 @@ fun LibraryScreen(
                     HomeStyle.CARDS -> CardsHeader(onSearch = { searchOpen = true }, gameCount = state.libraryCount, modifier = Modifier.padding(bottom = 14.dp))
                     else -> Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
                 }
+            }
+            if (!showSearch) item(key = "status", contentType = "status") {
+                FreshnessLine(state.account?.lastSync ?: 0L, Modifier.padding(start = 4.dp, bottom = 12.dp))
             }
             if (showSearch) {
                 item(key = "search") { SearchField(state.query, viewModel::onQueryChange, "Search games", Modifier.padding(bottom = 14.dp)) }
@@ -211,7 +217,7 @@ fun LibraryScreen(
                     )
                 }
             }
-            itemsIndexed(rows, key = { _, g -> g.appId }) { index, game ->
+            itemsIndexed(rows, key = { _, g -> g.appId }, contentType = { _, g -> if (g.isPerfect) "perfect" else "game" }) { index, game ->
                 GameListItem(
                     game, state.rareByApp[game.appId] ?: 0, listTune, index, rows.size,
                     onClick = { onGameClick(game.appId) },
@@ -319,4 +325,22 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
     }
 }
 
-
+/** "Updated 2 min ago", or "Offline · showing saved games" when Steam can't be reached. */
+@Composable
+private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    val report by appContainer().syncHealth.report.collectAsState()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
+    val offline = report?.offline == true
+    val text = when {
+        offline -> "Offline · showing saved games"
+        lastSync <= 0L -> return
+        now - lastSync < 60_000 -> "Updated just now"
+        else -> "Updated " + android.text.format.DateUtils.getRelativeTimeSpanString(lastSync, now, android.text.format.DateUtils.MINUTE_IN_MILLIS)
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(if (offline) Color(0xFFFF9F0A) else c.successFill))
+        Text(text, style = AppTheme.type.footnote, color = c.muted)
+    }
+}
