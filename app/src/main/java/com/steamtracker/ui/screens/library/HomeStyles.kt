@@ -104,24 +104,27 @@ private fun Game.leftCount() = (totalAchievements - unlockedAchievements).coerce
 
 /**
  * The art behind the top of the page, recorded into [backdrop] so the glass card bends it (like the
- * tab bar). Settings › Home style › "When you scroll": the image stays (the card glides over it),
- * moves slower than the list (parallax), or scrolls away and fades.
+ * tab bar). Settings › Home style › "When you scroll": the image scrolls with the page (default),
+ * stays (the card glides over it), moves slower than the list (parallax), or scrolls away and fades.
  */
 @Composable
 fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune, backdrop: GlassBackdrop?) {
     if (game == null) return
     val bg = AppTheme.colors.bg
     val height = tune["heroH"].dp
-    val mode = tune.index("heroScroll") // 0 stays · 1 parallax · 2 scrolls away
+    val mode = tune.index("heroScroll") // 0 scrolls with the page · 1 stays · 2 parallax · 3 scrolls away and fades
     val scroll by remember { derivedStateOf { if (list.firstVisibleItemIndex == 0) list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE } }
     Box(
         Modifier
             .fillMaxWidth()
             .height(height)
             // Offset (layout) rather than a graphics layer, so the glass knows where the art is.
-            .offset { IntOffset(0, if (mode == 1) -(minOf(scroll, 4000f) * 0.35f).roundToInt() else 0) }
+            .offset {
+                val past = minOf(scroll, 10_000f)
+                IntOffset(0, when (mode) { 0 -> -past.roundToInt(); 2 -> -(past * 0.35f).roundToInt(); else -> 0 })
+            }
             .then(
-                if (mode == 2) Modifier.graphicsLayer {
+                if (mode == 3) Modifier.graphicsLayer {
                     translationY = if (scroll == Float.MAX_VALUE) -size.height else -scroll * 0.5f
                     alpha = if (scroll == Float.MAX_VALUE) 0f else (1f - scroll / size.height).coerceIn(0f, 1f)
                 } else Modifier,
