@@ -174,7 +174,10 @@ class SteamRepository(
         val ids = try {
             withApi(key) { it.getFriendIds(key, account.steamId) }
         } catch (e: SteamException.HelperUnavailable) {
-            throw FriendsException("Friend comparison isn't switched on in the sign-in service yet.")
+            // The sign-in service has no friends-list route: read the public friends page instead.
+            runCatching { api.getFriendIdsFromProfile(account.steamId) }.getOrNull()
+                ?.takeIf { it.isNotEmpty() }
+                ?: throw FriendsException("Couldn't read your Steam friends. Check that your friends list is Public on Steam.")
         } catch (e: SteamException.Http) {
             if (e.code == 401 || e.code == 403) throw FriendsException("Your friends list is private on Steam. Set it to Public to compare.") else throw e
         }
