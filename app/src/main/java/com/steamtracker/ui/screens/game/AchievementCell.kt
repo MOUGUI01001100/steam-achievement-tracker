@@ -161,6 +161,7 @@ private fun PinButton(pinned: Boolean, onPin: () -> Unit) {
 private fun Details(a: Achievement, gameName: String, friends: FriendsState) {
     val c = AppTheme.colors
     val uri = LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val query = remember(a.apiName) { "$gameName ${a.displayName} achievement" }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val text = a.description.ifBlank { "No description on Steam yet." }
@@ -175,16 +176,30 @@ private fun Details(a: Achievement, gameName: String, friends: FriendsState) {
         FriendsLine(a, friends)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GuideButton("YouTube", Icons.Rounded.PlayArrow, YouTubeRed, Modifier.weight(1f)) {
-                runCatching { uri.openUri("https://www.youtube.com/results?search_query=" + enc("$query guide")) }
+                openGuide(context, "https://www.youtube.com/results?search_query=" + enc("$query guide")) { uri.openUri(it) }
             }
             GuideButton("Google", Icons.Rounded.Search, GoogleBlue, Modifier.weight(1f)) {
-                runCatching { uri.openUri("https://www.google.com/search?q=" + enc(query)) }
+                openGuide(context, "https://www.google.com/search?q=" + enc(query)) { uri.openUri(it) }
             }
         }
     }
 }
 
 private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+/** Opens a guide in a browser sheet inside the app (Custom Tabs), over the game page. */
+private fun openGuide(context: android.content.Context, url: String, fallback: (String) -> Unit) {
+    runCatching {
+        val height = (context.resources.displayMetrics.heightPixels * 0.88f).toInt()
+        androidx.browser.customtabs.CustomTabsIntent.Builder()
+            .setInitialActivityHeightPx(height, androidx.browser.customtabs.CustomTabsIntent.ACTIVITY_HEIGHT_ADJUSTABLE)
+            .setToolbarCornerRadiusDp(16)
+            .setColorScheme(androidx.browser.customtabs.CustomTabsIntent.COLOR_SCHEME_DARK)
+            .setShowTitle(true)
+            .build()
+            .launchUrl(context, android.net.Uri.parse(url))
+    }.onFailure { runCatching { fallback(url) } }
+}
 
 /** "4.2% of players · Rare" with a bar (gold when rare). */
 @Composable

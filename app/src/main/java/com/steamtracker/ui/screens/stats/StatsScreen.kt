@@ -1,5 +1,14 @@
 package com.steamtracker.ui.screens.stats
 
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -74,6 +83,8 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
             return@LazyColumn
         }
         item { StatsHero(t, Modifier.padding(bottom = 22.dp)) }
+        if (state.rarity.any { it.second > 0 }) item(key = "rarity") { RarityChart(state.rarity, Modifier.padding(bottom = 22.dp)) }
+        achievementGroup("Next best · easiest to get", state.nextBest, showDate = false, onGameClick)
         achievementGroup("Rarest unlocks", state.rarest, showDate = false, onGameClick)
         achievementGroup("Recent unlocks", state.recent, showDate = true, onGameClick)
     }
@@ -118,6 +129,44 @@ private fun LazyListScope.achievementGroup(
                 leading = { SteamImage(a.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp)) },
                 trailing = { RarityPill(a.globalPercent) },
                 onClick = { onGameClick(a.appId) },
+            )
+        }
+    }
+}
+
+/**
+ * How rare your unlocks are: for each rarity band, the share of those achievements (in your games)
+ * that you have. Taller gold bars on the left mean rare achievements are your thing.
+ */
+@Composable
+private fun RarityChart(buckets: List<Pair<Int, Int>>, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    Column(modifier) {
+        GroupTitle("How rare your unlocks are")
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                buckets.forEachIndexed { i, (have, all) ->
+                    val share = if (all > 0) have.toFloat() / all else 0f
+                    val gold = i <= 1
+                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                        Text("${(share * 100).roundToInt()}%", style = AppTheme.type.caption, color = if (gold) Color(0xFFE8B04A) else c.muted)
+                        Box(
+                            Modifier.padding(top = 4.dp).fillMaxWidth().fillMaxHeight(share.coerceIn(0.03f, 1f))
+                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                .background(if (gold) Brush.verticalGradient(listOf(Color(0xFFFFD27A), Color(0xFFB9852C))) else Brush.verticalGradient(listOf(c.primary, c.primary.copy(alpha = 0.6f)))),
+                        )
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                RarityLabels.forEach { Text(it, style = AppTheme.type.caption, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+            }
+            Text(
+                "Share of the achievements in your games that you've unlocked, by how many players have them.",
+                style = AppTheme.type.footnote, color = c.muted,
             )
         }
     }

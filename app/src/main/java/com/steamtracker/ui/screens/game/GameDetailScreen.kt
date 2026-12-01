@@ -96,7 +96,7 @@ fun GameDetailScreen(
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                 ) {
                     item(key = "hero") { Banner(game) }
-                    item(key = "summary") { Summary(game, state.bannerIcons, state.rareCount, pad.padding(top = 4.dp, bottom = 16.dp)) }
+                    item(key = "summary") { Summary(game, state.bannerIcons, state.rareCount, pad.padding(top = 4.dp, bottom = 16.dp), state.estimateMinutes) }
                     item(key = "controls") {
                         Column(pad.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SegmentedControl(AchievementFilter.entries.map { it.label }, state.filter.ordinal, { viewModel.onFilterChange(AchievementFilter.entries[it]) })
@@ -166,7 +166,7 @@ private fun Banner(game: Game) {
 }
 
 @Composable
-private fun Summary(game: Game, icons: List<String>, rare: Int, modifier: Modifier = Modifier) {
+private fun Summary(game: Game, icons: List<String>, rare: Int, modifier: Modifier = Modifier, estimate: Int? = null) {
     val c = AppTheme.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (game.totalAchievements < 0) {
@@ -187,5 +187,18 @@ private fun Summary(game: Game, icons: List<String>, rare: Int, modifier: Modifi
             }
         }
         if (info.isNotEmpty()) Text(info, style = AppTheme.type.footnote, color = c.muted, modifier = Modifier.padding(horizontal = 4.dp))
+        estimate?.let { m ->
+            val h = (m + 30) / 60
+            Text(
+                when {
+                    h < 1 -> "Under an hour to 100% at your pace"
+                    h > 300 -> "300+ hours to 100% at your pace"
+                    else -> "About $h h to 100% at your pace"
+                },
+                style = AppTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                color = c.primary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
     }
 }
