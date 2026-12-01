@@ -220,6 +220,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   Settings › Game list hides options that do nothing for the current choices (`ListSpec.visible`). Rows squish on
   press (`press`), name weight and percent size options.
 
+- [x] 1.22.1: Lahcen's Game list values (1/12/2026) are the code defaults (Art tint home, Glass group list, 128×59
+  art, bar progress, …). Art tint card options: tintReach, tintGlow, tintFocus, tintGreet, tintTag, tintPanel,
+  tintPanelW, tintTitle, tintProgress.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
