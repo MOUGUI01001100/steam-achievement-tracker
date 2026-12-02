@@ -275,6 +275,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   your own marks Missable / Skip (`AchievementTagStore`) with a "Hide skipped" chip; tap an achievement icon for a
   big view (`AchievementViewer`, rare glow).
 
+- [x] 1.30.0: Library — long-press a game for a sheet (pin to top, hide, open on Steam, share); `GameMarks` (pinned
+  first with a pin icon, hidden removed; Settings › Hidden games to show again); pull-to-refresh with the Steam badge
+  (fills while pulling, spins while syncing); tapping the current tab again scrolls to the top (`LocalTabReselect`).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

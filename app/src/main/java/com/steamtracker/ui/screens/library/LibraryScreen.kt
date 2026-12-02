@@ -1,5 +1,17 @@
 package com.steamtracker.ui.screens.library
 
+import com.steamtracker.ui.feel.LocalTabReselect
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import com.steamtracker.ui.i18n.tr
 import androidx.compose.foundation.lazy.items
 import com.steamtracker.ui.feel.shimmer
@@ -130,7 +142,16 @@ fun LibraryScreen(
     val showSearch = searchOpen || state.query.isNotBlank()
     // Concept B1: every game stays in the list (perfect ones with the badge); the perfect row above is a shortcut.
     val listTune by appContainer().listTune.tune.collectAsState()
-    val rows = if (listTune.on("perfectLast")) state.games.sortedBy { it.isPerfect } else state.games
+    val marks = appContainer().gameMarks
+    val pinnedGames by marks.pinned.collectAsState()
+    val hiddenGames by marks.hidden.collectAsState()
+    // Hidden games leave the list (Settings › Hidden games brings them back); pinned games go first.
+    val rows = (if (listTune.on("perfectLast")) state.games.sortedBy { it.isPerfect } else state.games)
+        .filter { it.appId !in hiddenGames }
+        .sortedByDescending { it.appId in pinnedGames }
+    var menuGame by remember { mutableStateOf<Game?>(null) }
+    val reselect = LocalTabReselect.current
+    LaunchedEffect(reselect) { if (reselect > 0) list.animateScrollToItem(0) }
 
     ReportTopBlur(list)
     // Settings › Game list › Home style: what sits behind the page (drawn first, under everything).
@@ -156,7 +177,19 @@ fun LibraryScreen(
             else Text("${(progress * 100).roundToInt()}%", style = AppTheme.type.caption, color = AppTheme.colors.text)
         }
     })
-    PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+    menuGame?.let { g ->
+        GameMenu(
+            g, pinned = g.appId in pinnedGames,
+            onDismiss = { menuGame = null },
+            onPin = { marks.togglePin(g.appId); menuGame = null },
+            onHide = { marks.toggleHidden(g.appId); menuGame = null },
+        )
+    }
+    val pull = rememberPullToRefreshState()
+    PullToRefreshBox(
+        isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize(), state = pull,
+        indicator = { BadgeRefreshIndicator(pull, syncing, Modifier.align(Alignment.TopCenter)) },
+    ) {
         LazyColumn(
             state = list,
             // Room for the floating buttons above the large title.
@@ -228,6 +261,8 @@ fun LibraryScreen(
                 GameListItem(
                     game, state.rareByApp[game.appId] ?: 0, listTune, index, rows.size,
                     onClick = { onGameClick(game.appId) },
+                    onLongClick = { menuGame = game },
+                    pinned = game.appId in pinnedGames,
                     modifier = Modifier.animateItem(fadeInSpec = if (listTune.on("entrance") && listTune.motion) tween(350) else null),
                 )
             }
@@ -375,6 +410,63 @@ private fun SkeletonRow() {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.fillMaxWidth(0.7f).height(14.dp).clip(RoundedCornerShape(7.dp)).shimmer())
             Box(Modifier.fillMaxWidth(0.4f).height(11.dp).clip(RoundedCornerShape(6.dp)).shimmer())
+        }
+    }
+}
+
+/** Pull to refresh: the Steam badge comes down with your finger and spins while syncing. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BadgeRefreshIndicator(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, refreshing: Boolean, modifier: Modifier) {
+    val pull = state.distanceFraction
+    if (pull <= 0f && !refreshing) return
+    val spin = rememberInfiniteTransition(label = "spin")
+    val turn by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "turn")
+    val shown = if (refreshing) 1f else pull.coerceAtMost(1.2f)
+    Box(
+        modifier
+            .statusBarsPadding()
+            .padding(top = (shown * 70).dp)
+            .graphicsLayer {
+                alpha = shown.coerceIn(0f, 1f)
+                scaleX = 0.6f + 0.4f * shown.coerceAtMost(1f)
+                scaleY = scaleX
+                rotationZ = if (refreshing) turn else pull * 300f
+            }
+            .size(46.dp)
+            .clip(CircleShape)
+            .background(AppTheme.colors.surface)
+            .padding(8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BadgeProgress(if (refreshing) 1f else pull.coerceAtMost(1f), 26.dp)
+    }
+}
+
+/** Long-press on a game: pin it to the top, hide it, open it on Steam, or share it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: () -> Unit, onHide: () -> Unit) {
+    val c = AppTheme.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val haptic = com.steamtracker.ui.feel.haptics()
+    LaunchedEffect(Unit) { haptic.strong() }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                SteamImage(game.headerUrl, null, Modifier.size(84.dp, 40.dp), shape = RoundedCornerShape(8.dp))
+                Text(game.name, style = AppTheme.type.headline, color = c.text, maxLines = 2)
+            }
+            ListRow(title = if (pinned) "Unpin" else "Pin to top", icon = com.steamtracker.ui.screens.game.PinIcon, iconColor = Color(0xFFE8B04A), onClick = onPin, chevron = false)
+            ListRow(title = "Hide from list", subtitle = "Bring it back in Settings › Hidden games", icon = Icons.Rounded.Close, iconColor = c.tileOrange, onClick = onHide, chevron = false)
+            ListRow(title = "Open on Steam", icon = Icons.Rounded.ShoppingCart, iconColor = c.tileIndigo, onClick = {
+                runCatching { uri.openUri("https://store.steampowered.com/app/${game.appId}") }; onDismiss()
+            }, chevron = false)
+            ListRow(title = "Share", icon = Icons.Rounded.Share, iconColor = c.tileTeal, onClick = {
+                scope.launch { runCatching { com.steamtracker.ui.share.ShareCard.shareGame(context, game, 0) } }; onDismiss()
+            }, chevron = false)
         }
     }
 }

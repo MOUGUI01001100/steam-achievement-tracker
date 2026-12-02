@@ -1,5 +1,7 @@
 package com.steamtracker.ui.navigation
 
+import androidx.compose.runtime.mutableIntStateOf
+import com.steamtracker.ui.feel.LocalTabReselect
 import com.steamtracker.ui.i18n.LocalLang
 import com.steamtracker.ui.i18n.Lang
 import androidx.compose.ui.unit.dp
@@ -78,6 +80,7 @@ private object Routes {
     const val LIBRARY = "library"
     const val SYNC_HEALTH = "settings/sync"
     const val CRASHES = "settings/crashes"
+    const val HIDDEN = "settings/hidden"
     const val STATS = "stats"
     const val SETTINGS = "settings"
     const val GAME = "game/{appId}"
@@ -137,7 +140,9 @@ private fun MainScaffold() {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     // The navigation bar settings keep the tab bar on screen as a live preview.
-    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS || route == Routes.SYNC_HEALTH || route == Routes.CRASHES) Routes.SETTINGS else route) }
+    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS || route == Routes.SYNC_HEALTH || route == Routes.CRASHES || route == Routes.HIDDEN) Routes.SETTINGS else route) }
+    // Tapping the current tab again scrolls its page to the top.
+    var reselect by remember { mutableIntStateOf(0) }
 
     CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur, LocalFloatingBar provides floating, LocalOverlayHost provides overlays) {
         Box(Modifier.fillMaxSize()) {
@@ -150,7 +155,7 @@ private fun MainScaffold() {
                         else Modifier.background(AppTheme.colors.bg).hazeSource(hazeState),
                     ),
             ) {
-                AppNavHost(navController)
+                CompositionLocalProvider(LocalTabReselect provides reselect) { AppNavHost(navController) }
             }
             // iOS 26 scroll edge: blurred, fading band under the status bar once the page has scrolled.
             TopEdgeBlur(backdrop, visible = topBlur.scrolled, modifier = Modifier.align(Alignment.TopCenter))
@@ -160,7 +165,7 @@ private fun MainScaffold() {
                 GlassTabBar(
                     items = tabs.map { it.second },
                     selectedIndex = tabIndex,
-                    onSelect = { navController.navigateToTab(tabs[it].first) },
+                    onSelect = { if (it == tabIndex) reselect++ else navController.navigateToTab(tabs[it].first) },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -232,11 +237,13 @@ private fun AppNavHost(navController: NavHostController) {
                 onGameList = { navController.navigate(Routes.LIST_SETTINGS) },
                 onSyncHealth = { navController.navigate(Routes.SYNC_HEALTH) },
                 onCrashes = { navController.navigate(Routes.CRASHES) },
+                onHidden = { navController.navigate(Routes.HIDDEN) },
             )
         }
         composable(Routes.LIST_SETTINGS) { GameListSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.SYNC_HEALTH) { SyncHealthScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.CRASHES) { CrashReportsScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.HIDDEN) { com.steamtracker.ui.screens.health.HiddenGamesScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.NAVBAR) { NavBarSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.GAME, arguments = listOf(navArgument("appId") { type = NavType.IntType })) { entry ->
             CompositionLocalProvider(LocalNavScope provides this) {
