@@ -1,6 +1,6 @@
 {
   "navbar": {
-    "revision": 1,
+    "revision": 2,
     "dark": {
       "refraction": 50,
       "bezel": 40,
@@ -72,10 +72,10 @@
       "roundBezel": 19,
       "roundBlur": 1,
       "menuGlass": 1,
-      "menuTint": 0.2,
+      "menuTint": 0.5,
       "menuRefraction": 30,
       "menuBezel": 20,
-      "menuBlur": 1,
+      "menuBlur": 8,
       "alertGlass": 1,
       "alertTint": 0.2,
       "alertRefraction": 35.5,

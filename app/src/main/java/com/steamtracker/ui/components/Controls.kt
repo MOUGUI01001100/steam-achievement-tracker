@@ -230,8 +230,13 @@ fun GlassMenuPanel(backdrop: GlassBackdrop?, modifier: Modifier = Modifier, anim
     val shape = RoundedCornerShape(tune.menuRadius.dp)
     val look = tune.glassLook().copy(refraction = tune.menuRefraction.dp, bezel = tune.menuBezel.dp, blur = tune.menuBlur.dp, zoom = 1f)
     val appear = remember { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 380f)) }
-    MaterialTheme(typography = MaterialTheme.typography.copy(labelLarge = AppTheme.type.body)) {
+    LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 900f)) }
+    // Item text: 16 sp medium, with a soft shadow so it reads over busy pictures.
+    val itemText = AppTheme.type.body.copy(
+        fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+        shadow = if (AppTheme.colors.isDark) androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(0f, 1f), 6f) else null,
+    )
+    MaterialTheme(typography = MaterialTheme.typography.copy(labelLarge = itemText)) {
         Column(
             modifier
                 .graphicsLayer {
@@ -241,12 +246,14 @@ fun GlassMenuPanel(backdrop: GlassBackdrop?, modifier: Modifier = Modifier, anim
                     scaleY = 0.4f + 0.6f * a
                     alpha = a.coerceIn(0f, 1f)
                 }
-                .widthIn(min = 200.dp, max = 280.dp)
+                // As wide as the longest item (not a fixed big box).
+                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .widthIn(min = 150.dp, max = 260.dp)
                 .shadow(tune.menuShadow.dp, shape)
                 .clip(shape)
                 .popupGlass(backdrop, tune.menuRadius.dp, look, tune.menuTint, tune.menuSheen, tune.menuRim)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
-                .padding(vertical = 6.dp),
+                .padding(vertical = 4.dp),
             content = content,
         )
     }
