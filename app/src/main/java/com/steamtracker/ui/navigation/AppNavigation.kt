@@ -1,5 +1,13 @@
 package com.steamtracker.ui.navigation
 
+import com.steamtracker.ui.components.GlassIconButton
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import com.steamtracker.ui.feel.ScrollTopState
+import com.steamtracker.ui.feel.LocalScrollTop
 import androidx.compose.runtime.mutableIntStateOf
 import com.steamtracker.ui.feel.LocalTabReselect
 import com.steamtracker.ui.i18n.LocalLang
@@ -143,6 +151,7 @@ private fun MainScaffold() {
     val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS || route == Routes.SYNC_HEALTH || route == Routes.CRASHES || route == Routes.HIDDEN) Routes.SETTINGS else route) }
     // Tapping the current tab again scrolls its page to the top.
     var reselect by remember { mutableIntStateOf(0) }
+    val scrollTop = remember { ScrollTopState() }
 
     CompositionLocalProvider(LocalHazeState provides (if (backdrop == null) hazeState else null), LocalGlassBackdrop provides backdrop, LocalTopBlur provides topBlur, LocalFloatingBar provides floating, LocalOverlayHost provides overlays) {
         Box(Modifier.fillMaxSize()) {
@@ -155,7 +164,7 @@ private fun MainScaffold() {
                         else Modifier.background(AppTheme.colors.bg).hazeSource(hazeState),
                     ),
             ) {
-                CompositionLocalProvider(LocalTabReselect provides reselect) { AppNavHost(navController) }
+                CompositionLocalProvider(LocalTabReselect provides reselect, LocalScrollTop provides scrollTop) { AppNavHost(navController) }
             }
             // iOS 26 scroll edge: blurred, fading band under the status bar once the page has scrolled.
             TopEdgeBlur(backdrop, visible = topBlur.scrolled, modifier = Modifier.align(Alignment.TopCenter))
@@ -169,6 +178,8 @@ private fun MainScaffold() {
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
+            // Back to top: a liquid glass circle that pops out beside the tab bar once the list is scrolled.
+            if (tabIndex >= 0) BackToTopButton(scrollTop.visible, onClick = { reselect++ }, modifier = Modifier.align(Alignment.BottomEnd))
             // Liquid glass menus and alerts, above everything.
             UpdatePrompt()
             OverlayLayer(overlays)
@@ -259,4 +270,41 @@ private fun NavHostController.navigateToTab(route: String) = navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = true
+}
+
+/**
+ * The back-to-top circle: real liquid glass (it sits beside the page, outside it), next to the tab
+ * bar. It squeezes out of the bar's edge with a soft, wobbly spring and tucks back when not needed.
+ */
+@Composable
+private fun BackToTopButton(visible: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val dark = AppTheme.colors.isDark
+    val tune by appContainer().navTune.flow(dark).collectAsStateWithLifecycle()
+    val haptic = com.steamtracker.ui.feel.haptics()
+    val spring = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.48f, stiffness = 320f)
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (visible) 1f else 0f, spring, label = "top")
+    if (shown <= 0.01f && !visible) return
+    val size = 52.dp
+    Box(
+        modifier
+            .navigationBarsPadding()
+            .padding(end = 14.dp, bottom = tune.bottom.dp + ((tune.height.dp - size) / 2)),
+    ) {
+        CompositionLocalProvider(com.steamtracker.ui.components.LocalInFloatingLayer provides true) {
+            GlassIconButton(
+                Icons.Rounded.KeyboardArrowUp, "Back to top",
+                onClick = { haptic.light(); onClick() },
+                modifier = Modifier
+                    .size(size)
+                    .graphicsLayer {
+                        // Liquid pop: comes out of the bar's edge, stretches wide then settles round.
+                        val s = shown.coerceAtLeast(0f)
+                        translationX = (1f - s) * -60f
+                        scaleX = (0.4f + 0.6f * s) * (1f + (1f - s) * 0.5f)
+                        scaleY = 0.4f + 0.6f * s
+                        alpha = s.coerceIn(0f, 1f)
+                    },
+            )
+        }
+    }
 }
