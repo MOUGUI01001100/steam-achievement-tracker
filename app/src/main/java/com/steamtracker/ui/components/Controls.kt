@@ -1,5 +1,8 @@
 package com.steamtracker.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.MaterialTheme
 import com.steamtracker.ui.i18n.tr
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -205,19 +208,47 @@ fun BoxScope.AppDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, co
             val margin = with(density) { 12.dp.toPx() }
             val x = anchor.left.coerceAtMost(screenW - menuW - margin).coerceAtLeast(margin)
             val y = anchor.bottom + with(density) { 6.dp.toPx() }
-            Column(
+            GlassMenuPanel(
+                backdrop,
                 Modifier
                     .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-                    .onSizeChanged { menuW = it.width }
-                    .widthIn(min = 200.dp, max = 280.dp)
-                    .shadow(tune.menuShadow.dp, shape)
-                    .clip(shape)
-                    .popupGlass(backdrop, tune.menuRadius.dp, look, tune.menuTint, tune.menuSheen, tune.menuRim)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
-                    .padding(vertical = 6.dp),
+                    .onSizeChanged { menuW = it.width },
                 content = content,
             )
         }
+    }
+}
+
+/**
+ * The glass menu itself (used by real menus and by the preview in Glass & blur, so they match):
+ * 200–280 dp wide, items in the body text size, and a liquid pop when it opens: it grows from the
+ * top with a soft overshoot, a little wider than tall at first, then settles.
+ */
+@Composable
+fun GlassMenuPanel(backdrop: GlassBackdrop?, modifier: Modifier = Modifier, animate: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    val tune = buttonTune()
+    val shape = RoundedCornerShape(tune.menuRadius.dp)
+    val look = tune.glassLook().copy(refraction = tune.menuRefraction.dp, bezel = tune.menuBezel.dp, blur = tune.menuBlur.dp, zoom = 1f)
+    val appear = remember { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 380f)) }
+    MaterialTheme(typography = MaterialTheme.typography.copy(labelLarge = AppTheme.type.body)) {
+        Column(
+            modifier
+                .graphicsLayer {
+                    val a = appear.value
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                    scaleX = 0.6f + 0.4f * a + (1f - a).coerceAtLeast(0f) * 0.15f
+                    scaleY = 0.4f + 0.6f * a
+                    alpha = a.coerceIn(0f, 1f)
+                }
+                .widthIn(min = 200.dp, max = 280.dp)
+                .shadow(tune.menuShadow.dp, shape)
+                .clip(shape)
+                .popupGlass(backdrop, tune.menuRadius.dp, look, tune.menuTint, tune.menuSheen, tune.menuRim)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
+                .padding(vertical = 6.dp),
+            content = content,
+        )
     }
 }
 
