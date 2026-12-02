@@ -179,3 +179,24 @@ fun CrashReportsScreen(onBack: () -> Unit) {
         }
     }
 }
+
+/** Settings › Hidden games: games hidden from the list with a long-press; tap to bring one back. */
+@Composable
+fun HiddenGamesScreen(onBack: () -> Unit) {
+    val container = appContainer()
+    val hidden by container.gameMarks.hidden.collectAsState()
+    var games by remember { mutableStateOf<List<Game>>(emptyList()) }
+    LaunchedEffect(hidden) { games = container.repository.allStoredGames().filter { it.appId in hidden }.sortedBy { it.name.lowercase() } }
+    Page("Hidden games", "Long-press a game in your Library to hide it.", onBack) {
+        if (games.isEmpty()) {
+            Group { ListRow(title = "No hidden games") }
+        } else {
+            Group(title = "${games.size} hidden", footer = "Tap a game to show it in your Library again.") {
+                games.forEachIndexed { i, g ->
+                    if (i > 0) GroupDivider(16.dp)
+                    ListRow(title = g.name, value = "Show", onClick = { container.gameMarks.toggleHidden(g.appId) }, chevron = false)
+                }
+            }
+        }
+    }
+}

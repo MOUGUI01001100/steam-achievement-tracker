@@ -1,5 +1,9 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.steamtracker.ui.screens.library
 
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -82,6 +86,8 @@ fun GameListItem(
     count: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    pinned: Boolean = false,
 ) {
     val c = AppTheme.colors
     val perfect = game.isPerfect
@@ -119,7 +125,7 @@ fun GameListItem(
                 },
             )
             .then(if (glass) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = tune["glassRim"]), Color.White.copy(alpha = 0.02f))), shape) else Modifier)
-            .clickable(interaction, indication = null, onClick = onClick),
+            .combinedClickable(interaction, indication = null, onLongClickLabel = "Options", onLongClick = onLongClick, onClick = onClick),
     ) {
         // Backgrounds per style.
         when {
@@ -162,6 +168,8 @@ fun GameListItem(
         ) {
             if (tune.style != 2) Thumb(game, perfect, tune)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (pinned) Icon(com.steamtracker.ui.screens.game.PinIcon, "Pinned", tint = Color(0xFFE8B04A), modifier = Modifier.size(14.dp))
                 Text(
                     game.name,
                     color = if (banner || tune.style == 3) Color.White else c.text,
@@ -175,6 +183,7 @@ fun GameListItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                }
                 Subtitle(game, rare, tune, light = banner || tune.style == 3)
                 if (!perfect && game.unlockedAchievements > 0) {
                     when (tune.progress) {

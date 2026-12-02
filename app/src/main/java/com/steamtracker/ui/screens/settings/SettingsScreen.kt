@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import androidx.compose.material.icons.rounded.Close
 import com.steamtracker.ui.components.SearchField
 import androidx.compose.material.icons.rounded.Warning
 import com.steamtracker.ui.components.SegmentedControl
@@ -67,6 +68,7 @@ fun SettingsScreen(
     onGameList: () -> Unit = {},
     onSyncHealth: () -> Unit = {},
     onCrashes: () -> Unit = {},
+    onHidden: () -> Unit = {},
     viewModel: SettingsViewModel = appViewModel { SettingsViewModel(it.repository, it.updates) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -170,6 +172,15 @@ fun SettingsScreen(
                     else -> null
                 },
                 onClick = onSyncHealth,
+            )
+            GroupDivider(59.dp)
+            val hiddenCount = appContainer().gameMarks.hidden.collectAsState().value.size
+            ListRow(
+                title = "Hidden games",
+                icon = Icons.Rounded.Close,
+                iconColor = c.tileGray,
+                value = if (hiddenCount > 0) "$hiddenCount" else "None",
+                onClick = onHidden,
             )
             GroupDivider(59.dp)
             val context = androidx.compose.ui.platform.LocalContext.current

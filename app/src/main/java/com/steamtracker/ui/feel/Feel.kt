@@ -58,6 +58,9 @@ fun Modifier.sharedArt(appId: Int): Modifier {
     }
 }
 
+/** Goes up by one each time the current tab is tapped again (the page scrolls back to the top). */
+val LocalTabReselect = compositionLocalOf { 0 }
+
 // ------------------------------------------------------------------ skeletons
 
 /** A soft moving shine for placeholders while things load. */
