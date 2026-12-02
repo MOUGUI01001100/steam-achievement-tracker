@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            SteamTrackerTheme {
+            SteamTrackerTheme(accent = com.steamtracker.ui.theme.rememberAccent()) {
                 SteamTrackerRoot()
             }
         }

@@ -27,6 +27,8 @@ class AppContainer(context: Context) {
     val celebrations = CelebrationStore(context)
     /** App language (Settings › Language). */
     val lang = com.steamtracker.ui.i18n.LangStore(context)
+    /** Settings › Accent colour. */
+    val accent = com.steamtracker.ui.theme.AccentStore(context)
     val repository = SteamRepository(
         api = SteamApi(),
         helperApi = BuildConfig.STEAM_PROXY_URL.takeIf { it.isNotBlank() }?.let { SteamApi(it.trimEnd('/')) },

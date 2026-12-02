@@ -228,7 +228,7 @@ fun rememberArtTint(game: Game?, strength: Float): Color {
     return animateColorAsState(target, tween(600), label = "tint").value
 }
 
-private suspend fun dominantColor(context: android.content.Context, url: String): Color? = runCatching {
+internal suspend fun dominantColor(context: android.content.Context, url: String): Color? = runCatching {
     val result = ImageLoader(context).execute(ImageRequest.Builder(context).data(url).allowHardware(false).size(64).build())
     val bmp = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return null
     val small = Bitmap.createScaledBitmap(bmp, 12, 12, true)

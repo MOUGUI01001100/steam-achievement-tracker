@@ -181,9 +181,15 @@ object AppTheme {
 @Composable
 fun SteamTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    /** Settings › Accent colour (null keeps the blue). */
+    accent: Color? = null,
     content: @Composable () -> Unit,
 ) {
-    val c = if (darkTheme) DarkColors else LightColors
+    val base = if (darkTheme) DarkColors else LightColors
+    val c = if (accent == null) base else base.copy(
+        primary = accent,
+        primarySoft = androidx.compose.ui.graphics.lerp(base.bg, accent, if (darkTheme) 0.22f else 0.14f),
+    )
     val scheme = if (darkTheme) {
         darkColorScheme(
             primary = c.primary, onPrimary = Color.White, background = c.bg, surface = c.surface,

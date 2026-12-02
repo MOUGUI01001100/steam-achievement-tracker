@@ -179,7 +179,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
                     TuneSection.Buttons -> Modifier.onGloballyPositioned { buttonsEnd = it.positionInRoot().y + it.size.height }
                     else -> Modifier
                 },
-                title = section.title,
+                title = com.steamtracker.ui.i18n.tr(section.title),
                 footer = when (section) {
                     TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
                     TuneSection.Popups -> "Open the menu or the alert above to see changes. Liquid glass needs Android 13 or newer; otherwise menus use the opacity, corners, border and shadow values."
@@ -296,7 +296,7 @@ private fun TuneSlider(spec: TuneSpec, value: Float, onChange: (Float) -> Unit) 
     val c = AppTheme.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(spec.label, style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
+            Text(com.steamtracker.ui.i18n.tr(spec.label), style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
             Text(spec.format(value), style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.primary)
         }
         Slider(
