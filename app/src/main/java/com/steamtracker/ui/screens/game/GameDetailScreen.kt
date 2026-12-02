@@ -1,5 +1,10 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.steamtracker.ui.screens.game
 
+import androidx.compose.ui.unit.sp
+import com.steamtracker.data.settings.AchievementTag
+import com.steamtracker.ui.components.SearchField
 import kotlinx.coroutines.launch
 import com.steamtracker.ui.share.ShareCard
 import androidx.compose.material.icons.rounded.Share
@@ -80,7 +85,7 @@ fun GameDetailScreen(
     onBack: () -> Unit,
     /** Shown beside the list on a tablet: no floating back/share buttons. */
     embedded: Boolean = false,
-    viewModel: GameDetailViewModel = appViewModel(key = "game-$appId") { GameDetailViewModel(appId, it.repository, it.pins) },
+    viewModel: GameDetailViewModel = appViewModel(key = "game-$appId") { GameDetailViewModel(appId, it.repository, it.pins, it.tags) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val c = AppTheme.colors
@@ -90,6 +95,8 @@ fun GameDetailScreen(
     // Top blur once the art scrolls under the status bar (the back button floats above it).
     ReportTopBlur(list)
 
+    var viewer by remember { mutableStateOf<com.steamtracker.data.local.Achievement?>(null) }
+    viewer?.let { a -> AchievementViewer(a, revealed = a.apiName in state.revealed, onClose = { viewer = null }) }
     Box(Modifier.fillMaxSize()) {
         if (game == null) {
             LoadingState("Loading…")
@@ -104,9 +111,13 @@ fun GameDetailScreen(
                     item(key = "summary") { Summary(game, state.bannerIcons, state.rareCount, pad.padding(top = 4.dp, bottom = 16.dp), state.estimateMinutes) }
                     item(key = "controls") {
                         Column(pad.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SearchField(state.query, viewModel::onQueryChange, "Search achievements")
                             SegmentedControl(AchievementFilter.entries.map { it.label }, state.filter.ordinal, { viewModel.onFilterChange(AchievementFilter.entries[it]) })
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 AchievementSort.entries.forEach { sort -> Chip(sort.label, sort == state.sort, { viewModel.onSortChange(sort) }) }
+                                if (state.tags.values.any { it == AchievementTag.Skip } || state.hideSkipped) {
+                                    Chip("Hide skipped", state.hideSkipped, viewModel::toggleHideSkipped)
+                                }
                             }
                             state.error?.let { Text(it, style = AppTheme.type.subheadline, color = c.danger) }
                         }
@@ -114,18 +125,27 @@ fun GameDetailScreen(
                     if (state.achievements.isEmpty() && !state.refreshing) {
                         item(key = "empty") { EmptyState(Icons.Rounded.Star, "Nothing here", "No achievements match this filter.") }
                     }
-                    itemsIndexed(state.achievements, key = { _, a -> "a-${a.apiName}" }) { index, a ->
-                        GroupCell(index, state.achievements.size, pad.animateItem(), dividerStart = 81.dp) {
-                            AchievementCell(
-                                a = a,
-                                gameName = game.name,
-                                revealed = a.apiName in state.revealed,
-                                expanded = state.expanded == a.apiName,
-                                pinned = a.apiName in state.pinned,
-                                friends = state.friends,
-                                onToggle = { viewModel.toggleExpand(a.apiName) },
-                                onPin = { viewModel.togglePin(a.apiName) },
-                            )
+                    // Pinned, Unlocked, Locked, Hidden: each with a header that sticks while you scroll it.
+                    state.sections.forEach { section ->
+                        stickyHeader(key = "h-${section.title}", contentType = "header") {
+                            SectionBar(section.title, section.items.size)
+                        }
+                        itemsIndexed(section.items, key = { _, a -> "a-${a.apiName}" }, contentType = { _, _ -> "achievement" }) { index, a ->
+                            GroupCell(index, section.items.size, pad.animateItem().then(if (index == section.items.size - 1) Modifier.padding(bottom = 14.dp) else Modifier), dividerStart = 81.dp) {
+                                AchievementCell(
+                                    a = a,
+                                    gameName = game.name,
+                                    revealed = a.apiName in state.revealed,
+                                    expanded = state.expanded == a.apiName,
+                                    pinned = a.apiName in state.pinned,
+                                    friends = state.friends,
+                                    onToggle = { viewModel.toggleExpand(a.apiName) },
+                                    onPin = { viewModel.togglePin(a.apiName) },
+                                    tag = state.tags[a.apiName],
+                                    onTag = { t -> viewModel.toggleTag(a.apiName, t) },
+                                    onIcon = { viewer = a },
+                                )
+                            }
                         }
                     }
                 }
@@ -212,5 +232,18 @@ private fun Summary(game: Game, icons: List<String>, rare: Int, modifier: Modifi
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
+    }
+}
+
+/** "Unlocked · 41": the header of a part of the list; stays at the top while that part scrolls. */
+@Composable
+private fun SectionBar(title: String, count: Int) {
+    val c = AppTheme.colors
+    Row(
+        Modifier.fillMaxWidth().background(c.bg.copy(alpha = 0.94f)).padding(horizontal = Ui.ScreenPadding + 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(com.steamtracker.ui.i18n.tr(title).uppercase(), style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp), color = c.muted, modifier = Modifier.weight(1f))
+        Text("$count", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = c.faint)
     }
 }

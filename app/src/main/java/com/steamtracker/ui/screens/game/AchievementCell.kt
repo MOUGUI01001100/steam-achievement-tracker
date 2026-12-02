@@ -1,5 +1,7 @@
 package com.steamtracker.ui.screens.game
 
+import androidx.compose.ui.unit.sp
+import com.steamtracker.data.settings.AchievementTag
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -80,6 +82,9 @@ fun AchievementCell(
     friends: FriendsState,
     onToggle: () -> Unit,
     onPin: () -> Unit,
+    tag: AchievementTag? = null,
+    onTag: (AchievementTag) -> Unit = {},
+    onIcon: () -> Unit = {},
 ) {
     val c = AppTheme.colors
     val haptic = com.steamtracker.ui.feel.haptics()
@@ -96,6 +101,8 @@ fun AchievementCell(
                 else -> null
             },
             leading = {
+                // Tap the icon to see it big.
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "View big", onClick = onIcon)) {
                 when {
                     secret -> Box(
                         Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceAlt),
@@ -106,14 +113,15 @@ fun AchievementCell(
                     a.iconGrayUrl.isNotBlank() -> SteamImage(a.iconGrayUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp))
                     else -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp), grayscale = true)
                 }
+                }
             },
-            below = belowContent(expanded, a, secret),
+            below = belowContent(expanded, a, secret, tag),
             trailing = trailingContent(expanded, pinned, onPin),
             onClick = { haptic.light(); onToggle() },
             chevron = false,
         )
         AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Details(a, gameName, friends)
+            Details(a, gameName, friends, tag, onTag)
         }
     }
 }
@@ -124,12 +132,13 @@ private fun trailingContent(expanded: Boolean, pinned: Boolean, onPin: () -> Uni
     else -> null
 }
 
-private fun belowContent(expanded: Boolean, a: Achievement, secret: Boolean): (@Composable () -> Unit)? =
+private fun belowContent(expanded: Boolean, a: Achievement, secret: Boolean, tag: AchievementTag?): (@Composable () -> Unit)? =
     if (expanded) null else {
                 {
                     val c = AppTheme.colors
                     Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RarityPill(a.globalPercent)
+                        if (tag != null) TagPill(tag)
                         if (a.achieved) {
                             Icon(Icons.Rounded.CheckCircle, null, tint = c.successFill, modifier = Modifier.size(15.dp))
                             if (a.unlockTime > 0) Text(formatUnixDate(a.unlockTime), style = AppTheme.type.footnote, color = c.muted)
@@ -158,7 +167,7 @@ private fun PinButton(pinned: Boolean, onPin: () -> Unit) {
 }
 
 @Composable
-private fun Details(a: Achievement, gameName: String, friends: FriendsState) {
+private fun Details(a: Achievement, gameName: String, friends: FriendsState, tag: AchievementTag?, onTag: (AchievementTag) -> Unit) {
     val c = AppTheme.colors
     val uri = LocalUriHandler.current
     val query = remember(a.apiName) { "$gameName ${a.displayName} achievement" }
@@ -173,6 +182,23 @@ private fun Details(a: Achievement, gameName: String, friends: FriendsState) {
         }
         if (a.globalPercent >= 0) GlobalBar(a.globalPercent)
         FriendsLine(a, friends)
+        // Your own marks: easy to miss, or not going to do it.
+        if (!a.achieved) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AchievementTag.entries.forEach { t ->
+                val on = tag == t
+                val col = if (t == AchievementTag.Missable) Color(0xFFFF9F0A) else c.muted
+                Text(
+                    com.steamtracker.ui.i18n.tr(if (t == AchievementTag.Missable) "Missable" else "Skip it"),
+                    style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (on) Color.White else col,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (on) col.copy(alpha = 0.85f) else col.copy(alpha = 0.14f))
+                        .clickable(role = Role.Button) { onTag(t) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GuideButton("YouTube", Icons.Rounded.PlayArrow, YouTubeRed, Modifier.weight(1f)) {
                 runCatching { uri.openUri("https://www.youtube.com/results?search_query=" + enc("$query guide")) }
@@ -263,5 +289,49 @@ private fun GuideButton(label: String, icon: ImageVector, color: Color, modifier
     ) {
         Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
         Text(" $label", style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = color)
+    }
+}
+
+@Composable
+private fun TagPill(tag: AchievementTag) {
+    val col = if (tag == AchievementTag.Missable) Color(0xFFFF9F0A) else AppTheme.colors.muted
+    Text(
+        com.steamtracker.ui.i18n.tr(if (tag == AchievementTag.Missable) "Missable" else "Skipped"),
+        style = AppTheme.type.caption.copy(fontWeight = FontWeight.SemiBold),
+        color = col,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(col.copy(alpha = 0.15f)).padding(horizontal = 7.dp, vertical = 2.dp),
+    )
+}
+
+/** The achievement big, centred over a dark background, with its glow when rare. Tap anywhere to close. */
+@Composable
+fun AchievementViewer(a: Achievement, revealed: Boolean, onClose: () -> Unit) {
+    val secret = a.hidden && !a.achieved && !revealed
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier.fillMaxWidth().fillMaxHeight().background(Color.Black.copy(alpha = 0.88f)).clickable(onClickLabel = "Close", onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(32.dp)) {
+                when {
+                    secret -> Box(Modifier.size(200.dp).clip(RoundedCornerShape(36.dp)).background(Color(0xFF2A2A2E)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Lock, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(64.dp))
+                    }
+                    a.achieved && isRare(a.globalPercent) -> RareGlowIcon(a.iconUrl, 200.dp, cornerRadius = 36.dp)
+                    a.achieved -> SteamImage(a.iconUrl, a.displayName, Modifier.size(200.dp), shape = RoundedCornerShape(36.dp))
+                    else -> SteamImage(a.iconGrayUrl.ifBlank { a.iconUrl }, a.displayName, Modifier.size(200.dp), shape = RoundedCornerShape(36.dp), grayscale = a.iconGrayUrl.isBlank())
+                }
+                Text(if (secret) "Hidden achievement" else a.displayName, style = androidx.compose.ui.text.TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Black), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                if (!secret && a.description.isNotBlank()) Text(a.description, style = AppTheme.type.body, color = Color.White.copy(alpha = 0.75f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(
+                    listOfNotNull(
+                        if (a.globalPercent >= 0) String.format(Locale.US, "%.1f%% of players", a.globalPercent) else null,
+                        if (a.achieved && a.unlockTime > 0) "Unlocked ${formatUnixDate(a.unlockTime)}" else if (!a.achieved) "Locked" else null,
+                    ).joinToString(" · "),
+                    style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isRare(a.globalPercent)) RareGold else Color.White.copy(alpha = 0.6f),
+                )
+            }
+        }
     }
 }

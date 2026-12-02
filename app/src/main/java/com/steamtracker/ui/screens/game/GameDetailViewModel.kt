@@ -38,6 +38,10 @@ data class GameDetailUiState(
     val friends: FriendsState = FriendsState.Idle,
     /** Rough time left to 100% at the player's own pace (null when there's too little to go on). */
     val estimateMinutes: Int? = null,
+    val sections: List<AchievementSection> = emptyList(),
+    val tags: Map<String, com.steamtracker.data.settings.AchievementTag> = emptyMap(),
+    val query: String = "",
+    val hideSkipped: Boolean = false,
 )
 
 /**
@@ -73,26 +77,45 @@ private data class DetailControls(
     val refreshing: Boolean = false,
     val error: String? = null,
     val expanded: String? = null,
+    val query: String = "",
+    val hideSkipped: Boolean = false,
 )
+
+/** A titled part of the achievement list (Pinned, Unlocked, Locked, Hidden). */
+data class AchievementSection(val title: String, val items: List<Achievement>)
 
 class GameDetailViewModel(
     private val appId: Int,
     private val repository: SteamRepository,
     private val pins: PinStore,
+    private val tagStore: com.steamtracker.data.settings.AchievementTagStore? = null,
 ) : ViewModel() {
     private val controls = MutableStateFlow(DetailControls())
     private val friends = MutableStateFlow<FriendsState>(FriendsState.Idle)
     private val lists = combine(repository.observeGame(appId), repository.observeAchievements(appId), ::Pair)
+    private val marks = combine(pins.pins, tagStore?.tags ?: kotlinx.coroutines.flow.flowOf(emptyMap()), ::Pair)
 
-    val state: StateFlow<GameDetailUiState> = combine(lists, controls, pins.pins, friends) { (game, list), ctl, pinSet, fr ->
+    val state: StateFlow<GameDetailUiState> = combine(lists, controls, marks, friends) { (game, list), ctl, (pinSet, tagMap), fr ->
         val pinned = list.map { it.apiName }.filter { PinStore.key(appId, it) in pinSet }.toSet()
+        val tags = list.mapNotNull { a -> tagMap["$appId:${a.apiName}"]?.let { a.apiName to it } }.toMap()
+        val q = ctl.query.trim().lowercase()
+        val shown = list.filterBy(ctl.filter).sortBy(ctl.sort)
+            .filter { q.isEmpty() || q in it.displayName.lowercase() || q in it.description.lowercase() }
+            .filter { !ctl.hideSkipped || tags[it.apiName] != com.steamtracker.data.settings.AchievementTag.Skip }
+        // Sections: Pinned, Unlocked, Locked, Hidden (each keeps the chosen order).
+        val sections = listOf(
+            "Pinned" to shown.filter { it.apiName in pinned },
+            "Unlocked" to shown.filter { it.apiName !in pinned && it.achieved },
+            "Locked" to shown.filter { it.apiName !in pinned && !it.achieved && !it.hidden },
+            "Hidden" to shown.filter { it.apiName !in pinned && !it.achieved && it.hidden },
+        ).filter { it.second.isNotEmpty() }.map { AchievementSection(it.first, it.second) }
         GameDetailUiState(
             game = game,
-            // Pinned achievements first, then the chosen order.
-            achievements = list.filterBy(ctl.filter).sortBy(ctl.sort).let { sorted ->
-                val (top, rest) = sorted.partition { it.apiName in pinned }
-                top + rest
-            },
+            achievements = sections.flatMap { it.items },
+            sections = sections,
+            tags = tags,
+            query = ctl.query,
+            hideSkipped = ctl.hideSkipped,
             expanded = ctl.expanded,
             pinned = pinned,
             friends = fr,
@@ -120,6 +143,9 @@ class GameDetailViewModel(
 
     fun onFilterChange(value: AchievementFilter) = controls.update { it.copy(filter = value) }
     fun onSortChange(value: AchievementSort) = controls.update { it.copy(sort = value) }
+    fun onQueryChange(value: String) = controls.update { it.copy(query = value) }
+    fun toggleHideSkipped() = controls.update { it.copy(hideSkipped = !it.hideSkipped) }
+    fun toggleTag(apiName: String, tag: com.steamtracker.data.settings.AchievementTag) = tagStore?.toggle(appId, apiName, tag)
     /** Opens or closes a row; opening a hidden one also reveals it, and loads friends the first time. */
     fun toggleExpand(apiName: String) {
         controls.update {

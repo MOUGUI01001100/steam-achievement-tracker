@@ -44,6 +44,8 @@ class AppContainer(context: Context) {
     val notify = NotifySettings(context)
     /** Pinned achievements. */
     val pins = PinStore(context)
+    /** Missable / skip marks on achievements. */
+    val tags = com.steamtracker.data.settings.AchievementTagStore(context)
     /** Small settings downloaded on launch from config/remote.json in the repo: changes without a new APK. */
     val remoteConfig = RemoteConfig(
         context = context,

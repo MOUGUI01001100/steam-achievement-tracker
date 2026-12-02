@@ -271,6 +271,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.28.2: Glass hero title readable on bright art: dark top shade (`heroShade`, default 0.55), stronger text
   shadow, white "Updated…" line over the art.
 
+- [x] 1.29.0: game page — search achievements; sections Pinned / Unlocked / Locked / Hidden with sticky headers;
+  your own marks Missable / Skip (`AchievementTagStore`) with a "Hide skipped" chip; tap an achievement icon for a
+  big view (`AchievementViewer`, rare glow).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
