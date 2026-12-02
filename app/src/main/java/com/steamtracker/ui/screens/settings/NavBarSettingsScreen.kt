@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.data.local.headerUrl
 import com.steamtracker.ui.components.GlassMenuPanel
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Brush
@@ -248,16 +249,24 @@ private fun PopupsPreview() {
     val container = appContainer()
     val tune = container.navTune.flow(c.isDark).collectAsState().value
     val games by remember { container.repository.observeLibrary() }.collectAsState(initial = emptyList())
-    val art = games.firstOrNull()?.heroUrl
     val backdrop = rememberGlassBackdrop()
     Box(Modifier.fillMaxWidth().height(400.dp).clip(RoundedCornerShape(22.dp))) {
         Box(Modifier.matchParentSize().glassBackdropSource(backdrop)) {
-            Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xFFFF6B6B), Color(0xFF7A5CFF), Color(0xFF1A9FFF), Color(0xFF30D158)))))
-            if (art != null) coil.compose.AsyncImage(art, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize())
+            // What menus usually open over: your game list.
+            Column(Modifier.matchParentSize().background(c.bg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                games.take(5).forEach { g ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.steamtracker.ui.components.SteamImage(g.headerUrl, null, Modifier.width(120.dp).height(56.dp), shape = RoundedCornerShape(10.dp))
+                        Column {
+                            Text(g.name, style = AppTheme.type.headline, color = c.text, maxLines = 1)
+                            Text("${g.unlockedAchievements} of ${g.totalAchievements}", style = AppTheme.type.footnote, color = c.muted)
+                        }
+                    }
+                }
+            }
         }
-        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = tune.alertDim.coerceIn(0f, 1f) * 0.5f)))
         // Menu sample (top left): the same panel and items as the real menu.
-        GlassMenuPanel(backdrop, Modifier.padding(14.dp), animate = false) {
+        GlassMenuPanel(backdrop, Modifier.padding(start = 20.dp, top = 30.dp), animate = false) {
             listOf("All games", "In progress", "Perfect", "Not started").forEach {
                 DropdownMenuItem(text = { Text(com.steamtracker.ui.i18n.tr(it), color = c.text) }, onClick = {})
             }
