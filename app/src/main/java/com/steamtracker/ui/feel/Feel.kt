@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
@@ -57,6 +58,13 @@ fun Modifier.sharedArt(appId: Int): Modifier {
         )
     }
 }
+
+/** Whether the page is scrolled far enough to show the back-to-top button. */
+class ScrollTopState {
+    var visible by androidx.compose.runtime.mutableStateOf(false)
+}
+
+val LocalScrollTop = compositionLocalOf<ScrollTopState?> { null }
 
 /** Goes up by one each time the current tab is tapped again (the page scrolls back to the top). */
 val LocalTabReselect = compositionLocalOf { 0 }

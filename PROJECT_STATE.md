@@ -284,6 +284,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   Game list and Glass & blur options, game page, menus); settings option labels, sections and chips go through `tr()`.
   Still English: notifications, alert/error messages built with numbers.
 
+- [x] 1.31.1: rare glow on small achievement icons back (tap area no longer clips).
+- [x] 1.32.0: undid the badge pull-to-refresh (default indicator again). Back-to-top button: liquid glass circle
+  beside the tab bar (MainScaffold, `LocalScrollTop`), springs out of the bar's edge once the Library is scrolled
+  past 3 rows; tap scrolls to the top.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

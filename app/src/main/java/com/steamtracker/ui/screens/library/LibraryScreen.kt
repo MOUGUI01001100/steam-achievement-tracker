@@ -1,5 +1,8 @@
 package com.steamtracker.ui.screens.library
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import com.steamtracker.ui.feel.LocalScrollTop
 import com.steamtracker.ui.feel.LocalTabReselect
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -11,7 +14,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import com.steamtracker.ui.i18n.tr
 import androidx.compose.foundation.lazy.items
 import com.steamtracker.ui.feel.shimmer
@@ -152,6 +154,11 @@ fun LibraryScreen(
     var menuGame by remember { mutableStateOf<Game?>(null) }
     val reselect = LocalTabReselect.current
     LaunchedEffect(reselect) { if (reselect > 0) list.animateScrollToItem(0) }
+    // Back-to-top button beside the tab bar once you've scrolled down a bit.
+    val scrollTop = LocalScrollTop.current
+    val farDown by remember { derivedStateOf { list.firstVisibleItemIndex > 3 } }
+    LaunchedEffect(farDown) { scrollTop?.visible = farDown }
+    DisposableEffect(Unit) { onDispose { scrollTop?.visible = false } }
 
     ReportTopBlur(list)
     // Settings › Game list › Home style: what sits behind the page (drawn first, under everything).
@@ -185,11 +192,7 @@ fun LibraryScreen(
             onHide = { marks.toggleHidden(g.appId); menuGame = null },
         )
     }
-    val pull = rememberPullToRefreshState()
-    PullToRefreshBox(
-        isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize(), state = pull,
-        indicator = { BadgeRefreshIndicator(pull, syncing, Modifier.align(Alignment.TopCenter)) },
-    ) {
+    PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = list,
             // Room for the floating buttons above the large title.
@@ -411,35 +414,6 @@ private fun SkeletonRow() {
             Box(Modifier.fillMaxWidth(0.7f).height(14.dp).clip(RoundedCornerShape(7.dp)).shimmer())
             Box(Modifier.fillMaxWidth(0.4f).height(11.dp).clip(RoundedCornerShape(6.dp)).shimmer())
         }
-    }
-}
-
-/** Pull to refresh: the Steam badge comes down with your finger and spins while syncing. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun BadgeRefreshIndicator(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, refreshing: Boolean, modifier: Modifier) {
-    val pull = state.distanceFraction
-    if (pull <= 0f && !refreshing) return
-    val spin = rememberInfiniteTransition(label = "spin")
-    val turn by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "turn")
-    val shown = if (refreshing) 1f else pull.coerceAtMost(1.2f)
-    Box(
-        modifier
-            .statusBarsPadding()
-            .padding(top = (shown * 70).dp)
-            .graphicsLayer {
-                alpha = shown.coerceIn(0f, 1f)
-                scaleX = 0.6f + 0.4f * shown.coerceAtMost(1f)
-                scaleY = scaleX
-                rotationZ = if (refreshing) turn else pull * 300f
-            }
-            .size(46.dp)
-            .clip(CircleShape)
-            .background(AppTheme.colors.surface)
-            .padding(8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        BadgeProgress(if (refreshing) 1f else pull.coerceAtMost(1f), 26.dp)
     }
 }
 
