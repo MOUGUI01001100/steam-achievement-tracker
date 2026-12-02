@@ -103,6 +103,11 @@ data class NavTune(
     // Tab bar item colours
     val tabColor: Float = 0f,
     val tabDim: Float = 0.7f,
+    // Menus and alerts: the tab bar's sheen and light rim (multipliers)
+    val menuSheen: Float = 1f,
+    val menuRim: Float = 1f,
+    val alertSheen: Float = 1f,
+    val alertRim: Float = 1f,
 ) {
     fun get(key: String): Float = values()[key] ?: 0f
 
@@ -165,6 +170,10 @@ data class NavTune(
         "alertDim" to alertDim,
         "tabColor" to tabColor,
         "tabDim" to tabDim,
+        "menuSheen" to menuSheen,
+        "menuRim" to menuRim,
+        "alertSheen" to alertSheen,
+        "alertRim" to alertRim,
     )
 
     /** Returns a copy with [changes] applied; unknown keys and non-finite values are ignored. */
@@ -230,6 +239,10 @@ data class NavTune(
             v.getValue("alertDim"),
             v.getValue("tabColor"),
             v.getValue("tabDim"),
+            v["menuSheen"] ?: 1f,
+            v["menuRim"] ?: 1f,
+            v["alertSheen"] ?: 1f,
+            v["alertRim"] ?: 1f,
         )
     }
 
@@ -306,15 +319,15 @@ data class NavTune(
             roundBezel = 19.0f,
             roundBlur = 1.0f,
             menuGlass = 1.0f,
-            menuTint = 0.35f,
-            menuRefraction = 16.0f,
-            menuBezel = 14.0f,
-            menuBlur = 8.0f,
+            menuTint = 0.2f,
+            menuRefraction = 30.0f,
+            menuBezel = 20.0f,
+            menuBlur = 1.0f,
             alertGlass = 1.0f,
-            alertTint = 0.45f,
+            alertTint = 0.2f,
             alertRefraction = 35.5f,
-            alertBezel = 20.0f,
-            alertBlur = 10.0f,
+            alertBezel = 24.0f,
+            alertBlur = 1.0f,
             alertRadius = 32.0f,
             alertDim = 0.4f,
         )
@@ -426,6 +439,10 @@ val TuneSpecs = listOf(
     TuneSpec("alertBlur", "Alert blur (dp)", 0f, 30f, 0.5f, 1, TuneSection.Popups),
     TuneSpec("alertRadius", "Alert corners (dp)", 8f, 44f, 1f, 0, TuneSection.Popups),
     TuneSpec("alertDim", "Page dimming behind alerts", 0f, 0.8f, 0.01f, 2, TuneSection.Popups),
+    TuneSpec("menuSheen", "Menu sheen", 0f, 3f, 0.05f, 2, TuneSection.Popups),
+    TuneSpec("menuRim", "Menu light rim", 0f, 3f, 0.05f, 2, TuneSection.Popups),
+    TuneSpec("alertSheen", "Alert sheen", 0f, 3f, 0.05f, 2, TuneSection.Popups),
+    TuneSpec("alertRim", "Alert light rim", 0f, 3f, 0.05f, 2, TuneSection.Popups),
     TuneSpec("menuRadius", "Menu corners (dp)", 0f, 28f, 1f, 0, TuneSection.Popups),
     TuneSpec("menuOpacity", "Menu opacity (without glass)", 0.5f, 1f, 0.01f, 2, TuneSection.Popups),
     TuneSpec("menuBorder", "Menu border", 0f, 0.5f, 0.01f, 2, TuneSection.Popups),

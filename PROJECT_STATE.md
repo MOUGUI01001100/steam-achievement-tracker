@@ -289,6 +289,12 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   beside the tab bar (MainScaffold, `LocalScrollTop`), springs out of the bar's edge once the Library is scrolled
   past 3 rows; tap scrolls to the top.
 
+- [x] 1.32.1: back-to-top circle uses the tab bar's exact glass (`GlassBarCircle`).
+- [x] 1.33.0: menus and alerts use the tab bar's glass recipe (`Modifier.popupGlass`: lens + bar tint colour + sheen +
+  light rim); new NavTune keys menuSheen, menuRim, alertSheen, alertRim; clearer defaults (tint 0.2, blur 1,
+  menu refraction 30 / bezel 20, alert bezel 24; remote.json navbar revision 1). Glass & blur › Menus & alerts has a
+  live preview (menu + alert over game art).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

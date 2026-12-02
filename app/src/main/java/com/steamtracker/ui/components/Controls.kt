@@ -212,15 +212,37 @@ fun BoxScope.AppDropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, co
                     .widthIn(min = 200.dp, max = 280.dp)
                     .shadow(tune.menuShadow.dp, shape)
                     .clip(shape)
-                    .liquidGlass(backdrop, tune.menuRadius.dp, look)
-                    .background(c.surface.copy(alpha = tune.menuTint.coerceIn(0f, 1f)))
-                    .border(Ui.Hairline, (if (c.isDark) Color.White else Color.Black).copy(alpha = tune.menuBorder.coerceIn(0f, 1f)), shape)
+                    .popupGlass(backdrop, tune.menuRadius.dp, look, tune.menuTint, tune.menuSheen, tune.menuRim)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                     .padding(vertical = 6.dp),
                 content = content,
             )
         }
     }
+}
+
+/**
+ * Glass for menus and alerts, made like the tab bar's: the lens, then the same dark (or light) tint,
+ * top sheen and light rim, each scaled by its own setting.
+ */
+@Composable
+fun Modifier.popupGlass(backdrop: GlassBackdrop?, radius: androidx.compose.ui.unit.Dp, look: GlassLook, tint: Float, sheenK: Float, rimK: Float): Modifier {
+    val c = AppTheme.colors
+    val w = Color.White
+    fun Color.k(x: Float) = copy(alpha = (alpha * x).coerceIn(0f, 1f))
+    val shape = RoundedCornerShape(radius)
+    val sheen = if (c.isDark) androidx.compose.ui.graphics.Brush.verticalGradient(0f to w.copy(alpha = 0.09f).k(sheenK), 0.45f to w.copy(alpha = 0.02f).k(sheenK), 1f to Color.Transparent)
+    else androidx.compose.ui.graphics.Brush.verticalGradient(0f to w.copy(alpha = 0.34f).k(sheenK), 0.5f to w.copy(alpha = 0.06f).k(sheenK), 1f to w.copy(alpha = 0.12f).k(sheenK))
+    val rim = androidx.compose.ui.graphics.Brush.verticalGradient(
+        if (c.isDark) listOf(w.copy(alpha = 0.18f).k(rimK), w.copy(alpha = 0.05f).k(rimK))
+        else listOf(w.copy(alpha = 0.95f).k(rimK), w.copy(alpha = 0.45f).k(rimK)),
+    )
+    val fill = (if (c.isDark) Color(0xFF1C1C20) else Color(0xFFF6F8FB)).copy(alpha = tint.coerceIn(0f, 1f))
+    return this
+        .then(if (backdrop != null) Modifier.liquidGlass(backdrop, radius, look) else Modifier.background(c.floating))
+        .background(fill)
+        .background(sheen)
+        .border(if (c.isDark) 0.5.dp else 1.dp, rim, shape)
 }
 
 @Composable

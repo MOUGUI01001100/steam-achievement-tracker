@@ -173,9 +173,7 @@ fun IOSAlert(
                         .padding(horizontal = 36.dp)
                         .shadow(24.dp, shape)
                         .clip(shape)
-                        .liquidGlass(backdrop, tune.alertRadius.dp, look)
-                        .background(c.surface.copy(alpha = tune.alertTint.coerceIn(0f, 1f)))
-                        .border(Ui.Hairline, Color.White.copy(alpha = if (c.isDark) 0.16f else 0.6f), shape)
+                        .popupGlass(backdrop, tune.alertRadius.dp, look, tune.alertTint, tune.alertSheen, tune.alertRim)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
                 )
             }
@@ -185,6 +183,20 @@ fun IOSAlert(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible)) {
         AlertCard(title, message, actions, content, Modifier.clip(shape).background(c.floating))
     }
+}
+
+/** The alert card on its own (no overlay), with the alert glass: the live preview in Glass & blur. */
+@Composable
+fun AlertPreviewCard(backdrop: GlassBackdrop?, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    val tune = appContainer().navTune.flow(c.isDark).collectAsState().value
+    val shape = RoundedCornerShape(tune.alertRadius.dp)
+    val look = tune.glassLook().copy(refraction = tune.alertRefraction.dp, bezel = tune.alertBezel.dp, blur = tune.alertBlur.dp, zoom = 1f)
+    AlertCard(
+        "Liquid glass alert", "This is how alerts look with your current values.",
+        listOf(AlertAction("Cancel") {}, AlertAction("OK", primary = true) {}), null,
+        modifier.shadow(24.dp, shape).clip(shape).popupGlass(backdrop, tune.alertRadius.dp, look, tune.alertTint, tune.alertSheen, tune.alertRim),
+    )
 }
 
 @Composable
