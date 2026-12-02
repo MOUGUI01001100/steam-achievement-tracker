@@ -68,6 +68,53 @@ fun NavTune.glassLook() = GlassLook(
 private fun Color.scaled(k: Float) = copy(alpha = (alpha * k).coerceIn(0f, 1f))
 
 /**
+ * A round button made of exactly the tab bar's glass (same lens, tint, sheen, rim and shadow from
+ * Settings › Glass & blur), so it looks like a drop of the bar. Used for the back-to-top button.
+ */
+@Composable
+fun GlassBarCircle(size: Dp, onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val c = AppTheme.colors
+    val haze = LocalHazeState.current
+    val backdrop = LocalGlassBackdrop.current
+    val tune by appContainer().navTune.flow(c.isDark).collectAsState()
+    val look = tune.glassLook().let { it.copy(bezel = minOf(it.bezel, size / 2)) }
+    val shape = androidx.compose.foundation.shape.CircleShape
+    val w = Color.White
+    val sheen = if (c.isDark) {
+        Brush.verticalGradient(0f to w.copy(alpha = 0.09f).scaled(tune.sheen), 0.45f to w.copy(alpha = 0.02f).scaled(tune.sheen), 1f to Color.Transparent)
+    } else {
+        Brush.verticalGradient(0f to w.copy(alpha = 0.34f).scaled(tune.sheen), 0.5f to w.copy(alpha = 0.06f).scaled(tune.sheen), 1f to w.copy(alpha = 0.12f).scaled(tune.sheen))
+    }
+    val rim = Brush.verticalGradient(
+        if (c.isDark) listOf(w.copy(alpha = 0.18f).scaled(tune.rim), w.copy(alpha = 0.05f).scaled(tune.rim))
+        else listOf(w.copy(alpha = 0.95f).scaled(tune.rim), w.copy(alpha = 0.45f).scaled(tune.rim)),
+    )
+    val tint = (if (c.isDark) Color(0xFF1C1C20) else Color(0xFFF6F8FB)).copy(alpha = tune.tint.coerceIn(0f, 1f))
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val lens by animateFloatAsState(if (pressed) tune.lens else 1f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "lens")
+    Box(
+        modifier
+            .size(size)
+            .graphicsLayer { scaleX = lens; scaleY = lens }
+            .shadow((if (c.isDark) 24.dp else 18.dp) * tune.shadow.coerceIn(0f, 2f), shape, ambientColor = c.shadow, spotColor = c.shadow.copy(alpha = (if (c.isDark) 0.6f else 0.18f)).scaled(tune.shadow))
+            .clip(shape)
+            .then(
+                when {
+                    backdrop != null -> Modifier.liquidGlass(backdrop, size / 2, look)
+                    haze != null -> Modifier.hazeEffect(haze, AppTheme.barStyle)
+                    else -> Modifier.background(c.floating)
+                },
+            )
+            .background(tint)
+            .background(sheen)
+            .border(if (c.isDark) 0.5.dp else 1.dp, rim, shape)
+            .clickable(interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/**
  * Floating glass capsule tab bar (Agricompte GlassTabBar). On Android 13+ the bar and the sliding pill
  * are liquid glass lenses over the page (see LiquidGlass.kt); the pill magnifies while a tab is pressed.
  * On Android 12 the bar falls back to a frosted blur. Soft sheen, bright rim and drop shadow on both.

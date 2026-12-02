@@ -284,27 +284,27 @@ private fun BackToTopButton(visible: Boolean, onClick: () -> Unit, modifier: Mod
     val spring = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.48f, stiffness = 320f)
     val shown by androidx.compose.animation.core.animateFloatAsState(if (visible) 1f else 0f, spring, label = "top")
     if (shown <= 0.01f && !visible) return
-    val size = 52.dp
+    val size = tune.height.dp.coerceAtMost(58.dp)
     Box(
         modifier
             .navigationBarsPadding()
-            .padding(end = 14.dp, bottom = tune.bottom.dp + ((tune.height.dp - size) / 2)),
+            .padding(end = 10.dp, bottom = tune.bottom.dp + ((tune.height.dp - size) / 2)),
     ) {
-        CompositionLocalProvider(com.steamtracker.ui.components.LocalInFloatingLayer provides true) {
-            GlassIconButton(
-                Icons.Rounded.KeyboardArrowUp, "Back to top",
-                onClick = { haptic.light(); onClick() },
-                modifier = Modifier
-                    .size(size)
-                    .graphicsLayer {
-                        // Liquid pop: comes out of the bar's edge, stretches wide then settles round.
-                        val s = shown.coerceAtLeast(0f)
-                        translationX = (1f - s) * -60f
-                        scaleX = (0.4f + 0.6f * s) * (1f + (1f - s) * 0.5f)
-                        scaleY = 0.4f + 0.6f * s
-                        alpha = s.coerceIn(0f, 1f)
-                    },
-            )
+        // The tab bar's own glass, as a circle: same lens, tint, sheen, rim and shadow.
+        com.steamtracker.ui.components.GlassBarCircle(
+            size = size,
+            onClick = { haptic.light(); onClick() },
+            contentDescription = "Back to top",
+            modifier = Modifier.graphicsLayer {
+                // Liquid pop: comes out of the bar's edge, stretches wide then settles round.
+                val s = shown.coerceAtLeast(0f)
+                translationX = (1f - s) * -60f
+                scaleX = (0.4f + 0.6f * s) * (1f + (1f - s) * 0.5f)
+                scaleY = 0.4f + 0.6f * s
+                alpha = s.coerceIn(0f, 1f)
+            },
+        ) {
+            androidx.compose.material3.Icon(Icons.Rounded.KeyboardArrowUp, null, tint = AppTheme.colors.text, modifier = Modifier.size(28.dp))
         }
     }
 }
