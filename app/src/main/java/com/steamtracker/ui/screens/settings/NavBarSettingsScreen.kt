@@ -244,8 +244,9 @@ private fun PopupsPreview() {
     var menu by remember { mutableStateOf(false) }
     var alert by remember { mutableStateOf(false) }
     // Live preview: an alert and a menu over a game's art, redrawn as you move the sliders below.
-    val tune = appContainer().navTune.flow(c.isDark).collectAsState().value
-    val games by remember { appContainer().repository.observeLibrary() }.collectAsState(initial = emptyList())
+    val container = appContainer()
+    val tune = container.navTune.flow(c.isDark).collectAsState().value
+    val games by remember { container.repository.observeLibrary() }.collectAsState(initial = emptyList())
     val art = games.firstOrNull()?.heroUrl
     val backdrop = rememberGlassBackdrop()
     Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(22.dp))) {
