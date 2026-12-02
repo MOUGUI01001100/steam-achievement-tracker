@@ -1,6 +1,6 @@
 {
   "navbar": {
-    "revision": 0,
+    "revision": 1,
     "dark": {
       "refraction": 50,
       "bezel": 40,
@@ -72,19 +72,23 @@
       "roundBezel": 19,
       "roundBlur": 1,
       "menuGlass": 1,
-      "menuTint": 0.35,
-      "menuRefraction": 16,
-      "menuBezel": 14,
-      "menuBlur": 8,
+      "menuTint": 0.2,
+      "menuRefraction": 30,
+      "menuBezel": 20,
+      "menuBlur": 1,
       "alertGlass": 1,
-      "alertTint": 0.45,
+      "alertTint": 0.2,
       "alertRefraction": 35.5,
-      "alertBezel": 20,
-      "alertBlur": 10,
+      "alertBezel": 24,
+      "alertBlur": 1,
       "alertRadius": 32,
       "alertDim": 0.4,
       "tabColor": 0,
-      "tabDim": 0.7
+      "tabDim": 0.7,
+      "menuSheen": 1,
+      "menuRim": 1,
+      "alertSheen": 1,
+      "alertRim": 1
     },
     "light": {
       "refraction": 30,

@@ -1,5 +1,13 @@
 package com.steamtracker.ui.screens.settings
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Brush
+import com.steamtracker.data.local.heroUrl
+import com.steamtracker.ui.components.glassLook
+import com.steamtracker.ui.components.glassBackdropSource
+import com.steamtracker.ui.components.rememberGlassBackdrop
+import com.steamtracker.ui.components.popupGlass
+import com.steamtracker.ui.components.AlertPreviewCard
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -182,7 +190,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
                 title = com.steamtracker.ui.i18n.tr(section.title),
                 footer = when (section) {
                     TuneSection.Glass -> "Liquid glass needs Android 13 or newer."
-                    TuneSection.Popups -> "Open the menu or the alert above to see changes. Liquid glass needs Android 13 or newer; otherwise menus use the opacity, corners, border and shadow values."
+                    TuneSection.Popups -> "The preview above changes live as you move the sliders; the buttons open a real menu and alert. Liquid glass needs Android 13 or newer; otherwise menus use the opacity, corners, border and shadow values."
                     TuneSection.Buttons -> "The preview pins at the top while you scroll these sliders; there the round buttons show the real liquid glass (Android 13+). Round buttons: search and back. Pill buttons: Sync now, Copy values, Reset… Menus: the All games and sort menus on Library."
                     TuneSection.Card -> "The card is a live preview of your Next up game. It stays pinned at the top while you scroll these sliders."
                     TuneSection.Top -> "On this screen the top blur is always on, so you can see changes. Elsewhere it appears after scrolling. The blur needs Android 13 or newer."
@@ -235,6 +243,33 @@ private fun PopupsPreview() {
     val c = AppTheme.colors
     var menu by remember { mutableStateOf(false) }
     var alert by remember { mutableStateOf(false) }
+    // Live preview: an alert and a menu over a game's art, redrawn as you move the sliders below.
+    val container = appContainer()
+    val tune = container.navTune.flow(c.isDark).collectAsState().value
+    val games by remember { container.repository.observeLibrary() }.collectAsState(initial = emptyList())
+    val art = games.firstOrNull()?.heroUrl
+    val backdrop = rememberGlassBackdrop()
+    Box(Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(22.dp))) {
+        Box(Modifier.matchParentSize().glassBackdropSource(backdrop)) {
+            Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xFFFF6B6B), Color(0xFF7A5CFF), Color(0xFF1A9FFF), Color(0xFF30D158)))))
+            if (art != null) coil.compose.AsyncImage(art, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize())
+        }
+        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = tune.alertDim.coerceIn(0f, 1f) * 0.5f)))
+        // Menu sample (top left)
+        val menuShape = RoundedCornerShape(tune.menuRadius.dp)
+        val menuLook = tune.glassLook().copy(refraction = tune.menuRefraction.dp, bezel = tune.menuBezel.dp, blur = tune.menuBlur.dp, zoom = 1f)
+        Column(
+            Modifier.padding(14.dp).width(170.dp).shadow(tune.menuShadow.dp, menuShape).clip(menuShape)
+                .popupGlass(backdrop, tune.menuRadius.dp, menuLook, tune.menuTint, tune.menuSheen, tune.menuRim)
+                .padding(vertical = 6.dp),
+        ) {
+            listOf("All games", "In progress", "Perfect").forEach {
+                Text(com.steamtracker.ui.i18n.tr(it), style = AppTheme.type.body, color = c.text, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+            }
+        }
+        // Alert sample (bottom)
+        AlertPreviewCard(backdrop, Modifier.align(Alignment.BottomCenter).padding(horizontal = 30.dp, vertical = 16.dp))
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.weight(1f)) {
             AppButton("Open menu", { menu = true }, variant = ButtonVariant.Tinted, modifier = Modifier.fillMaxWidth())
