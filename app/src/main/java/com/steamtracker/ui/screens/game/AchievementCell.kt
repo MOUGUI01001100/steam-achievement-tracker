@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.game
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.unit.sp
 import com.steamtracker.data.settings.AchievementTag
 import androidx.compose.animation.AnimatedVisibility
@@ -101,8 +102,8 @@ fun AchievementCell(
                 else -> null
             },
             leading = {
-                // Tap the icon to see it big.
-                Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = "View big", onClick = onIcon)) {
+                // Tap the icon to see it big. Not clipped: the rare glow spreads outside the icon.
+                Box(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "View big", onClick = onIcon)) {
                 when {
                     secret -> Box(
                         Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceAlt),
