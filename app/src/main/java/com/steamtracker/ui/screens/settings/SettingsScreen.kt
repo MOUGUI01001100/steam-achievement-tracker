@@ -1,5 +1,11 @@
 package com.steamtracker.ui.screens.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Close
 import com.steamtracker.ui.components.SearchField
 import androidx.compose.material.icons.rounded.Warning
@@ -138,6 +144,8 @@ fun SettingsScreen(
         }
 
         HomeStyleGroup()
+
+        AccentGroup()
 
         LanguageGroup()
 
@@ -362,13 +370,43 @@ private fun SettingsSearchResults(
 private fun LanguageGroup() {
     val store = appContainer().lang
     val lang by store.lang.collectAsState()
-    Group(title = "Language", footer = "Arabic switches the layout to right to left. Some screens are still in English.") {
+    Group(title = "Language", footer = "Arabic switches the layout to right to left.") {
         Column(Modifier.padding(12.dp)) {
             SegmentedControl(
                 listOf("Phone", "English", "Français", "العربية"),
                 com.steamtracker.ui.i18n.Lang.entries.indexOf(lang),
                 onSelect = { store.set(com.steamtracker.ui.i18n.Lang.entries[it]) },
             )
+        }
+    }
+}
+
+/** Settings › Accent colour: a row of colour dots; "Game" follows the game you're playing. */
+@Composable
+private fun AccentGroup() {
+    val c = AppTheme.colors
+    val store = appContainer().accent
+    val accent by store.accent.collectAsState()
+    val haptic = com.steamtracker.ui.feel.haptics()
+    Group(title = "Accent colour", footer = "Buttons, links, progress and switches. Game takes the colour of the game you're playing.") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            com.steamtracker.ui.theme.Accent.entries.forEach { a ->
+                val selected = a == accent
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (a == com.steamtracker.ui.theme.Accent.Game) androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFFFF5A5F), Color(0xFFE8B04A), Color(0xFF30D158), Color(0xFF0A84FF), Color(0xFFA77BFF), Color(0xFFFF5A5F)))
+                                else androidx.compose.ui.graphics.SolidColor(a.color ?: Color(0xFF0A84FF)),
+                            )
+                            .border(if (selected) 3.dp else 0.dp, if (selected) c.text else Color.Transparent, CircleShape)
+                            .clickable(onClickLabel = a.label) { haptic.tick(); store.set(a) },
+                    )
+                    Text(com.steamtracker.ui.i18n.tr(a.label), style = AppTheme.type.caption, color = if (selected) c.text else c.muted)
+                }
+            }
         }
     }
 }

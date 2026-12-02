@@ -37,15 +37,11 @@ val LocalLang = staticCompositionLocalOf { Lang.English }
 /** The shown text for [en] in the app language (English text is the key; unknown text stays English). */
 @Composable
 @ReadOnlyComposable
-fun tr(en: String): String = when (LocalLang.current) {
-    Lang.French -> Fr[en] ?: en
-    Lang.Arabic -> Ar[en] ?: en
-    else -> en
-}
+fun tr(en: String): String = trIn(LocalLang.current, en)
 
 fun trIn(lang: Lang, en: String): String = when (lang) {
-    Lang.French -> Fr[en] ?: en
-    Lang.Arabic -> Ar[en] ?: en
+    Lang.French -> FrMore[en] ?: Fr[en] ?: en
+    Lang.Arabic -> ArMore[en] ?: Ar[en] ?: en
     else -> en
 }
 

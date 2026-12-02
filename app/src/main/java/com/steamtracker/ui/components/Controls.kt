@@ -361,7 +361,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text,
+            tr(text),
             style = AppTheme.type.subheadline.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
             color = if (selected) Color.White else c.text,
         )

@@ -279,6 +279,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   first with a pin icon, hidden removed; Settings › Hidden games to show again); pull-to-refresh with the Steam badge
   (fills while pulling, spins while syncing); tapping the current tab again scrolls to the top (`LocalTabReselect`).
 
+- [x] 1.31.0: Settings › Accent colour (Blue, Green, Gold, Purple, Red, Pink, Game = from the current game's art;
+  `ui/theme/Accent.kt`, theme primary override). Translation: `ui/i18n/LangMore.kt` (~270 more FR/AR strings:
+  Game list and Glass & blur options, game page, menus); settings option labels, sections and chips go through `tr()`.
+  Still English: notifications, alert/error messages built with numbers.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

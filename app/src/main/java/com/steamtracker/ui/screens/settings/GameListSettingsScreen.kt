@@ -99,7 +99,7 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
         ) {
             var cardPreview by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                Text("PREVIEW", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = c.muted, modifier = Modifier.padding(start = 4.dp).weight(1f))
+                Text(com.steamtracker.ui.i18n.tr("PREVIEW"), style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = c.muted, modifier = Modifier.padding(start = 4.dp).weight(1f))
                 // With a home style on, the preview can show its big card instead of the list.
                 if (tune.home != 0) SegmentedControl(listOf("List", "Big card"), if (cardPreview) 1 else 0, onSelect = { cardPreview = it == 1 }, modifier = Modifier.width(170.dp))
             }
@@ -151,7 +151,7 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
             ListSection.entries.forEach { section ->
                 // Only options that do something with the current choices (e.g. art-edge width only for Art edge).
                 val specs = ListSpecs.filter { it.section == section && it.visible(tune) }
-                if (specs.isNotEmpty()) Group(title = section.title, footer = section.footer) {
+                if (specs.isNotEmpty()) Group(title = com.steamtracker.ui.i18n.tr(section.title), footer = com.steamtracker.ui.i18n.tr(section.footer)) {
                     specs.forEachIndexed { i, spec ->
                         when {
                             spec.choices != null -> ChoiceRow(spec, tune.index(spec.key)) { store.set(mapOf(spec.key to it.toFloat())) }
@@ -185,7 +185,7 @@ private fun previewGames(games: List<Game>): List<Game> {
 private fun ChoiceRow(spec: ListSpec, selected: Int, onSelect: (Int) -> Unit) {
     val c = AppTheme.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(spec.label, style = AppTheme.type.body, color = c.text)
+        Text(com.steamtracker.ui.i18n.tr(spec.label), style = AppTheme.type.body, color = c.text)
         SegmentedControl(spec.choices.orEmpty(), selected.coerceIn(0, spec.choices.orEmpty().lastIndex), onSelect)
     }
 }
@@ -195,7 +195,7 @@ private fun ToggleRow(spec: ListSpec, on: Boolean, onChange: (Boolean) -> Unit) 
     val haptic = com.steamtracker.ui.feel.haptics()
     val c = AppTheme.colors
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(spec.label, style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
+        Text(com.steamtracker.ui.i18n.tr(spec.label), style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
         Switch(
             checked = on,
             onCheckedChange = { haptic.toggle(it); onChange(it) },
@@ -209,7 +209,7 @@ private fun SliderRow(spec: ListSpec, value: Float, onChange: (Float) -> Unit) {
     val c = AppTheme.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(spec.label, style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
+            Text(com.steamtracker.ui.i18n.tr(spec.label), style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
             Text(spec.format(value), style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.primary)
         }
         Slider(
