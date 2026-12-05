@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.stats
 
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Alignment
@@ -67,6 +68,9 @@ import kotlin.math.roundToInt
 fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewModel { StatsViewModel(it.repository) }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val feed by viewModel.feed.collectAsStateWithLifecycle()
+    val insights by viewModel.insights.collectAsStateWithLifecycle()
+    var reviewOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    insights?.takeIf { reviewOpen }?.let { YearReviewDialog(it.review, onClose = { reviewOpen = false }) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (!state.loaded) {
         LoadingState("Crunching numbers…")
@@ -87,10 +91,16 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
             return@LazyColumn
         }
         item { StatsHero(t, Modifier.padding(bottom = 22.dp)) }
+        insights?.let { ins ->
+            item(key = "rings") { ActivityRings(ins.rings, Modifier.padding(bottom = 22.dp)) }
+            if (ins.review.unlocks > 0) item(key = "review") { YearReviewCard(ins.review, onOpen = { reviewOpen = true }, modifier = Modifier.padding(bottom = 22.dp)) }
+            item(key = "year") { YearChart(ins.months, ins.review.year, Modifier.padding(bottom = 22.dp)) }
+        }
         if (state.rarity.any { it.second > 0 }) item(key = "rarity") { RarityChart(state.rarity, Modifier.padding(bottom = 22.dp)) }
         friendFeed(feed, onRetry = viewModel::loadFeed)
         achievementGroup("Next best · easiest to get", state.nextBest, showDate = false, onGameClick)
         achievementGroup("Rarest unlocks", state.rarest, showDate = false, onGameClick)
+        insights?.let { ins -> item(key = "milestones") { MilestoneList(ins.milestones, Modifier.padding(bottom = 22.dp)) } }
         achievementGroup("Recent unlocks", state.recent, showDate = true, onGameClick)
     }
 }

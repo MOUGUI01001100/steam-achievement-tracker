@@ -72,6 +72,14 @@ interface SteamDao {
     )
     suspend fun searchAchievements(q: String): List<AchievementWithGame>
 
+    /** Every unlock with its time, oldest first (rings, year view, milestones, year in review). */
+    @Query(
+        """SELECT a.appId, a.apiName, a.displayName, a.description, a.iconUrl, a.unlockTime, a.globalPercent, g.name AS gameName
+           FROM achievements a JOIN games g ON g.appId = a.appId
+           WHERE a.achieved = 1 AND a.unlockTime > 0 ORDER BY a.unlockTime ASC"""
+    )
+    fun observeAllUnlocks(): Flow<List<AchievementWithGame>>
+
     @Query("SELECT COUNT(*) FROM achievements WHERE achieved = 1 AND unlockTime >= :since")
     suspend fun unlocksSince(since: Long): Int
 
