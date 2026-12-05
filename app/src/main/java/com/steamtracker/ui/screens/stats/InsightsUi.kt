@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.stats
 
+import com.steamtracker.ui.components.pressable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -68,7 +69,7 @@ fun ActivityRings(r: Rings, modifier: Modifier = Modifier) {
     Column(modifier) {
         GroupTitle("Activity")
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(18.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)).background(c.surface).padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -112,7 +113,7 @@ fun YearChart(months: List<MonthBar>, year: Int, modifier: Modifier = Modifier) 
     val now = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
     Column(modifier) {
         GroupTitle("$year")
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)).background(c.surface).padding(16.dp)) {
             Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                 months.forEachIndexed { i, m ->
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -144,7 +145,7 @@ fun MilestoneList(items: List<Milestone>, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     Column(modifier) {
         GroupTitle("Milestones")
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(vertical = 6.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)).background(c.surface).padding(vertical = 6.dp)) {
             items.forEachIndexed { i, m ->
                 val done = m.time > 0
                 val tint = when (m.kind) { Milestone.Kind.Perfect -> Color(0xFF1A9FFF); Milestone.Kind.Rare -> Color(0xFFE8B04A); Milestone.Kind.First -> RingToday; else -> RingWeek }
@@ -168,9 +169,9 @@ fun MilestoneList(items: List<Milestone>, modifier: Modifier = Modifier) {
 @Composable
 fun YearReviewCard(review: YearReview, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(24.dp))
+        modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l))
             .background(Brush.linearGradient(listOf(Color(0xFF5E2BFF), Color(0xFFFF375F), Color(0xFFFF9F0A))))
-            .clickable(onClick = onOpen).padding(20.dp),
+            .pressable(onClick = onOpen).padding(20.dp),
     ) {
         Column(Modifier.align(Alignment.BottomStart)) {
             Text(tr("Your year in review"), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.85f))
@@ -201,7 +202,7 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
                 val s = slides[i]
                 val pop = remember { Animatable(0.85f) }
-                LaunchedEffect(pager.currentPage == i) { if (pager.currentPage == i) { pop.snapTo(0.85f); pop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 300f)) } }
+                LaunchedEffect(pager.currentPage == i) { if (pager.currentPage == i) { pop.snapTo(0.85f); pop.animateTo(1f, com.steamtracker.ui.feel.Motion.bouncy()) } }
                 Column(
                     Modifier.fillMaxSize().background(Brush.verticalGradient(s.colors)).statusBarsPadding().navigationBarsPadding().padding(32.dp),
                     verticalArrangement = Arrangement.Center,
@@ -240,7 +241,7 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
 
 @Composable
 private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)).pressable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = Color.White)
     }
 }

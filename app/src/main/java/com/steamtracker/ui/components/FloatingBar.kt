@@ -80,7 +80,7 @@ fun FloatingBarLayer(state: FloatingBarState, modifier: Modifier = Modifier, col
     // The collapsed title slides up into place and fades in once the page has scrolled.
     val shown by androidx.compose.animation.core.animateFloatAsState(
         if (collapsed && title != null) 1f else 0f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 600f), label = "title",
+        com.steamtracker.ui.feel.Motion.normal(), label = "title",
     )
     CompositionLocalProvider(LocalInFloatingLayer provides true) {
         Column(modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {

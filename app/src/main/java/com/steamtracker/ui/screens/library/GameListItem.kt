@@ -272,7 +272,7 @@ private fun Trailing(game: Game, perfect: Boolean, tune: ListTune) {
         when (tune.perfect) {
             1 -> TwinkleBadge(badge, game.appId, tune["twinkle"], tune.motion, color = Color.White)
             2 -> Row(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(SteamBlue.copy(alpha = 0.16f)).padding(start = 6.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
+                Modifier.clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s)).background(SteamBlue.copy(alpha = 0.16f)).padding(start = 6.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {

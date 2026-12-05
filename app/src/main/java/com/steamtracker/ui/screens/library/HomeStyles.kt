@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.library
 
+import com.steamtracker.ui.components.pressable
 import com.steamtracker.ui.i18n.tr
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -357,9 +358,9 @@ fun CardsHeader(onSearch: () -> Unit, gameCount: Int, modifier: Modifier = Modif
                 .padding(top = 12.dp)
                 .fillMaxWidth()
                 .height(42.dp)
-                .clip(RoundedCornerShape(21.dp))
+                .clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l))
                 .background(c.text.copy(alpha = 0.08f))
-                .clickable(onClickLabel = "Search games", onClick = onSearch)
+                .pressable(onClickLabel = "Search games", onClick = onSearch)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -416,7 +417,7 @@ fun CardsStats(totals: LibraryTotals?, modifier: Modifier = Modifier) {
 @Composable
 private fun NumberCard(label: String, value: String, sub: String, colors: List<Color>, modifier: Modifier) {
     val c = AppTheme.colors
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)
     Column(modifier.clip(shape).background(CardBg).border(1.dp, c.text.copy(alpha = 0.08f), shape).padding(14.dp)) {
         Text(label, style = AppTheme.type.footnote, color = c.muted)
         Text(value, style = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, brush = Brush.horizontalGradient(colors)), modifier = Modifier.padding(top = 4.dp))

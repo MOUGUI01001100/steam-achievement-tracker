@@ -235,11 +235,11 @@ private fun AppNavHost(navController: NavHostController) {
         navController = navController,
         startDestination = Routes.LIBRARY,
         // Springs (they can be interrupted mid-way, like iOS) instead of fixed-time fades.
-        enterTransition = { fadeIn(spring(stiffness = 700f)) + scaleIn(spring(dampingRatio = 0.85f, stiffness = 500f), initialScale = 0.96f) },
-        exitTransition = { fadeOut(spring(stiffness = 900f)) },
+        enterTransition = { fadeIn(com.steamtracker.ui.feel.Motion.normal()) + scaleIn(com.steamtracker.ui.feel.Motion.normal(), initialScale = 0.96f) },
+        exitTransition = { fadeOut(com.steamtracker.ui.feel.Motion.quick()) },
         // Back (and Android's predictive back gesture): the page shrinks a little as it leaves.
-        popEnterTransition = { fadeIn(spring(stiffness = 700f)) },
-        popExitTransition = { scaleOut(spring(dampingRatio = 0.9f, stiffness = 500f), targetScale = 0.9f) + fadeOut(spring(stiffness = 700f)) },
+        popEnterTransition = { fadeIn(com.steamtracker.ui.feel.Motion.normal()) },
+        popExitTransition = { scaleOut(com.steamtracker.ui.feel.Motion.normal(), targetScale = 0.9f) + fadeOut(com.steamtracker.ui.feel.Motion.normal()) },
     ) {
         composable(Routes.LIBRARY) {
             CompositionLocalProvider(LocalNavScope provides this) {
@@ -334,7 +334,7 @@ private fun BackToTopButton(visible: Boolean, onClick: () -> Unit, modifier: Mod
     val dark = AppTheme.colors.isDark
     val tune by appContainer().navTune.flow(dark).collectAsStateWithLifecycle()
     val haptic = com.steamtracker.ui.feel.haptics()
-    val spring = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.48f, stiffness = 320f)
+    val spring = com.steamtracker.ui.feel.Motion.bouncy<Float>()
     val shown by androidx.compose.animation.core.animateFloatAsState(if (visible) 1f else 0f, spring, label = "top")
     if (shown <= 0.01f && !visible) return
     val size = tune.height.dp.coerceAtMost(58.dp)
@@ -377,8 +377,8 @@ private fun UndoBar(modifier: Modifier) {
     }
     androidx.compose.animation.AnimatedVisibility(
         visible = event != null,
-        enter = androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.7f, stiffness = 600f)) { it } + androidx.compose.animation.fadeIn(),
-        exit = androidx.compose.animation.slideOutVertically(spring(stiffness = 700f)) { it } + androidx.compose.animation.fadeOut(),
+        enter = androidx.compose.animation.slideInVertically(com.steamtracker.ui.feel.Motion.normal()) { it } + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.slideOutVertically(com.steamtracker.ui.feel.Motion.normal()) { it } + androidx.compose.animation.fadeOut(),
         modifier = modifier.navigationBarsPadding().padding(bottom = tune.bottom.dp + tune.height.dp + 14.dp),
     ) {
         val e = event ?: return@AnimatedVisibility

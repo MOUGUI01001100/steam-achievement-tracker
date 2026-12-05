@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.components.pressable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
@@ -304,10 +305,8 @@ private fun NotificationsGroup() {
             icon = Icons.Rounded.Notifications,
             iconColor = c.tileOrange,
             trailing = {
-                Switch(
-                    checked = enabled,
+                com.steamtracker.ui.components.AppSwitch(checked = enabled,
                     onCheckedChange = ::toggle,
-                    colors = SwitchDefaults.colors(checkedTrackColor = c.success, checkedThumbColor = Color.White, uncheckedThumbColor = Color.White, uncheckedTrackColor = c.surfaceAlt, uncheckedBorderColor = Color.Transparent),
                 )
             },
             onClick = { toggle(!enabled) },
@@ -319,14 +318,14 @@ private fun NotificationsGroup() {
         ListRow(
             title = "Weekly summary",
             subtitle = "Sunday evening: your unlocks, rare ones and perfect games",
-            trailing = { Switch(checked = weekly, onCheckedChange = notify::setWeekly) },
+            trailing = { com.steamtracker.ui.components.AppSwitch(checked = weekly, onCheckedChange = notify::setWeekly) },
             chevron = false,
         )
         GroupDivider(59.dp)
         ListRow(
             title = "Almost there",
             subtitle = "A reminder when a game you play is 1–2 achievements from 100%",
-            trailing = { Switch(checked = nudge, onCheckedChange = notify::setNudge) },
+            trailing = { com.steamtracker.ui.components.AppSwitch(checked = nudge, onCheckedChange = notify::setNudge) },
             chevron = false,
         )
     }
@@ -482,9 +481,9 @@ private fun AppIconGroup() {
                 val selected = name == current
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
-                        Modifier.size(54.dp).clip(RoundedCornerShape(14.dp))
-                            .border(if (selected) 3.dp else 0.dp, if (selected) c.primary else Color.Transparent, RoundedCornerShape(14.dp))
-                            .clickable {
+                        Modifier.size(54.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m))
+                            .border(if (selected) 3.dp else 0.dp, if (selected) c.primary else Color.Transparent, RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m))
+                            .pressable {
                                 haptic.confirm()
                                 IconNames.forEach { (n, _) ->
                                     pm.setComponentEnabledSetting(

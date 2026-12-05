@@ -80,7 +80,7 @@ fun AchievementBanner(game: Game, icons: List<String> = emptyList(), rare: Int =
     val perfect = game.isPerfect
     val pct = (game.progress * 100).roundToInt()
     val total = game.totalAchievements.coerceAtLeast(0)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s)
     val time = rememberInfiniteTransition(label = "banner")
     val clock by time.animateFloat(0f, LOOP_S, infiniteRepeatable(tween((LOOP_S * 1000).toInt(), easing = LinearEasing)), label = "clock")
     val columns = remember(game.appId) { makeColumns(game.appId) }

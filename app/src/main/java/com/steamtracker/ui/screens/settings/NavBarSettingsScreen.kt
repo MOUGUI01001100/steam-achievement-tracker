@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.components.pressable
 import com.steamtracker.ui.components.ListRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -180,7 +181,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
         Group(footer = if (advanced) "Every option is shown." else "Only the main options are shown. Turn this on to fine-tune everything.") {
             ListRow(
                 title = "Show all options",
-                trailing = { androidx.compose.material3.Switch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
+                trailing = { com.steamtracker.ui.components.AppSwitch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
                 chevron = false,
             )
         }
@@ -261,13 +262,13 @@ private fun PopupsPreview() {
     val tune = container.navTune.flow(c.isDark).collectAsState().value
     val games by remember { container.repository.observeLibrary() }.collectAsState(initial = emptyList())
     val backdrop = rememberGlassBackdrop()
-    Box(Modifier.fillMaxWidth().height(400.dp).clip(RoundedCornerShape(22.dp))) {
+    Box(Modifier.fillMaxWidth().height(400.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l))) {
         Box(Modifier.matchParentSize().glassBackdropSource(backdrop)) {
             // What menus usually open over: your game list.
             Column(Modifier.matchParentSize().background(c.bg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 games.take(5).forEach { g ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        com.steamtracker.ui.components.SteamImage(g.headerUrl, null, Modifier.width(120.dp).height(56.dp), shape = RoundedCornerShape(10.dp))
+                        com.steamtracker.ui.components.SteamImage(g.headerUrl, null, Modifier.width(120.dp).height(56.dp), shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s))
                         Column {
                             Text(g.name, style = AppTheme.type.headline, color = c.text, maxLines = 1)
                             Text("${g.unlockedAchievements} of ${g.totalAchievements}", style = AppTheme.type.footnote, color = c.muted)
@@ -367,7 +368,7 @@ private fun GlassStatus() {
     val c = AppTheme.colors
     val on = LocalGlassBackdrop.current != null
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m)).background(c.surface).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -399,10 +400,10 @@ private fun PresetCard(label: String, note: String, look: NavTune, modifier: Mod
     val c = AppTheme.colors
     val backdrop = rememberGlassBackdrop()
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(c.bg).clickable(onClick = onClick).padding(8.dp),
+        modifier.clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m)).background(c.bg).pressable(onClick = onClick).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(12.dp))) {
+        Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s))) {
             Box(Modifier.matchParentSize().glassBackdropSource(backdrop)) {
                 Row(Modifier.matchParentSize()) {
                     listOf(Color(0xFFFF5A5F), Color(0xFFE8B04A), Color(0xFF30D158), Color(0xFF0A84FF), Color(0xFFA77BFF)).forEach {

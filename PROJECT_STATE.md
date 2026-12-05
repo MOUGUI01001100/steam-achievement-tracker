@@ -321,6 +321,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   Settings › App icon); profiles (AccountStore.profiles, `switchProfile`, Settings › Profiles); shared Coil image
   loader instead of new loaders (performance).
 
+- [x] 1.39.0 (design system): `ui/feel/Motion.kt` (quick/normal/bouncy/gentle) replaces every ad-hoc spring;
+  corners use Ui.Radius (s 10, m 14, l 20, xl 26) everywhere; tighter Apple-like tracking in the type ramp; haptics
+  map documented (tick/light/toggle/confirm/strong), AppButton and Chip haptics, `AppSwitch` everywhere;
+  `Modifier.pressable` (squeeze, no ripple) replaces bare clickables in screens. Icons were already all Rounded.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
