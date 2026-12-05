@@ -1,5 +1,10 @@
 package com.steamtracker.ui.screens.stats
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import com.steamtracker.ui.components.pressable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -203,8 +208,32 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
         add(Slide("Rare unlocks", "${review.rare}", "under 10% of players", listOf(Color(0xFF30D158), Color(0xFF0B2E17))))
     }
     val pager = rememberPagerState { slides.size }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val haptic = com.steamtracker.ui.feel.haptics()
+    // Stories: each slide fills its bar over a few seconds, then moves on; holding pauses.
+    val fill = remember { Animatable(0f) }
+    var paused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(pager.currentPage, paused) {
+        if (paused) return@LaunchedEffect
+        if (fill.value >= 1f) fill.snapTo(0f)
+        fill.animateTo(1f, tween(((1f - fill.value) * 5000).toInt().coerceAtLeast(1), easing = androidx.compose.animation.core.LinearEasing))
+        if (pager.currentPage < slides.size - 1) pager.animateScrollToPage(pager.currentPage + 1)
+    }
+    LaunchedEffect(pager.currentPage) { fill.snapTo(0f) }
+    fun go(d: Int) {
+        val to = (pager.currentPage + d).coerceIn(0, slides.size - 1)
+        if (to != pager.currentPage) { haptic.tick(); scope.launch { pager.animateScrollToPage(to) } }
+        else if (d > 0) onClose()
+    }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = { paused = true; tryAwaitRelease(); paused = false },
+                    onTap = { o -> go(if (o.x < size.width * 0.33f) -1 else 1) },
+                )
+            },
+        ) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { i ->
                 val s = slides[i]
                 val pop = remember { Animatable(0.85f) }
@@ -229,7 +258,10 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
             // Progress bars at the top, like stories
             Row(Modifier.statusBarsPadding().padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 slides.indices.forEach { i ->
-                    Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = if (i <= pager.currentPage) 0.95f else 0.3f)))
+                    val f = when { i < pager.currentPage -> 1f; i == pager.currentPage -> fill.value; else -> 0f }
+                    Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f))) {
+                        Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Color.White.copy(alpha = 0.95f)))
+                    }
                 }
             }
             Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
