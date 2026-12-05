@@ -51,6 +51,12 @@ object Ui {
     val TabBarSpace = 112.dp
     val Hairline = 0.5.dp
     val Pill = RoundedCornerShape(percent = 50)
+
+    /** Spacing scale: use these instead of one-off numbers so every screen breathes the same. */
+    object Space { val xs = 4.dp; val s = 8.dp; val m = 12.dp; val l = 16.dp; val xl = 22.dp; val xxl = 32.dp }
+
+    /** Corner scale: small chips and icons, cards, big cards and sheets. */
+    object Radius { val s = 10.dp; val m = 16.dp; val l = 22.dp; val xl = 30.dp }
 }
 
 /** "Squishy" press feedback used across Agricompte: a quick spring scale while pressed. */

@@ -183,9 +183,11 @@ fun SteamTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     /** Settings › Accent colour (null keeps the blue). */
     accent: Color? = null,
+    /** Pure black surfaces for OLED screens. */
+    amoled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val base = if (darkTheme) DarkColors else LightColors
+    val base = if (!darkTheme) LightColors else if (amoled) AmoledColors else DarkColors
     val c = if (accent == null) base else base.copy(
         primary = accent,
         primarySoft = androidx.compose.ui.graphics.lerp(base.bg, accent, if (darkTheme) 0.22f else 0.14f),
@@ -207,3 +209,13 @@ fun SteamTrackerTheme(
         MaterialTheme(colorScheme = scheme, typography = GlassTypography.material, content = content)
     }
 }
+
+/** AMOLED: everything sits on true black; cards are only a touch lighter, so pixels stay off. */
+val AmoledColors = DarkColors.copy(
+    surface = Color(0xFF0D0D0F),
+    surfaceAlt = Color(0xFF17171A),
+    field = Color(0xFF0D0D0F),
+    pressedRow = Color(0xFF222226),
+    divider = Color(0xFF242427),
+    floating = Color(0xF7141416),
+)

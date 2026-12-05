@@ -146,6 +146,8 @@ fun SettingsScreen(
 
         HomeStyleGroup()
 
+        ThemeGroup()
+
         AccentGroup()
 
         LanguageGroup()
@@ -408,6 +410,22 @@ private fun AccentGroup() {
                     Text(com.steamtracker.ui.i18n.tr(a.label), style = AppTheme.type.caption, color = if (selected) c.text else c.muted)
                 }
             }
+        }
+    }
+}
+
+/** Settings › Appearance: follow the phone, light, dark or AMOLED black. */
+@Composable
+private fun ThemeGroup() {
+    val prefs = appContainer().uiPrefs
+    val mode by prefs.theme.collectAsState()
+    Group(title = "Appearance", footer = "AMOLED uses true black everywhere, which saves battery on OLED screens.") {
+        Column(Modifier.padding(12.dp)) {
+            SegmentedControl(
+                com.steamtracker.data.settings.ThemeMode.entries.map { it.label },
+                com.steamtracker.data.settings.ThemeMode.entries.indexOf(mode),
+                onSelect = { prefs.setTheme(com.steamtracker.data.settings.ThemeMode.entries[it]) },
+            )
         }
     }
 }

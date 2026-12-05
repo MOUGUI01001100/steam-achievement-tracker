@@ -120,7 +120,10 @@ fun EmptyState(icon: ImageVector, title: String, message: String, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(icon, null, tint = c.faint, modifier = Modifier.size(48.dp))
+        // A soft circle behind the icon, like Apple's empty states.
+        Box(Modifier.padding(bottom = 6.dp).size(84.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.primarySoft), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = c.primary, modifier = Modifier.size(40.dp))
+        }
         Text(tr(title), style = AppTheme.type.title3, color = c.text, textAlign = TextAlign.Center)
         Text(tr(message), style = AppTheme.type.subheadline, color = c.muted, textAlign = TextAlign.Center)
         if (action != null) {

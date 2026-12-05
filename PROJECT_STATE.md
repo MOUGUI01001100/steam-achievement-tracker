@@ -300,6 +300,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   context menu (blurred page, lifted game card, GlassMenuPanel); filter & sort sheet with half/full stops and smart
   filters (Almost done, Has rare, Family, Not played in 6 months); `RollingText` numbers; `LaunchReveal` badge zoom.
 
+- [x] 1.35.0 (Apple batch B): Ui.Space / Ui.Radius tokens; `UiPrefs` (theme mode System/Light/Dark/AMOLED with
+  `AmoledColors`, "Show all options"); Game list and Glass & blur show main options only unless switched on;
+  preset picture cards (list presets draw a real row; glass presets a real glass capsule); `UndoState` + glass Undo
+  bar (hide/unpin game, unpin achievement, remove mark); friendlier sync error card and empty states.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

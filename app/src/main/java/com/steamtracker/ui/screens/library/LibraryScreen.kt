@@ -158,6 +158,7 @@ fun LibraryScreen(
         .filter { it.appId !in hiddenGames }
         .sortedByDescending { it.appId in pinnedGames }
     var menuGame by remember { mutableStateOf<Game?>(null) }
+    val undoState = appContainer().undo
     val reselect = LocalTabReselect.current
     LaunchedEffect(reselect) { if (reselect > 0) list.animateScrollToItem(0) }
     // Back-to-top button beside the tab bar once you've scrolled down a bit.
@@ -194,8 +195,15 @@ fun LibraryScreen(
         GameMenu(
             g, pinned = g.appId in pinnedGames,
             onDismiss = { menuGame = null },
-            onPin = { marks.togglePin(g.appId); menuGame = null },
-            onHide = { marks.toggleHidden(g.appId); menuGame = null },
+            onPin = {
+                val was = g.appId in pinnedGames
+                marks.togglePin(g.appId); menuGame = null
+                if (was) undoState.show("Unpinned ${g.name}") { marks.togglePin(g.appId) }
+            },
+            onHide = {
+                marks.toggleHidden(g.appId); menuGame = null
+                undoState.show("Hidden ${g.name}") { marks.toggleHidden(g.appId) }
+            },
         )
     }
     PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
@@ -358,12 +366,18 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
             )
             ProgressBar(if (sync.total == 0) 0f else sync.done.toFloat() / sync.total, height = 4.dp)
         }
-        is SyncState.Failed -> Card(Modifier.padding(bottom = 14.dp), padding = 14.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Rounded.Warning, null, tint = c.warningFill, modifier = Modifier.size(22.dp))
-                Text(sync.message, style = AppTheme.type.subheadline, color = c.text, modifier = Modifier.weight(1f))
-                AppButton("Retry", onRetry, variant = ButtonVariant.Tinted, large = false)
+        is SyncState.Failed -> Card(Modifier.padding(bottom = 14.dp), padding = 16.dp) {
+            // Friendly: what happened in plain words, that your saved games are still here, and one action.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(c.warningSoft), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Warning, null, tint = c.warningFill, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(tr("Steam isn't answering"), style = AppTheme.type.headline, color = c.text)
+                    Text(tr("Your saved games are still here.") + " " + sync.message, style = AppTheme.type.footnote, color = c.muted, maxLines = 3)
+                }
             }
+            AppButton("Try again", onRetry, variant = ButtonVariant.Tinted, large = false, modifier = Modifier.padding(top = 12.dp).fillMaxWidth())
         }
     }
 }
