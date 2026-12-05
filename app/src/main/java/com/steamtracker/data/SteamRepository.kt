@@ -136,6 +136,7 @@ class SteamRepository(
     fun observeRecent(limit: Int = 25) = dao.observeRecentUnlocks(limit)
     fun observeNextBest(limit: Int = 10) = dao.observeNextBest(limit)
     suspend fun searchAchievements(q: String) = dao.searchAchievements(q)
+    fun observeAllUnlocks() = dao.observeAllUnlocks()
     suspend fun unlocksSince(since: Long) = dao.unlocksSince(since)
     suspend fun rareUnlocksSince(since: Long) = dao.rareUnlocksSince(since)
     /** Friends' names and pictures (cached 15 min), for search. Empty when they can't be read. */

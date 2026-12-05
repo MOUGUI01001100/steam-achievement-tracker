@@ -3,6 +3,21 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Activity" to "Activité",
+    "Today" to "Aujourd'hui",
+    "This week" to "Cette semaine",
+    "Rare this month" to "Rares ce mois-ci",
+    "Milestones" to "Étapes",
+    "First achievement" to "Premier succès",
+    "First perfect game" to "Premier jeu parfait",
+    "First under-5% unlock" to "Premier succès sous 5 %",
+    "First under-1% unlock" to "Premier succès sous 1 %",
+    "Your year in review" to "Votre année en revue",
+    "You played this the most" to "Votre jeu le plus joué",
+    "Your rarest unlock" to "Votre succès le plus rare",
+    "Perfect games" to "Jeux parfaits",
+    "Your best month" to "Votre meilleur mois",
+    "Rare unlocks" to "Succès rares",
     "Search" to "Recherche",
     "Games, achievements, friends" to "Jeux, succès, amis",
     "Recent" to "Récents",
@@ -309,6 +324,21 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Activity" to "النشاط",
+    "Today" to "اليوم",
+    "This week" to "هذا الأسبوع",
+    "Rare this month" to "نادرة هذا الشهر",
+    "Milestones" to "المحطات",
+    "First achievement" to "أول إنجاز",
+    "First perfect game" to "أول لعبة مكتملة",
+    "First under-5% unlock" to "أول إنجاز تحت 5٪",
+    "First under-1% unlock" to "أول إنجاز تحت 1٪",
+    "Your year in review" to "عامك في لمحة",
+    "You played this the most" to "اللعبة الأكثر لعبًا",
+    "Your rarest unlock" to "أندر إنجاز لك",
+    "Perfect games" to "ألعاب مكتملة",
+    "Your best month" to "أفضل شهر لك",
+    "Rare unlocks" to "إنجازات نادرة",
     "Search" to "بحث",
     "Games, achievements, friends" to "ألعاب، إنجازات، أصدقاء",
     "Recent" to "الأخيرة",

@@ -30,6 +30,10 @@ val RarityLabels = listOf("<1%", "1–5", "5–10", "10–25", "25–50", "50%+"
 data class FriendFeed(val items: List<com.steamtracker.data.FriendUnlock>? = null, val error: String? = null)
 
 class StatsViewModel(private val repository: SteamRepository) : ViewModel() {
+    /** Rings, year view, milestones and the year in review, from every unlock. */
+    val insights: StateFlow<Insights?> = combine(repository.observeAllUnlocks(), repository.observeLibrary()) { u, g -> buildInsights(u, g) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private val _feed = kotlinx.coroutines.flow.MutableStateFlow(FriendFeed())
     val feed: StateFlow<FriendFeed> = _feed
 

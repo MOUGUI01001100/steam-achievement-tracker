@@ -311,6 +311,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   achievement, "Open guide" action; `DigestWorker` (WorkManager, daily ~19:00): Sunday weekly summary, "almost
   there" nudge once per game; Settings › Notifications switches.
 
+- [x] 1.37.0 (Apple batch D): Stats › Activity rings (today 3, week 15, rare this month 3), year chart (best month
+  gold), milestones with dates, "Your year in review" card + story-style slides with share (`stats/Insights.kt`,
+  `stats/InsightsUi.kt`, `observeAllUnlocks`).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
