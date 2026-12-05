@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/sc_search">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.steamtracker" android:targetClass="com.steamtracker.MainActivity">
+            <extra android:name="open" android:value="search" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="now" android:enabled="true" android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/sc_now">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.steamtracker" android:targetClass="com.steamtracker.MainActivity">
+            <extra android:name="open" android:value="now" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="stats" android:enabled="true" android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/sc_stats">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.steamtracker" android:targetClass="com.steamtracker.MainActivity">
+            <extra android:name="open" android:value="stats" />
+        </intent>
+    </shortcut>
+</shortcuts>

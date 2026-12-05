@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Steam Tracker</string>
+    <string name="widget_now">Now playing: the game, its art and progress</string>
+    <string name="widget_stats">Perfect games and total achievements</string>
+    <string name="sc_search">Search</string>
+    <string name="sc_now">Now playing</string>
+    <string name="sc_stats">Stats</string>
+    <string name="tile_alerts">Achievement alerts</string>
 </resources>

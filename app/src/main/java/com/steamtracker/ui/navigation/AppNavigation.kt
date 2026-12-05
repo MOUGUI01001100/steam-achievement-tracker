@@ -1,5 +1,7 @@
 package com.steamtracker.ui.navigation
 
+import com.steamtracker.data.local.cardGame
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -119,6 +121,10 @@ fun SteamTrackerRoot() {
     val account by appContainer().repository.account.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     var onboarded by remember { mutableStateOf(OnboardingPrefs.done(context)) }
+    // Keep home-screen widgets up to date with the library.
+    val repoForWidgets = appContainer().repository
+    val totalsForWidgets by remember { repoForWidgets.observeTotals() }.collectAsStateWithLifecycle(initialValue = null)
+    androidx.compose.runtime.LaunchedEffect(totalsForWidgets) { com.steamtracker.widget.Widgets.update(context) }
     // Start the achievement watcher right after sign-in (not only on the next launch).
     androidx.compose.runtime.LaunchedEffect(account != null) {
         if (account != null) com.steamtracker.notify.AchievementWatchService.startIfEnabled(context)
@@ -205,11 +211,21 @@ private fun MainScaffold() {
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun AppNavHost(navController: NavHostController) {
+    val container = appContainer()
     // Notifications open the exact game and achievement.
     val link by com.steamtracker.ui.feel.DeepLinks.pending.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
-        navController.navigate(Routes.game(l.appId, l.apiName))
+        when {
+            l.appId > 0 -> navController.navigate(Routes.game(l.appId, l.apiName))
+            l.open == "search" -> navController.navigate(Routes.SEARCH)
+            l.open == "stats" -> navController.navigate(Routes.STATS) { launchSingleTop = true }
+            l.open == "now" -> {
+                val repo = container.repository
+                val game = repo.observeLibrary().first().cardGame(repo.nowPlaying.value)
+                if (game != null) navController.navigate(Routes.game(game.appId))
+            }
+        }
         com.steamtracker.ui.feel.DeepLinks.pending.value = null
     }
     // Shared transitions: a game's art flies from the list into its page (and back).

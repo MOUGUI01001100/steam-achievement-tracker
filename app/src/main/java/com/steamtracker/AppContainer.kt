@@ -33,11 +33,13 @@ class AppContainer(context: Context) {
     val uiPrefs = com.steamtracker.data.settings.UiPrefs(context)
     /** The "Undo" bar shown after hiding, unpinning or marking. */
     val undo = com.steamtracker.ui.feel.UndoState()
+    /** The signed-in account and every saved profile. */
+    val accounts = AccountStore(context)
     val repository = SteamRepository(
         api = SteamApi(),
         helperApi = BuildConfig.STEAM_PROXY_URL.takeIf { it.isNotBlank() }?.let { SteamApi(it.trimEnd('/')) },
         dao = database.steamDao(),
-        accounts = AccountStore(context),
+        accounts = accounts,
         scope = appScope,
         health = syncHealth,
         onPerfected = celebrations::add,

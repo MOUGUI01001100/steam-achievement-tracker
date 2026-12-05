@@ -1,5 +1,9 @@
 package com.steamtracker.ui.screens.settings
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
@@ -147,6 +151,10 @@ fun SettingsScreen(
         HomeStyleGroup()
 
         ThemeGroup()
+
+        AppIconGroup()
+
+        ProfilesGroup()
 
         AccentGroup()
 
@@ -443,5 +451,89 @@ private fun ThemeGroup() {
                 onSelect = { prefs.setTheme(com.steamtracker.data.settings.ThemeMode.entries[it]) },
             )
         }
+    }
+}
+
+private val IconNames = listOf("Default" to "Blue", "Gold" to "Gold", "Purple" to "Purple", "Black" to "Black", "Red" to "Red")
+
+/** Settings › App icon: pick the home-screen icon colour (the launcher may take a moment to update). */
+@Composable
+private fun AppIconGroup() {
+    val c = AppTheme.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pm = context.packageManager
+    fun enabled(name: String): Boolean {
+        val state = pm.getComponentEnabledSetting(android.content.ComponentName(context, "com.steamtracker.Icon$name"))
+        return state == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+            (state == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && name == "Default")
+    }
+    var current by remember { mutableStateOf(IconNames.firstOrNull { enabled(it.first) }?.first ?: "Default") }
+    val haptic = com.steamtracker.ui.feel.haptics()
+    Group(title = "App icon", footer = "Your phone's home screen can take a few seconds to show the new icon.") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            IconNames.forEach { (name, label) ->
+                val bg = when (name) {
+                    "Gold" -> com.steamtracker.R.drawable.ic_launcher_background_gold
+                    "Purple" -> com.steamtracker.R.drawable.ic_launcher_background_purple
+                    "Black" -> com.steamtracker.R.drawable.ic_launcher_background_black
+                    "Red" -> com.steamtracker.R.drawable.ic_launcher_background_red
+                    else -> com.steamtracker.R.drawable.ic_launcher_background
+                }
+                val selected = name == current
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        Modifier.size(54.dp).clip(RoundedCornerShape(14.dp))
+                            .border(if (selected) 3.dp else 0.dp, if (selected) c.primary else Color.Transparent, RoundedCornerShape(14.dp))
+                            .clickable {
+                                haptic.confirm()
+                                IconNames.forEach { (n, _) ->
+                                    pm.setComponentEnabledSetting(
+                                        android.content.ComponentName(context, "com.steamtracker.Icon$n"),
+                                        if (n == name) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                        android.content.pm.PackageManager.DONT_KILL_APP,
+                                    )
+                                }
+                                current = name
+                            },
+                    ) {
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(bg), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f })
+                        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.steamtracker.R.drawable.ic_launcher_foreground), null, modifier = Modifier.matchParentSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f })
+                    }
+                    Text(com.steamtracker.ui.i18n.tr(label), style = AppTheme.type.caption, color = if (selected) c.text else c.muted)
+                }
+            }
+        }
+    }
+}
+
+/** Settings › Profiles: switch between Steam profiles signed in on this phone, or add another. */
+@Composable
+private fun ProfilesGroup() {
+    val c = AppTheme.colors
+    val container = appContainer()
+    val profiles by container.accounts.profiles.collectAsState()
+    val account by container.repository.account.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Group(title = "Profiles", footer = "Switching reads that profile's library from Steam again.") {
+        profiles.forEachIndexed { i, p ->
+            if (i > 0) GroupDivider(59.dp)
+            val current = p.steamId == account?.steamId
+            ListRow(
+                title = p.personaName.ifBlank { p.steamId },
+                subtitle = if (current) "Signed in" else "Tap to switch",
+                leading = { com.steamtracker.ui.components.SteamImage(p.avatarUrl, null, Modifier.size(32.dp), shape = androidx.compose.foundation.shape.CircleShape) },
+                value = if (current) "✓" else null,
+                onClick = if (current) null else ({ scope.launch { container.repository.switchProfile(p) } }),
+                chevron = false,
+            )
+        }
+        if (profiles.isNotEmpty()) GroupDivider(59.dp)
+        ListRow(
+            title = "Add another profile",
+            icon = Icons.Rounded.Add,
+            iconColor = c.tileIndigo,
+            onClick = { scope.launch { container.repository.signOut() } },
+            chevron = false,
+        )
     }
 }

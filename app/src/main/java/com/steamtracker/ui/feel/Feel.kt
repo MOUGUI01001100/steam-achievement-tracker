@@ -188,13 +188,15 @@ class UndoState {
 // ------------------------------------------------------------------ deep links
 
 /** Open a game (and one of its achievements) from a notification. */
-data class DeepLink(val appId: Int, val apiName: String? = null)
+data class DeepLink(val appId: Int, val apiName: String? = null, val open: String? = null)
 
 object DeepLinks {
     val pending = kotlinx.coroutines.flow.MutableStateFlow<DeepLink?>(null)
 
     fun from(intent: android.content.Intent?) {
         val appId = intent?.getIntExtra("appId", 0) ?: 0
+        val open = intent?.getStringExtra("open")
         if (appId > 0) pending.value = DeepLink(appId, intent?.getStringExtra("apiName"))
+        else if (open != null) pending.value = DeepLink(0, open = open) // app shortcuts: search, now, stats
     }
 }
