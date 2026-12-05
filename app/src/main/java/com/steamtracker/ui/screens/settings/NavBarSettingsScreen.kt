@@ -1,5 +1,9 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.components.ListRow
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.steamtracker.ui.components.liquidGlass
 import com.steamtracker.data.local.headerUrl
 import com.steamtracker.ui.components.GlassMenuPanel
 import androidx.compose.foundation.layout.width
@@ -105,6 +109,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
     val store = appContainer().navTune
     val isDark = c.isDark
     val tune by store.flow(isDark).collectAsState()
+    val haptic = com.steamtracker.ui.feel.haptics()
     val clipboard = LocalClipboardManager.current
     val summary = tune.summary(isDark)
 
@@ -160,18 +165,24 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
         // Coloured tiles: scroll them under the bar or the top blur to see the glass bend and the blur.
         PreviewTiles()
 
+        // Presets as picture cards: each draws a real glass capsule with that preset over colourful tiles.
         Group(title = "Presets", footer = "Presets change only the liquid glass, not sizes or colours.") {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NavTune.Presets.forEach { (name, values) ->
-                    AppButton(
-                        name,
-                        onClick = { store.set(isDark, values) },
-                        variant = if (name == "Apple") ButtonVariant.Primary else ButtonVariant.Gray,
-                        large = false,
-                        modifier = Modifier.weight(1f),
-                    )
+                PresetNames.forEach { (key, label, note) ->
+                    val values = NavTune.Presets[key] ?: return@forEach
+                    PresetCard(label, note, tune.with(values), Modifier.weight(1f)) { haptic.tick(); store.set(isDark, values) }
                 }
             }
+        }
+
+        val uiPrefs = appContainer().uiPrefs
+        val advanced by uiPrefs.advanced.collectAsState()
+        Group(footer = if (advanced) "Every option is shown." else "Only the main options are shown. Turn this on to fine-tune everything.") {
+            ListRow(
+                title = "Show all options",
+                trailing = { androidx.compose.material3.Switch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
+                chevron = false,
+            )
         }
 
         TuneSection.entries.forEach { section ->
@@ -199,7 +210,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
                     else -> null
                 },
             ) {
-                val specs = TuneSpecs.filter { it.section == section }
+                val specs = TuneSpecs.filter { it.section == section && (advanced || it.key in TuneBasicKeys) }
                 specs.forEachIndexed { i, spec ->
                     TuneSlider(spec, tune.get(spec.key)) { store.set(isDark, mapOf(spec.key to it)) }
                     if (i < specs.lastIndex) GroupDivider(16.dp)
@@ -367,5 +378,45 @@ private fun GlassStatus() {
             color = c.text,
             textAlign = TextAlign.Start,
         )
+    }
+}
+
+/** Preset names people understand, with a one-line note. */
+private val PresetNames = listOf(
+    Triple("Subtle", "Frosted", "Soft, more blur"),
+    Triple("Apple", "Clear", "Like iOS 26"),
+    Triple("Strong", "Bold", "Big bend, rainbow edge"),
+)
+
+/** The options shown when "Show all options" is off. */
+private val TuneBasicKeys = setOf(
+    "refraction", "bezel", "glassBlur", "tint", "shadow", "width", "height", "bottom",
+    "topBlur", "showAt", "panelTint", "roundGlass", "menuGlass", "menuTint", "menuBlur", "alertGlass", "alertTint", "alertDim",
+)
+
+@Composable
+private fun PresetCard(label: String, note: String, look: NavTune, modifier: Modifier, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    val backdrop = rememberGlassBackdrop()
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(c.bg).clickable(onClick = onClick).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(12.dp))) {
+            Box(Modifier.matchParentSize().glassBackdropSource(backdrop)) {
+                Row(Modifier.matchParentSize()) {
+                    listOf(Color(0xFFFF5A5F), Color(0xFFE8B04A), Color(0xFF30D158), Color(0xFF0A84FF), Color(0xFFA77BFF)).forEach {
+                        Box(Modifier.weight(1f).fillMaxHeight().background(it))
+                    }
+                }
+            }
+            Box(
+                Modifier.align(Alignment.Center).fillMaxWidth(0.82f).height(34.dp).clip(RoundedCornerShape(50))
+                    .liquidGlass(backdrop, 17.dp, look.glassLook().let { it.copy(bezel = minOf(it.bezel, 17.dp)) })
+                    .background((if (c.isDark) Color(0xFF1C1C20) else Color(0xFFF6F8FB)).copy(alpha = look.tint.coerceIn(0f, 1f))),
+            )
+        }
+        Text(com.steamtracker.ui.i18n.tr(label), style = AppTheme.type.headline, color = c.text)
+        Text(com.steamtracker.ui.i18n.tr(note), style = AppTheme.type.caption, color = c.muted, maxLines = 1)
     }
 }

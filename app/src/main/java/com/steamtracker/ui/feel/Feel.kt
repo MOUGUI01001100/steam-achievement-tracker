@@ -170,3 +170,17 @@ fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, color: 
         modifier = modifier,
     ) { t -> androidx.compose.material3.Text(t, style = style, color = color) }
 }
+
+// ------------------------------------------------------------------ undo
+
+/** One undoable change: what happened, and how to take it back. */
+class UndoEvent(val message: String, val undo: () -> Unit, val id: Long = System.nanoTime())
+
+/** Instead of "Are you sure?": do it, then offer "Undo" for a few seconds. */
+class UndoState {
+    var event by androidx.compose.runtime.mutableStateOf<UndoEvent?>(null)
+        private set
+
+    fun show(message: String, undo: () -> Unit) { event = UndoEvent(message, undo) }
+    fun clear(e: UndoEvent) { if (event?.id == e.id) event = null }
+}

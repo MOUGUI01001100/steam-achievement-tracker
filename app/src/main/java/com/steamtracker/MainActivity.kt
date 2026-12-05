@@ -1,5 +1,8 @@
 package com.steamtracker
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import com.steamtracker.data.settings.ThemeMode
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,7 +39,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            SteamTrackerTheme(accent = com.steamtracker.ui.theme.rememberAccent()) {
+            val mode by (application as SteamTrackerApp).container.uiPrefs.theme.collectAsState()
+            val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+            SteamTrackerTheme(
+                darkTheme = when (mode) { ThemeMode.Light -> false; ThemeMode.Dark, ThemeMode.Amoled -> true; else -> systemDark },
+                accent = com.steamtracker.ui.theme.rememberAccent(),
+                amoled = mode == ThemeMode.Amoled,
+            ) {
                 SteamTrackerRoot()
             }
         }

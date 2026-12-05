@@ -1,5 +1,11 @@
 package com.steamtracker.ui.navigation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import com.steamtracker.ui.components.glassLook
+import com.steamtracker.ui.components.popupGlass
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.scaleIn
 import com.steamtracker.ui.components.GlassIconButton
@@ -182,6 +188,8 @@ private fun MainScaffold() {
             }
             // Back to top: a liquid glass circle that pops out beside the tab bar once the list is scrolled.
             if (tabIndex >= 0) BackToTopButton(scrollTop.visible, onClick = { reselect++ }, modifier = Modifier.align(Alignment.BottomEnd))
+            // "Hidden · Undo" bar above the tab bar.
+            UndoBar(Modifier.align(Alignment.BottomCenter))
             // Liquid glass menus and alerts, above everything.
             UpdatePrompt()
             OverlayLayer(overlays)
@@ -313,3 +321,54 @@ private fun BackToTopButton(visible: Boolean, onClick: () -> Unit, modifier: Mod
         }
     }
 }
+
+/** A glass capsule above the tab bar: "Hidden Control · Undo". Goes away by itself after 5 seconds. */
+@Composable
+private fun UndoBar(modifier: Modifier) {
+    val c = AppTheme.colors
+    val undo = appContainer().undo
+    val event = undo.event
+    val tune by appContainer().navTune.flow(c.isDark).collectAsStateWithLifecycle()
+    val backdrop = com.steamtracker.ui.components.LocalGlassBackdrop.current
+    androidx.compose.runtime.LaunchedEffect(event?.id) {
+        val e = event ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(5000)
+        undo.clear(e)
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = event != null,
+        enter = androidx.compose.animation.slideInVertically(spring(dampingRatio = 0.7f, stiffness = 600f)) { it } + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.slideOutVertically(spring(stiffness = 700f)) { it } + androidx.compose.animation.fadeOut(),
+        modifier = modifier.navigationBarsPadding().padding(bottom = tune.bottom.dp + tune.height.dp + 14.dp),
+    ) {
+        val e = event ?: return@AnimatedVisibility
+        val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+        val look = tune.glassLook().copy(refraction = tune.menuRefraction.dp, bezel = minOf(tune.menuBezel.dp, 22.dp), blur = tune.menuBlur.dp, zoom = 1f)
+        CompositionLocalProvider(com.steamtracker.ui.components.LocalInFloatingLayer provides true) {
+            androidx.compose.foundation.layout.Row(
+                Modifier
+                    .shadow(12.dp, shape)
+                    .clip(shape)
+                    .popupGlassBar(backdrop, look, tune.menuTint)
+                    .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(e.message, style = AppTheme.type.subheadline, color = c.text, maxLines = 1)
+                Text(
+                    com.steamtracker.ui.i18n.tr("Undo"),
+                    style = AppTheme.type.subheadline.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                    color = c.primary,
+                    modifier = Modifier
+                        .clip(shape)
+                        .clickable { e.undo(); undo.clear(e) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.popupGlassBar(backdrop: com.steamtracker.ui.components.GlassBackdrop?, look: com.steamtracker.ui.components.GlassLook, tint: Float): Modifier =
+    with(this) { popupGlass(backdrop, 22.dp, look, tint, 1f, 1f) }

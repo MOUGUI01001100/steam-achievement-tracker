@@ -1,5 +1,8 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.components.ListRow
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
 import com.steamtracker.data.local.heroUrl
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -77,6 +80,7 @@ import kotlin.math.roundToInt
 @Composable
 fun GameListSettingsScreen(onBack: () -> Unit) {
     val c = AppTheme.colors
+    val haptic = com.steamtracker.ui.feel.haptics()
     val container = appContainer()
     val store = container.listTune
     val tune by store.tune.collectAsState()
@@ -139,18 +143,44 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
         ) {
             LargeTitle("Game list", subtitle = "Every change shows live above and on your Library.")
 
+            // Presets as cards: each shows a real row drawn with that preset.
             Group(title = "Presets", footer = "A starting point; then tweak anything below.") {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    ListTune.Presets.forEach { (name, values) -> Chip(name, selected = false, onClick = { store.set(values) }) }
+                    val sampleGame = sample.firstOrNull { !it.isPerfect } ?: sample.firstOrNull()
+                    ListTune.Presets.forEach { (name, values) ->
+                        val t = tune.with(values)
+                        Column(
+                            Modifier.width(250.dp).clip(RoundedCornerShape(18.dp)).background(c.bg)
+                                .clickable { haptic.tick(); store.set(values) }
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(com.steamtracker.ui.i18n.tr(name), style = AppTheme.type.headline, color = c.text)
+                            if (sampleGame != null) Box(Modifier.height(86.dp).fillMaxWidth()) {
+                                GameListItem(sampleGame, 0, t.with(mapOf("entrance" to 0f)), index = 0, count = 1, onClick = {})
+                            }
+                        }
+                    }
                 }
+            }
+
+            // Main options only, unless "Show all options" is on.
+            val uiPrefs = appContainer().uiPrefs
+        val advanced by uiPrefs.advanced.collectAsState()
+            Group(footer = if (advanced) "Every option is shown." else "Only the main options are shown. Turn this on to fine-tune everything.") {
+                ListRow(
+                    title = "Show all options",
+                    trailing = { Switch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
+                    chevron = false,
+                )
             }
 
             ListSection.entries.forEach { section ->
                 // Only options that do something with the current choices (e.g. art-edge width only for Art edge).
-                val specs = ListSpecs.filter { it.section == section && it.visible(tune) }
+                val specs = ListSpecs.filter { it.section == section && it.visible(tune) && (advanced || it.key in ListBasicKeys) }
                 if (specs.isNotEmpty()) Group(title = com.steamtracker.ui.i18n.tr(section.title), footer = com.steamtracker.ui.i18n.tr(section.footer)) {
                     specs.forEachIndexed { i, spec ->
                         when {
@@ -223,3 +253,10 @@ private fun SliderRow(spec: ListSpec, value: Float, onChange: (Float) -> Unit) {
         )
     }
 }
+
+/** The options shown when "Show all options" is off. */
+private val ListBasicKeys = setOf(
+    "home", "heroLiquid", "heroTint", "heroShade", "heroScroll", "tint",
+    "style", "radius", "titleSize", "showTime", "showFamily",
+    "progress", "perfect", "showRare", "perfectLast", "motion", "glass",
+)

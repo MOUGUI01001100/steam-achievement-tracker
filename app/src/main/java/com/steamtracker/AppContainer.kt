@@ -29,6 +29,10 @@ class AppContainer(context: Context) {
     val lang = com.steamtracker.ui.i18n.LangStore(context)
     /** Settings › Accent colour. */
     val accent = com.steamtracker.ui.theme.AccentStore(context)
+    /** Theme mode and "show all options". */
+    val uiPrefs = com.steamtracker.data.settings.UiPrefs(context)
+    /** The "Undo" bar shown after hiding, unpinning or marking. */
+    val undo = com.steamtracker.ui.feel.UndoState()
     val repository = SteamRepository(
         api = SteamApi(),
         helperApi = BuildConfig.STEAM_PROXY_URL.takeIf { it.isNotBlank() }?.let { SteamApi(it.trimEnd('/')) },

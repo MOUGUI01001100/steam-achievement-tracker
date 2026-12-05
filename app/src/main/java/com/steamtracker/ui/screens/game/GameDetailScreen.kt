@@ -97,6 +97,7 @@ fun GameDetailScreen(
     ReportTopBlur(list)
 
     var viewer by remember { mutableStateOf<com.steamtracker.data.local.Achievement?>(null) }
+    val undoState = com.steamtracker.ui.appContainer().undo
     viewer?.let { a -> AchievementViewer(a, revealed = a.apiName in state.revealed, onClose = { viewer = null }) }
     Box(Modifier.fillMaxSize()) {
         if (game == null) {
@@ -142,9 +143,17 @@ fun GameDetailScreen(
                                     pinned = a.apiName in state.pinned,
                                     friends = state.friends,
                                     onToggle = { viewModel.toggleExpand(a.apiName) },
-                                    onPin = { viewModel.togglePin(a.apiName) },
+                                    onPin = {
+                                        val was = a.apiName in state.pinned
+                                        viewModel.togglePin(a.apiName)
+                                        if (was) undoState.show("Unpinned ${a.displayName}") { viewModel.togglePin(a.apiName) }
+                                    },
                                     tag = state.tags[a.apiName],
-                                    onTag = { t -> viewModel.toggleTag(a.apiName, t) },
+                                    onTag = { t ->
+                                        val before = state.tags[a.apiName]
+                                        viewModel.toggleTag(a.apiName, t)
+                                        if (before == t) undoState.show("Mark removed") { viewModel.toggleTag(a.apiName, t) }
+                                    },
                                     onIcon = { viewer = a },
                                 )
                             }
