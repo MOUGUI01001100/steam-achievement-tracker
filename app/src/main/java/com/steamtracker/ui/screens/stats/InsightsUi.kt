@@ -65,7 +65,13 @@ private val RingRare = Color(0xFFE8B04A)
 fun ActivityRings(r: Rings, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     val grow = remember { Animatable(0f) }
-    LaunchedEffect(r) { grow.snapTo(0f); grow.animateTo(1f, tween(1100)) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(r) {
+        grow.snapTo(0f); grow.animateTo(1f, tween(1100))
+        // A completed ring gets the big-moment haptic (once per app run).
+        val done = (r.todayGoal > 0 && r.today >= r.todayGoal) || (r.weekGoal > 0 && r.week >= r.weekGoal) || (r.rareGoal > 0 && r.rare >= r.rareGoal)
+        if (done && RingsFelt.add(r)) com.steamtracker.ui.feel.BigHaptics.celebrate(ctx, big = false)
+    }
     Column(modifier) {
         GroupTitle("Activity")
         Row(
@@ -244,4 +250,10 @@ private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, l
     Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)).pressable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = Color.White)
     }
+}
+
+
+private object RingsFelt {
+    private val seen = mutableSetOf<Rings>()
+    fun add(r: Rings) = seen.add(r)
 }

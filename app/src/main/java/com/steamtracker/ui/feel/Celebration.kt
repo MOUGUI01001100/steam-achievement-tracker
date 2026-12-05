@@ -65,8 +65,10 @@ fun CelebrationOverlay() {
         val haptic = haptics()
         val badge = remember(g.appId) { Animatable(0f) }
         val fall = remember(g.appId) { Animatable(0f) }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(g.appId) {
-            haptic.strong()
+            BigHaptics.celebrate(ctx, big = true)
+            Chime.play(ctx, big = true)
             launch { badge.animateTo(1f, com.steamtracker.ui.feel.Motion.gentle()) }
             fall.animateTo(1f, tween(3200, easing = LinearEasing))
         }

@@ -58,6 +58,13 @@ class SteamRepository(
     /** App id of the game the player is in right now (from the Steam profile), or null. */
     private val _nowPlaying = MutableStateFlow<Int?>(null)
     val nowPlaying: StateFlow<Int?> = _nowPlaying.asStateFlow()
+    private val _playingSince = MutableStateFlow(0L)
+    /** When the current game session was first seen (0 when not playing), for the live timer. */
+    val playingSince: StateFlow<Long> = _playingSince.asStateFlow()
+    private fun setPlaying(id: Int?) {
+        if (id != _nowPlaying.value) _playingSince.value = if (id != null) System.currentTimeMillis() else 0L
+        _nowPlaying.value = id
+    }
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
@@ -86,7 +93,7 @@ class SteamRepository(
     suspend fun fetchNowPlaying(): Int? {
         val account = accounts.account.value ?: return null
         val id = withApi(account.apiKey) { it.getPlayerSummary(account.apiKey, account.steamId) }.inGameAppId
-        _nowPlaying.value = id
+        setPlaying(id)
         return id
     }
 
@@ -116,7 +123,7 @@ class SteamRepository(
         val account = accounts.account.value ?: return
         scope.launch {
             runCatching { withApi(account.apiKey) { it.getPlayerSummary(account.apiKey, account.steamId) } }
-                .onSuccess { _nowPlaying.value = it.inGameAppId }
+                .onSuccess { setPlaying(it.inGameAppId) }
         }
     }
 
@@ -286,7 +293,7 @@ class SteamRepository(
         syncJob?.join()
         dao.clearAchievements()
         dao.clearGames()
-        _nowPlaying.value = null
+        setPlaying(null)
         accounts.save(profile.copy(lastSync = 0))
         startSync(full = true)
     }
@@ -313,7 +320,7 @@ class SteamRepository(
             show(SyncState.Running(0, 0))
             val key = account.apiKey
             val summary = runCatching { withApi(key) { it.getPlayerSummary(key, account.steamId) } }.getOrNull()
-            summary?.let { _nowPlaying.value = it.inGameAppId }
+            summary?.let { setPlaying(it.inGameAppId) }
             val owned = withApi(key) { it.getOwnedGames(key, account.steamId) }
             val ownedIds = owned.map { it.appId }.toSet()
             val existing = dao.getAllGames().associateBy { it.appId }
