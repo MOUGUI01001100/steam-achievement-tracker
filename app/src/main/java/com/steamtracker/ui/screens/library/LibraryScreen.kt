@@ -1,5 +1,7 @@
 package com.steamtracker.ui.screens.library
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.automirrored.rounded.List
 import com.steamtracker.ui.feel.cascade
 import com.steamtracker.ui.components.pressable
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -317,7 +319,10 @@ private fun Header(totals: LibraryTotals?, modifier: Modifier = Modifier) {
     }
 }
 
-/** "All games 51" (taps open the filter menu) and the sort menu on the right. */
+/**
+ * "All games 51" on the left and one pill on the right ("≡ Recently played ⌄"): the whole header is a
+ * single button that opens one sheet with both filters and sort.
+ */
 @Composable
 private fun SectionHeader(
     filter: LibraryFilter,
@@ -329,40 +334,30 @@ private fun SectionHeader(
     modifier: Modifier = Modifier,
 ) {
     val c = AppTheme.colors
-    var filterMenu by remember { mutableStateOf(false) }
-    var sortMenu by remember { mutableStateOf(false) }
-    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) {
-            Row(
-                Modifier.heightIn(min = 44.dp).pressable { filterMenu = true },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(title ?: tr(if (filter == LibraryFilter.All) "All games" else filter.label), style = AppTheme.type.title3, color = c.text)
-                com.steamtracker.ui.feel.RollingText("$count", style = AppTheme.type.title3, color = c.muted)
-                Icon(Icons.Rounded.KeyboardArrowDown, "Filter games", tint = c.muted, modifier = Modifier.size(20.dp))
-            }
-            if (filterMenu) FilterSheet(filter, onFilter, sort, onSort, onDismiss = { filterMenu = false })
-        }
-        Box {
-            Row(
-                Modifier.heightIn(min = 44.dp).pressable { sortMenu = true },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(tr(sort.label), style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.primary)
-                Icon(Icons.Rounded.KeyboardArrowDown, "Sort games", tint = c.primary, modifier = Modifier.size(18.dp))
-            }
-            AppDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                LibrarySort.entries.forEach { s ->
-                    DropdownMenuItem(
-                        text = { Text(tr(s.label), fontWeight = if (s == sort) FontWeight.Bold else null) },
-                        onClick = { onSort(s); sortMenu = false },
-                    )
-                }
-            }
+    var sheet by remember { mutableStateOf(false) }
+    val filtered = filter != LibraryFilter.All
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).pressable(onClickLabel = tr("Filter and sort")) { sheet = true }.padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(title ?: tr(if (filtered) filter.label else "All games"), style = AppTheme.type.title3, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        com.steamtracker.ui.feel.RollingText("$count", style = AppTheme.type.title3, color = c.muted)
+        Spacer(Modifier.weight(1f))
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(if (filtered) c.primary.copy(alpha = 0.18f) else c.surface)
+                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.List, null, tint = c.primary, modifier = Modifier.size(18.dp))
+            Text(tr(sort.label), style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.primary, maxLines = 1)
+            Icon(Icons.Rounded.KeyboardArrowDown, null, tint = c.primary, modifier = Modifier.size(18.dp))
         }
     }
+    if (sheet) FilterSheet(filter, onFilter, sort, onSort, onDismiss = { sheet = false })
 }
 
 @Composable
