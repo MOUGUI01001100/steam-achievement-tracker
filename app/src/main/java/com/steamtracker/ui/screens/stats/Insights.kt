@@ -25,6 +25,11 @@ data class YearReview(
     val rarest: AchievementWithGame?,
     val bestMonth: MonthBar?,
     val firstUnlock: AchievementWithGame?,
+    /** Games with the most unlocks this year (appId to unlocks), most first. */
+    val topGames: List<Pair<Int, Int>> = emptyList(),
+    /** Unlocks per month this year, January first, with full month names. */
+    val months: List<MonthBar> = emptyList(),
+    val gamesPlayed: Int = 0,
 )
 
 data class Insights(val rings: Rings, val months: List<MonthBar>, val milestones: List<Milestone>, val review: YearReview)
@@ -89,6 +94,9 @@ fun buildInsights(unlocks: List<AchievementWithGame>, games: List<Game>, now: Lo
         rarest = thisYear.filter { it.globalPercent >= 0 }.minByOrNull { it.globalPercent },
         bestMonth = best,
         firstUnlock = thisYear.firstOrNull(),
+        topGames = thisYear.groupingBy { it.appId }.eachCount().entries.sortedByDescending { it.value }.take(9).map { it.key to it.value },
+        months = months.mapIndexed { i, m -> MonthBar(MonthFull[i], m.unlocks) },
+        gamesPlayed = thisYear.map { it.appId }.distinct().size,
     )
     return Insights(rings, months, ms.sortedWith(compareBy<Milestone> { it.time == 0L }.thenByDescending { it.time }), review)
 }
