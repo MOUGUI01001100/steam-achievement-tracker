@@ -112,14 +112,18 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val fill = remember { Animatable(0f) }
     var paused by remember { mutableStateOf(false) }
-    LaunchedEffect(pager.currentPage) { fill.snapTo(0f) }
-    LaunchedEffect(pager.currentPage, paused) {
+    // Keyed on the settled page: the page switch runs in its own coroutine, so it is never cut off
+    // halfway (that left two slides on screen).
+    LaunchedEffect(pager.settledPage) { fill.snapTo(0f) }
+    LaunchedEffect(pager.settledPage, paused) {
         if (paused) return@LaunchedEffect
         fill.animateTo(1f, tween(((1f - fill.value) * SLIDE_MS).toInt().coerceAtLeast(1), easing = LinearEasing))
-        if (pager.currentPage < slides.size - 1) pager.animateScrollToPage(pager.currentPage + 1, animationSpec = tween(450, easing = FastOutSlowInEasing))
+        val next = pager.settledPage + 1
+        if (next < slides.size) scope.launch { pager.animateScrollToPage(next, animationSpec = tween(450, easing = FastOutSlowInEasing)) }
     }
     fun go(d: Int) {
-        val to = pager.currentPage + d
+        if (pager.isScrollInProgress) return
+        val to = pager.settledPage + d
         when {
             to < 0 -> scope.launch { fill.snapTo(0f) }
             to >= slides.size -> onClose()
@@ -146,7 +150,7 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
                         alpha = 1f - (kotlin.math.abs(off) * 0.35f).coerceAtMost(0.6f)
                     },
                 ) {
-                    CompositionLocalProvider(LocalSlideActive provides (pager.currentPage == i && !pager.isScrollInProgress || pager.settledPage == i)) { slides[i]() }
+                    CompositionLocalProvider(LocalSlideActive provides (pager.settledPage == i)) { slides[i]() }
                 }
             }
             // Story bars
@@ -155,7 +159,7 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 slides.indices.forEach { i ->
-                    val f = when { i < pager.currentPage -> 1f; i == pager.currentPage -> fill.value; else -> 0f }
+                    val f = when { i < pager.settledPage -> 1f; i == pager.settledPage -> fill.value; else -> 0f }
                     Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.28f))) {
                         Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Color.White))
                     }
