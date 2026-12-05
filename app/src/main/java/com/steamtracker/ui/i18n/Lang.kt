@@ -49,7 +49,7 @@ private val Fr = mapOf(
     "Library" to "Bibliothèque", "Stats" to "Statistiques", "Settings" to "Réglages",
     "All games" to "Tous les jeux", "All" to "Tous", "In progress" to "En cours", "Perfect" to "Parfaits", "Not started" to "Pas commencés",
     "Recently played" to "Joués récemment", "Progress" to "Progression", "Recent unlocks" to "Débloqués récemment", "Name" to "Nom",
-    "LAST PLAYED" to "DERNIER JOUÉ", "● NOW PLAYING" to "● EN COURS", "NOW PLAYING" to "EN COURS", "CONTINUE" to "CONTINUER",
+    "LAST PLAYED" to "DERNIER JOUÉ", "● NOW PLAYING" to "● EN JEU", "NOW PLAYING" to "EN COURS", "CONTINUE" to "CONTINUER",
     "Your games" to "Vos jeux", "Games" to "Jeux", "Perfect game" to "Jeu parfait", "Rare" to "Rare",
     "Rarest unlocks" to "Déblocages les plus rares", "Next best · easiest to get" to "À viser · les plus faciles",
     "How rare your unlocks are" to "La rareté de vos succès", "Friends' activity" to "Activité des amis",

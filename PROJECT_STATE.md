@@ -335,6 +335,9 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   `BigHaptics.celebrate` (100%, completed ring, rare unlock); `Chime` synthesized chime, `UiPrefs.sounds` off by
   default (Settings › Notifications › Sounds); `repository.playingSince` + `liveLabel()` session timer on the home card.
 
+- [x] 1.41.1: translation review: alerts (title, message, buttons) now go through tr(); missing FR/AR strings added;
+  a few wordings fixed (EN JEU, Arabic press/zoom labels).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
