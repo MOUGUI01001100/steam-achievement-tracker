@@ -3,6 +3,20 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Search" to "Recherche",
+    "Games, achievements, friends" to "Jeux, succès, amis",
+    "Recent" to "Récents",
+    "Clear" to "Effacer",
+    "Search everything" to "Tout rechercher",
+    "Find a game, an achievement in any of your games, or a friend." to "Trouvez un jeu, un succès dans n'importe quel jeu, ou un ami.",
+    "Games" to "Jeux",
+    "Achievements" to "Succès",
+    "Friends" to "Amis",
+    "Opens their Steam profile." to "Ouvre leur profil Steam.",
+    "Weekly summary" to "Résumé hebdomadaire",
+    "Sunday evening: your unlocks, rare ones and perfect games" to "Dimanche soir : vos succès, les rares et les jeux parfaits",
+    "Almost there" to "Presque fini",
+    "A reminder when a game you play is 1–2 achievements from 100%" to "Un rappel quand un jeu en cours est à 1–2 succès des 100 %",
     "Undo" to "Annuler",
     "Steam isn't answering" to "Steam ne répond pas",
     "Your saved games are still here." to "Vos jeux enregistrés sont toujours là.",
@@ -295,6 +309,20 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Search" to "بحث",
+    "Games, achievements, friends" to "ألعاب، إنجازات، أصدقاء",
+    "Recent" to "الأخيرة",
+    "Clear" to "مسح",
+    "Search everything" to "ابحث في كل شيء",
+    "Find a game, an achievement in any of your games, or a friend." to "ابحث عن لعبة أو إنجاز في أي من ألعابك أو صديق.",
+    "Games" to "الألعاب",
+    "Achievements" to "الإنجازات",
+    "Friends" to "الأصدقاء",
+    "Opens their Steam profile." to "يفتح ملفهم على Steam.",
+    "Weekly summary" to "ملخص أسبوعي",
+    "Sunday evening: your unlocks, rare ones and perfect games" to "مساء الأحد: إنجازاتك والنادرة والألعاب المكتملة",
+    "Almost there" to "اقتربت",
+    "A reminder when a game you play is 1–2 achievements from 100%" to "تذكير عندما تكون لعبة تلعبها على بُعد 1–2 إنجاز من 100٪",
     "Undo" to "تراجع",
     "Steam isn't answering" to "Steam لا يستجيب",
     "Your saved games are still here." to "ألعابك المحفوظة ما زالت هنا.",

@@ -135,6 +135,8 @@ internal val HeroGold = Color(0xFFFFD60A)
 fun LibraryScreen(
     onGameClick: (Int) -> Unit,
     onAddGame: () -> Unit,
+    /** Opens search across games, achievements and friends. */
+    onSearch: () -> Unit = {},
     viewModel: LibraryViewModel = appViewModel { LibraryViewModel(it.repository) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -184,7 +186,7 @@ fun LibraryScreen(
         GlassIconButton(
             if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
             if (showSearch) "Close search" else "Search games",
-            { if (showSearch) { viewModel.onQueryChange(""); searchOpen = false } else searchOpen = true },
+            { if (showSearch) { viewModel.onQueryChange(""); searchOpen = false } else onSearch() },
         )
         ProgressRing(progress, size = 48.dp, stroke = 3.dp, color = AppTheme.colors.success, track = AppTheme.colors.surfaceAlt) {
             if (!avatarUrl.isNullOrBlank()) SteamImage(avatarUrl, "Avatar, ${(progress * 100).roundToInt()}% complete", Modifier.size(38.dp), shape = CircleShape)
@@ -218,7 +220,7 @@ fun LibraryScreen(
                     HomeStyle.ART_TINT -> ArtTintHeader(state.account?.personaName, Modifier.padding(bottom = 16.dp), greet = listTune.on("tintGreet"))
                     HomeStyle.GLASS_HERO -> if (showSearch) Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
                         else GlassHeroHeader(state.totals, Modifier.padding(bottom = 14.dp))
-                    HomeStyle.CARDS -> CardsHeader(onSearch = { searchOpen = true }, gameCount = state.libraryCount, modifier = Modifier.padding(bottom = 14.dp))
+                    HomeStyle.CARDS -> CardsHeader(onSearch = onSearch, gameCount = state.libraryCount, modifier = Modifier.padding(bottom = 14.dp))
                     else -> Header(totals = state.totals, modifier = Modifier.padding(bottom = 14.dp))
                 }
             }

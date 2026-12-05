@@ -184,3 +184,17 @@ class UndoState {
     fun show(message: String, undo: () -> Unit) { event = UndoEvent(message, undo) }
     fun clear(e: UndoEvent) { if (event?.id == e.id) event = null }
 }
+
+// ------------------------------------------------------------------ deep links
+
+/** Open a game (and one of its achievements) from a notification. */
+data class DeepLink(val appId: Int, val apiName: String? = null)
+
+object DeepLinks {
+    val pending = kotlinx.coroutines.flow.MutableStateFlow<DeepLink?>(null)
+
+    fun from(intent: android.content.Intent?) {
+        val appId = intent?.getIntExtra("appId", 0) ?: 0
+        if (appId > 0) pending.value = DeepLink(appId, intent?.getStringExtra("apiName"))
+    }
+}
