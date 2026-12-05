@@ -3,6 +3,20 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Your year on Steam" to "Votre année sur Steam",
+    "across" to "dans",
+    "games" to "jeux",
+    "Your game of the year" to "Votre jeu de l'année",
+    "achievements" to "succès",
+    "of your year" to "de votre année",
+    "Only" to "Seulement",
+    "of players have it" to "des joueurs l'ont",
+    "Your first one is waiting" to "Le premier vous attend",
+    "games finished at 100%" to "jeux terminés à 100 %",
+    "That was your" to "C'était votre",
+    "Game of the year" to "Jeu de l'année",
+    "Tap share to show your friends" to "Touchez partager pour le montrer à vos amis",
+    "achievements unlocked" to "succès débloqués",
     "Filter and sort" to "Filtrer et trier",
     "Cancel" to "Annuler",
     "Install" to "Installer",
@@ -359,6 +373,20 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Your year on Steam" to "عامك على Steam",
+    "across" to "في",
+    "games" to "ألعاب",
+    "Your game of the year" to "لعبة عامك",
+    "achievements" to "إنجازات",
+    "of your year" to "من عامك",
+    "Only" to "فقط",
+    "of players have it" to "من اللاعبين حصلوا عليه",
+    "Your first one is waiting" to "أول لعبة مكتملة بانتظارك",
+    "games finished at 100%" to "ألعاب مكتملة 100%",
+    "That was your" to "هذا كان عامك",
+    "Game of the year" to "لعبة العام",
+    "Tap share to show your friends" to "اضغط مشاركة لتريه لأصدقائك",
+    "achievements unlocked" to "إنجاز مفتوح",
     "Filter and sort" to "تصفية وترتيب",
     "Cancel" to "إلغاء",
     "Install" to "تثبيت",
