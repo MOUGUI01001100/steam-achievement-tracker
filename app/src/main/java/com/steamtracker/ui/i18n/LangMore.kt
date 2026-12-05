@@ -3,6 +3,7 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Filter and sort" to "Filtrer et trier",
     "Cancel" to "Annuler",
     "Install" to "Installer",
     "Later" to "Plus tard",
@@ -358,6 +359,7 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Filter and sort" to "تصفية وترتيب",
     "Cancel" to "إلغاء",
     "Install" to "تثبيت",
     "Later" to "لاحقًا",
