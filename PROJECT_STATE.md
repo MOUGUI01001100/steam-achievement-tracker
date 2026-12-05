@@ -315,6 +315,12 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   gold), milestones with dates, "Your year in review" card + story-style slides with share (`stats/Insights.kt`,
   `stats/InsightsUi.kt`, `observeAllUnlocks`).
 
+- [x] 1.38.0 (Apple batch E): home-screen widgets (`widget/Widgets.kt`: Now playing with art/progress, Perfect games;
+  RemoteViews, refreshed on library changes and new unlocks); Quick Settings tile (`AlertsTile`); app shortcuts
+  (Search, Now playing, Stats via `open` extra); app icon choice (activity-aliases IconDefault/Gold/Purple/Black/Red,
+  Settings › App icon); profiles (AccountStore.profiles, `switchProfile`, Settings › Profiles); shared Coil image
+  loader instead of new loaders (performance).
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

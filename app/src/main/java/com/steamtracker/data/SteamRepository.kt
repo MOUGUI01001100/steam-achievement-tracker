@@ -280,6 +280,17 @@ class SteamRepository(
         }
     }
 
+    /** Switch to another saved Steam profile: its library is read from scratch. */
+    suspend fun switchProfile(profile: Account) {
+        syncJob?.cancel()
+        syncJob?.join()
+        dao.clearAchievements()
+        dao.clearGames()
+        _nowPlaying.value = null
+        accounts.save(profile.copy(lastSync = 0))
+        startSync(full = true)
+    }
+
     suspend fun signOut() {
         syncJob?.cancel()
         syncJob?.join()

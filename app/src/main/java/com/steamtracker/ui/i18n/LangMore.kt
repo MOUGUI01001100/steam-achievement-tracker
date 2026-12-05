@@ -3,6 +3,14 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "App icon" to "Icône de l'app",
+    "Your phone's home screen can take a few seconds to show the new icon." to "L'écran d'accueil peut mettre quelques secondes à afficher la nouvelle icône.",
+    "Profiles" to "Profils",
+    "Switching reads that profile's library from Steam again." to "Changer de profil relit sa bibliothèque sur Steam.",
+    "Signed in" to "Connecté",
+    "Tap to switch" to "Touchez pour changer",
+    "Add another profile" to "Ajouter un profil",
+    "Black" to "Noir",
     "Activity" to "Activité",
     "Today" to "Aujourd'hui",
     "This week" to "Cette semaine",
@@ -324,6 +332,14 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "App icon" to "أيقونة التطبيق",
+    "Your phone's home screen can take a few seconds to show the new icon." to "قد تستغرق الشاشة الرئيسية ثوانٍ لإظهار الأيقونة الجديدة.",
+    "Profiles" to "الملفات الشخصية",
+    "Switching reads that profile's library from Steam again." to "التبديل يعيد قراءة مكتبة ذلك الملف من Steam.",
+    "Signed in" to "مسجّل الدخول",
+    "Tap to switch" to "المس للتبديل",
+    "Add another profile" to "إضافة ملف آخر",
+    "Black" to "أسود",
     "Activity" to "النشاط",
     "Today" to "اليوم",
     "This week" to "هذا الأسبوع",

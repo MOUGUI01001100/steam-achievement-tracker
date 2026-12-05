@@ -13,6 +13,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import androidx.core.content.FileProvider
 import coil.ImageLoader
+import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.steamtracker.data.local.Game
@@ -44,7 +45,7 @@ object ShareCard {
     }
 
     private suspend fun load(context: Context, url: String): Bitmap? = runCatching {
-        val r = ImageLoader(context).execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
+        val r = context.imageLoader.execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
         ((r as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
     }.getOrNull()
 

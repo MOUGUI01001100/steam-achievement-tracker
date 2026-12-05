@@ -21,6 +21,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import coil.ImageLoader
+import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.steamtracker.MainActivity
@@ -86,6 +87,7 @@ class AchievementWatchService : Service() {
                 val game = repo.observeGame(playing).firstOrNullSafe()
                 sessionUnlocks += fresh.size
                 fresh.forEach { Notifications.unlocked(this, it, game?.name.orEmpty()) }
+                if (fresh.isNotEmpty() || sessionUnlocks == 0) com.steamtracker.widget.Widgets.update(this)
                 NotificationManagerCompat.from(this).notifyIfAllowed(this, ONGOING_ID, live(game, sessionStart, sessionUnlocks, art))
                 delay(IN_GAME_MS)
             } else {
@@ -283,7 +285,8 @@ object Notifications {
     suspend fun loadArt(context: Context, url: String): Bitmap? = loadBitmap(context, url)
 
     private suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCatching {
-        val result = ImageLoader(context).execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
+        // The app's shared image loader (memory + disk cache), not a new one each time.
+        val result = context.imageLoader.execute(ImageRequest.Builder(context).data(url).allowHardware(false).build())
         ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
     }.getOrNull()
 }

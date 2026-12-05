@@ -24,7 +24,15 @@ class AccountStore(context: Context) {
     private val _account = MutableStateFlow(read())
     val account: StateFlow<Account?> = _account.asStateFlow()
 
+    private val _profiles = MutableStateFlow(readProfiles())
+    /** Every Steam profile signed in on this phone (to switch between them). */
+    val profiles: StateFlow<List<Account>> = _profiles.asStateFlow()
+
     fun save(account: Account) {
+        // Remember this profile for switching later.
+        val list = listOf(account.copy(lastSync = 0)) + _profiles.value.filter { it.steamId != account.steamId }
+        prefs.edit().putString(K_PROFILES, encode(list)).apply()
+        _profiles.value = list
         prefs.edit()
             .putString(K_ID, account.steamId)
             .putString(K_KEY, account.apiKey)
@@ -36,10 +44,30 @@ class AccountStore(context: Context) {
         _account.value = account
     }
 
+    /** Signs out (the profile stays in the list to switch back to). */
     fun clear() {
-        prefs.edit().clear().apply()
+        val keep = prefs.getString(K_PROFILES, null)
+        prefs.edit().clear().apply { if (keep != null) putString(K_PROFILES, keep) }.apply()
         _account.value = null
     }
+
+    fun removeProfile(steamId: String) {
+        val list = _profiles.value.filter { it.steamId != steamId }
+        prefs.edit().putString(K_PROFILES, encode(list)).apply()
+        _profiles.value = list
+    }
+
+    private fun encode(list: List<Account>) = org.json.JSONArray(list.map {
+        org.json.JSONObject().put("id", it.steamId).put("key", it.apiKey).put("name", it.personaName).put("avatar", it.avatarUrl).put("url", it.profileUrl)
+    }).toString()
+
+    private fun readProfiles(): List<Account> = runCatching {
+        val arr = org.json.JSONArray(prefs.getString(K_PROFILES, null) ?: return@runCatching emptyList<Account>())
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            Account(o.getString("id"), o.optString("key"), o.optString("name"), o.optString("avatar"), o.optString("url"))
+        }
+    }.getOrDefault(emptyList()).ifEmpty { read()?.let { listOf(it.copy(lastSync = 0)) } ?: emptyList() }
 
     private fun read(): Account? {
         val id = prefs.getString(K_ID, null) ?: return null
@@ -57,6 +85,7 @@ class AccountStore(context: Context) {
 
     private companion object {
         const val K_ID = "steam_id"
+        const val K_PROFILES = "profiles"
         const val K_KEY = "api_key"
         const val K_NAME = "persona_name"
         const val K_AVATAR = "avatar_url"

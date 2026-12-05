@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
+import coil.imageLoader
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -229,7 +230,7 @@ fun rememberArtTint(game: Game?, strength: Float): Color {
 }
 
 internal suspend fun dominantColor(context: android.content.Context, url: String): Color? = runCatching {
-    val result = ImageLoader(context).execute(ImageRequest.Builder(context).data(url).allowHardware(false).size(64).build())
+    val result = context.imageLoader.execute(ImageRequest.Builder(context).data(url).allowHardware(false).size(64).build())
     val bmp = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return null
     val small = Bitmap.createScaledBitmap(bmp, 12, 12, true)
     // The most colourful pixel that isn't too dark or too light.
