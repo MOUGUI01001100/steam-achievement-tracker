@@ -175,11 +175,12 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        val advanced by appContainer().uiPrefs.advanced.collectAsState()
+        val uiPrefs = appContainer().uiPrefs
+        val advanced by uiPrefs.advanced.collectAsState()
         Group(footer = if (advanced) "Every option is shown." else "Only the main options are shown. Turn this on to fine-tune everything.") {
             ListRow(
                 title = "Show all options",
-                trailing = { androidx.compose.material3.Switch(checked = advanced, onCheckedChange = { appContainer().uiPrefs.setAdvanced(it) }) },
+                trailing = { androidx.compose.material3.Switch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
                 chevron = false,
             )
         }
