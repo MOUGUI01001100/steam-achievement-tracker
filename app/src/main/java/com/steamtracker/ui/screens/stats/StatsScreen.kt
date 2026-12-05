@@ -75,6 +75,7 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
     val t = state.totals
     val list = rememberLazyListState()
     ReportTopBlur(list)
+    com.steamtracker.ui.components.FloatingButtons(title = "Stats")
     LazyColumn(
         state = list,
         contentPadding = PaddingValues(start = Ui.ScreenPadding, end = Ui.ScreenPadding, top = top + 8.dp, bottom = Ui.TabBarSpace),

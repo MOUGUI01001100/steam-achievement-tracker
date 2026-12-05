@@ -1,5 +1,11 @@
 package com.steamtracker.ui.screens.library
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import com.steamtracker.ui.components.glassLook
+import com.steamtracker.ui.components.liquidGlass
+import com.steamtracker.ui.components.Chip
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import com.steamtracker.ui.feel.LocalScrollTop
@@ -172,7 +178,7 @@ fun LibraryScreen(
     val totals = state.totals
     val progress = totals?.takeIf { it.total > 0 }?.let { it.unlocked.toFloat() / it.total } ?: 0f
     val avatarUrl = state.account?.avatarUrl
-    FloatingButtons(right = {
+    FloatingButtons(title = "Library", right = {
         GlassIconButton(Icons.Rounded.Add, "Add a shared game", onAddGame)
         GlassIconButton(
             if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
@@ -280,12 +286,11 @@ private fun Header(totals: LibraryTotals?, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f)) {
             Text(tr("Library"), style = AppTheme.type.largeTitle, color = c.text)
             if (totals != null && totals.total > 0) {
-                Text(
+                // The numbers roll when they change.
+                com.steamtracker.ui.feel.RollingText(
                     "%,d of %,d achievements · %d perfect".format(Locale.getDefault(), totals.unlocked, totals.total, totals.perfectGames),
                     style = AppTheme.type.subheadline,
                     color = c.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -314,17 +319,10 @@ private fun SectionHeader(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(title ?: tr(if (filter == LibraryFilter.All) "All games" else filter.label), style = AppTheme.type.title3, color = c.text)
-                Text("$count", style = AppTheme.type.title3, color = c.muted)
+                com.steamtracker.ui.feel.RollingText("$count", style = AppTheme.type.title3, color = c.muted)
                 Icon(Icons.Rounded.KeyboardArrowDown, "Filter games", tint = c.muted, modifier = Modifier.size(20.dp))
             }
-            AppDropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
-                LibraryFilter.entries.forEach { f ->
-                    DropdownMenuItem(
-                        text = { Text(tr(if (f == LibraryFilter.All) "All games" else f.label), fontWeight = if (f == filter) FontWeight.Bold else null) },
-                        onClick = { onFilter(f); filterMenu = false },
-                    )
-                }
-            }
+            if (filterMenu) FilterSheet(filter, onFilter, sort, onSort, onDismiss = { filterMenu = false })
         }
         Box {
             Row(
@@ -417,8 +415,10 @@ private fun SkeletonRow() {
     }
 }
 
-/** Long-press on a game: pin it to the top, hide it, open it on Steam, or share it. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Long-press on a game (iOS context menu): the page blurs, the game lifts out as a big card and a
+ * glass menu appears under it: pin to top, hide, open on Steam, share.
+ */
 @Composable
 private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: () -> Unit, onHide: () -> Unit) {
     val c = AppTheme.colors
@@ -426,21 +426,104 @@ private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: 
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val haptic = com.steamtracker.ui.feel.haptics()
+    val backdrop = com.steamtracker.ui.components.LocalGlassBackdrop.current
+    val tune by appContainer().navTune.flow(c.isDark).collectAsState()
     LaunchedEffect(Unit) { haptic.strong() }
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                SteamImage(game.headerUrl, null, Modifier.size(84.dp, 40.dp), shape = RoundedCornerShape(8.dp))
-                Text(game.name, style = AppTheme.type.headline, color = c.text, maxLines = 2)
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    com.steamtracker.ui.components.InAppOverlay {
+        val lift = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(Unit) { lift.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 520f)) }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = lift.value.coerceIn(0f, 1f) }
+                .then(
+                    if (backdrop != null) Modifier.liquidGlass(backdrop, 0.dp, tune.glassLook().copy(refraction = 0.dp, bezel = 1.dp, blur = 26.dp, zoom = 1f))
+                    else Modifier,
+                )
+                .background(Color.Black.copy(alpha = 0.35f))
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                Modifier.padding(horizontal = 28.dp).graphicsLayer {
+                    val v = lift.value
+                    scaleX = 0.88f + 0.12f * v
+                    scaleY = scaleX
+                },
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // The lifted game
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface)
+                        .clickable(remember { MutableInteractionSource() }, indication = null) {},
+                ) {
+                    SteamImage(game.headerUrl, null, Modifier.fillMaxWidth().aspectRatio(460f / 215f), shape = RoundedCornerShape(0.dp))
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(game.name, style = AppTheme.type.headline, color = c.text, maxLines = 2)
+                        Text(
+                            if (game.totalAchievements > 0) "${game.unlockedAchievements} of ${game.totalAchievements} · ${(game.progress * 100).toInt()}%" else "",
+                            style = AppTheme.type.footnote, color = c.muted,
+                        )
+                        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.text.copy(alpha = 0.1f))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(if (game.isPerfect) Color(0xFF1A9FFF) else c.successFill))
+                        }
+                    }
+                }
+                com.steamtracker.ui.components.GlassMenuPanel(backdrop) {
+                    MenuRow(if (pinned) "Unpin" else "Pin to top") { haptic.confirm(); onPin() }
+                    MenuRow("Hide from list") { onHide() }
+                    MenuRow("Open on Steam") { runCatching { uri.openUri("https://store.steampowered.com/app/${game.appId}") }; onDismiss() }
+                    MenuRow("Share") { scope.launch { runCatching { com.steamtracker.ui.share.ShareCard.shareGame(context, game, 0) } }; onDismiss() }
+                }
             }
-            ListRow(title = if (pinned) "Unpin" else "Pin to top", icon = com.steamtracker.ui.screens.game.PinIcon, iconColor = Color(0xFFE8B04A), onClick = onPin, chevron = false)
-            ListRow(title = "Hide from list", subtitle = "Bring it back in Settings › Hidden games", icon = Icons.Rounded.Close, iconColor = c.tileOrange, onClick = onHide, chevron = false)
-            ListRow(title = "Open on Steam", icon = Icons.Rounded.ShoppingCart, iconColor = c.tileIndigo, onClick = {
-                runCatching { uri.openUri("https://store.steampowered.com/app/${game.appId}") }; onDismiss()
-            }, chevron = false)
-            ListRow(title = "Share", icon = Icons.Rounded.Share, iconColor = c.tileTeal, onClick = {
-                scope.launch { runCatching { com.steamtracker.ui.share.ShareCard.shareGame(context, game, 0) } }; onDismiss()
-            }, chevron = false)
         }
+    }
+}
+
+@Composable
+private fun MenuRow(label: String, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(tr(label), color = AppTheme.colors.text) }, onClick = onClick)
+}
+
+/**
+ * Filter & sort as a sheet with two stops: half height (the usual filters and sort) and full height
+ * (everything, with the smart filters). Drag between them.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterSheet(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit, sort: LibrarySort, onSort: (LibrarySort) -> Unit, onDismiss: () -> Unit) {
+    val c = AppTheme.colors
+    val haptic = com.steamtracker.ui.feel.haptics()
+    val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.surface) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(tr("Show"), style = AppTheme.type.title3, color = c.text)
+            ChipFlow(LibraryFilter.entries.take(4), filter) { haptic.tick(); onFilter(it) }
+            Text(tr("Smart filters"), style = AppTheme.type.headline, color = c.muted)
+            ChipFlow(LibraryFilter.entries.drop(4), filter) { haptic.tick(); onFilter(it) }
+            Text(tr("Sort by"), style = AppTheme.type.title3, color = c.text)
+            Column(Modifier.clip(RoundedCornerShape(16.dp)).background(c.bg)) {
+                LibrarySort.entries.forEachIndexed { i, s ->
+                    if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(0.5.dp).background(c.divider))
+                    Row(
+                        Modifier.fillMaxWidth().clickable { haptic.tick(); onSort(s) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(tr(s.label), style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
+                        if (s == sort) Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ChipFlow(items: List<LibraryFilter>, selected: LibraryFilter, onPick: (LibraryFilter) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { f -> Chip(tr(if (f == LibraryFilter.All) "All games" else f.label), f == selected, { onPick(f) }) }
     }
 }

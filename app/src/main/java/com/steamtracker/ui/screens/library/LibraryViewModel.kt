@@ -17,7 +17,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 enum class LibrarySort(val label: String) { Recent("Recently played"), Progress("Progress"), Unlocked("Recent unlocks"), Name("Name") }
-enum class LibraryFilter(val label: String) { All("All"), InProgress("In progress"), Perfect("Perfect"), NotStarted("Not started") }
+enum class LibraryFilter(val label: String) {
+    All("All"), InProgress("In progress"), Perfect("Perfect"), NotStarted("Not started"),
+    // Smart filters
+    AlmostDone("Almost done"), HasRare("Has rare"), Family("Family"), Untouched("Not played in 6 months"),
+}
 
 data class LibraryUiState(
     val loaded: Boolean = false,
@@ -64,7 +68,7 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
             rareByApp = rare,
             loaded = true,
             account = account,
-            games = games.applyControls(ctl),
+            games = games.applyControls(ctl, rare),
             totals = totals,
             nextUp = games.cardGame(playing),
             nowPlaying = playing != null && games.any { it.appId == playing && it.totalAchievements > 0 },
@@ -90,7 +94,8 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
     /** Steam's last-played time (like Steam and Tenacity), or the newest unlock if that's later. */
     private fun Game.recentKey(): Long = maxOf(lastPlayed, lastUnlockTime)
 
-    private fun List<Game>.applyControls(ctl: Controls): List<Game> {
+    private fun List<Game>.applyControls(ctl: Controls, rare: Map<Int, Int> = emptyMap()): List<Game> {
+        val halfYearAgo = System.currentTimeMillis() / 1000 - 182L * 24 * 3600
         val q = ctl.query.trim()
         return asSequence()
             .filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
@@ -100,6 +105,10 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
                     LibraryFilter.InProgress -> it.unlockedAchievements > 0 && !it.isPerfect
                     LibraryFilter.Perfect -> it.isPerfect
                     LibraryFilter.NotStarted -> it.unlockedAchievements == 0
+                    LibraryFilter.AlmostDone -> !it.isPerfect && it.progress >= 0.9f
+                    LibraryFilter.HasRare -> (rare[it.appId] ?: 0) > 0
+                    LibraryFilter.Family -> it.shared
+                    LibraryFilter.Untouched -> !it.isPerfect && it.recentKey() in 1 until halfYearAgo
                 }
             }
             .sortedWith(

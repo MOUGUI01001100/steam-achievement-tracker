@@ -86,6 +86,7 @@ fun SettingsScreen(
 
     val scroll = rememberScrollState()
     ReportTopBlur(scroll)
+    com.steamtracker.ui.components.FloatingButtons(title = "Settings")
     Column(
         Modifier
             .fillMaxSize()

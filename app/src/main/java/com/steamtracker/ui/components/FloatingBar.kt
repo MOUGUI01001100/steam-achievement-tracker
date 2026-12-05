@@ -1,5 +1,8 @@
 package com.steamtracker.ui.components
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ class FloatingBarState {
         val left: State<(@Composable RowScope.() -> Unit)?>,
         val right: State<(@Composable RowScope.() -> Unit)?>,
         val below: State<(@Composable () -> Unit)?>,
+        val title: State<String?>,
     )
 }
 
@@ -50,13 +54,16 @@ fun FloatingButtons(
     left: (@Composable RowScope.() -> Unit)? = null,
     right: (@Composable RowScope.() -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
+    /** Small centred title that appears once the page's large title has scrolled away (iOS style). */
+    title: String? = null,
 ) {
     val state = LocalFloatingBar.current ?: return
     val l = rememberUpdatedState(left)
     val r = rememberUpdatedState(right)
     val b = rememberUpdatedState(below)
+    val t = rememberUpdatedState(title)
     DisposableEffect(state) {
-        val entry = FloatingBarState.Entry(l, r, b)
+        val entry = FloatingBarState.Entry(l, r, b, t)
         state.entries.add(entry)
         onDispose { state.entries.remove(entry) }
     }
@@ -64,21 +71,40 @@ fun FloatingButtons(
 
 /** Draws the newest screen's floating buttons. Placed by the app above the page and the top blur. */
 @Composable
-fun FloatingBarLayer(state: FloatingBarState, modifier: Modifier = Modifier) {
+fun FloatingBarLayer(state: FloatingBarState, modifier: Modifier = Modifier, collapsed: Boolean = false) {
     val entry = state.entries.lastOrNull() ?: return
     val left = entry.left.value
     val right = entry.right.value
     val below = entry.below.value
+    val title = entry.title.value
+    // The collapsed title slides up into place and fades in once the page has scrolled.
+    val shown by androidx.compose.animation.core.animateFloatAsState(
+        if (collapsed && title != null) 1f else 0f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 600f), label = "title",
+    )
     CompositionLocalProvider(LocalInFloatingLayer provides true) {
         Column(modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
-            if (left != null || right != null) {
+            if (left != null || right != null || title != null) Box(Modifier.fillMaxWidth()) {
+                if (title != null && shown > 0.01f) {
+                    androidx.compose.material3.Text(
+                        com.steamtracker.ui.i18n.tr(title),
+                        style = com.steamtracker.ui.theme.AppTheme.type.headline,
+                        color = com.steamtracker.ui.theme.AppTheme.colors.text,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 120.dp)
+                            .graphicsLayer { alpha = shown; translationY = (1f - shown) * 18f },
+                    )
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     left?.invoke(this)
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.weight(1f).height(44.dp))
                     right?.invoke(this)
                 }
             }

@@ -1,5 +1,7 @@
 package com.steamtracker.ui.navigation
 
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.scaleIn
 import com.steamtracker.ui.components.GlassIconButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -169,7 +171,7 @@ private fun MainScaffold() {
             // iOS 26 scroll edge: blurred, fading band under the status bar once the page has scrolled.
             TopEdgeBlur(backdrop, visible = topBlur.scrolled, modifier = Modifier.align(Alignment.TopCenter))
             // Floating top buttons (and pinned previews): above the page, so their glass can bend it.
-            FloatingBarLayer(floating, Modifier.align(Alignment.TopCenter))
+            FloatingBarLayer(floating, Modifier.align(Alignment.TopCenter), collapsed = topBlur.scrolled)
             if (tabIndex >= 0) {
                 GlassTabBar(
                     items = tabs.map { it.second },
@@ -185,6 +187,8 @@ private fun MainScaffold() {
             OverlayLayer(overlays)
             // A game just reached 100%: full-screen celebration.
             CelebrationOverlay()
+            // Launch: the badge zooms through to reveal the app.
+            com.steamtracker.ui.feel.LaunchReveal()
         }
     }
 }
@@ -198,11 +202,12 @@ private fun AppNavHost(navController: NavHostController) {
     NavHost(
         navController = navController,
         startDestination = Routes.LIBRARY,
-        enterTransition = { fadeIn() },
-        exitTransition = { fadeOut() },
+        // Springs (they can be interrupted mid-way, like iOS) instead of fixed-time fades.
+        enterTransition = { fadeIn(spring(stiffness = 700f)) + scaleIn(spring(dampingRatio = 0.85f, stiffness = 500f), initialScale = 0.96f) },
+        exitTransition = { fadeOut(spring(stiffness = 900f)) },
         // Back (and Android's predictive back gesture): the page shrinks a little as it leaves.
-        popEnterTransition = { fadeIn() },
-        popExitTransition = { scaleOut(targetScale = 0.9f) + fadeOut() },
+        popEnterTransition = { fadeIn(spring(stiffness = 700f)) },
+        popExitTransition = { scaleOut(spring(dampingRatio = 0.9f, stiffness = 500f), targetScale = 0.9f) + fadeOut(spring(stiffness = 700f)) },
     ) {
         composable(Routes.LIBRARY) {
             CompositionLocalProvider(LocalNavScope provides this) {

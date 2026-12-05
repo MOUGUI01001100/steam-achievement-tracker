@@ -3,6 +3,7 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Show" to "Afficher", "Smart filters" to "Filtres intelligents", "Sort by" to "Trier par", "Almost done" to "Presque fini", "Has rare" to "Avec rares", "Family" to "Famille", "Not played in 6 months" to "Pas joué depuis 6 mois", "Hide from list" to "Masquer de la liste",
     "100% games" to "Jeux à 100 %",
     "100% style" to "Style des jeux à 100 %",
     "A starting point; then tweak anything below." to "Un point de départ ; ajustez ensuite ce que vous voulez ci-dessous.",
@@ -275,6 +276,7 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Show" to "إظهار", "Smart filters" to "فلاتر ذكية", "Sort by" to "ترتيب حسب", "Almost done" to "شبه مكتملة", "Has rare" to "بها نادر", "Family" to "عائلة", "Not played in 6 months" to "لم تُلعب منذ 6 أشهر", "Hide from list" to "إخفاء من القائمة",
     "100% games" to "الألعاب المكتملة",
     "100% style" to "نمط الألعاب المكتملة",
     "A starting point; then tweak anything below." to "نقطة بداية، ثم عدّل ما تريد بالأسفل.",

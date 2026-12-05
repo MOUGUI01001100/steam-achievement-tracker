@@ -114,3 +114,42 @@ fun CelebrationOverlay() {
         }
     }
 }
+
+/** Shown once per app start. */
+private object LaunchOnce { var done = false }
+
+/**
+ * Launch animation: the app's badge sits on the dark screen, gives a small breath, then grows past
+ * the edges while fading, revealing the app underneath.
+ */
+@Composable
+fun LaunchReveal() {
+    if (LaunchOnce.done) return
+    val grow = remember { Animatable(0f) }
+    var finished by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        grow.animateTo(1f, tween(720, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        LaunchOnce.done = true
+        finished = true
+    }
+    if (finished) return
+    val bg = com.steamtracker.ui.theme.AppTheme.colors.bg
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = (1f - ((grow.value - 0.45f) / 0.55f)).coerceIn(0f, 1f) }
+            .background(bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.graphicsLayer {
+                val v = grow.value
+                // A small breath (shrink), then a big zoom through.
+                val k = if (v < 0.3f) 1f - v * 0.33f else 0.9f + (v - 0.3f) * 14f
+                scaleX = k
+                scaleY = k
+                alpha = (1f - ((v - 0.5f) / 0.5f)).coerceIn(0f, 1f)
+            },
+        ) { PerfectBadge(size = 96.dp) }
+    }
+}
