@@ -100,6 +100,7 @@ fun AppButton(
         ButtonVariant.Danger -> c.dangerSoft to c.danger
     }
     val interaction = remember { MutableInteractionSource() }
+    val haptic = com.steamtracker.ui.feel.haptics()
     Box(
         modifier
             .heightIn(min = h)
@@ -111,7 +112,7 @@ fun AppButton(
                     Modifier.background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.5f to Color.Transparent))
                 } else Modifier
             )
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled && !loading, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled && !loading, onClick = { haptic.light(); onClick() })
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -230,7 +231,7 @@ fun GlassMenuPanel(backdrop: GlassBackdrop?, modifier: Modifier = Modifier, anim
     val shape = RoundedCornerShape(tune.menuRadius.dp)
     val look = tune.glassLook().copy(refraction = tune.menuRefraction.dp, bezel = tune.menuBezel.dp, blur = tune.menuBlur.dp, zoom = 1f)
     val appear = remember { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 900f)) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, com.steamtracker.ui.feel.Motion.bouncy()) }
     // Item text: 16 sp medium, with a soft shadow so it reads over busy pictures.
     val itemText = AppTheme.type.body.copy(
         fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
@@ -367,7 +368,7 @@ fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) 
             .padding(2.dp),
     ) {
         val segment = maxWidth / options.size
-        val x by animateDpAsState(segment * selectedIndex, spring(dampingRatio = 0.8f, stiffness = 500f), label = "thumb")
+        val x by animateDpAsState(segment * selectedIndex, com.steamtracker.ui.feel.Motion.normal(), label = "thumb")
         Box(
             Modifier
                 .offset(x = x)
@@ -408,6 +409,7 @@ fun SegmentedControl(options: List<String>, selectedIndex: Int, onSelect: (Int) 
 /** Filter chip: white capsule, filled with the accent when active. */
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val haptic = com.steamtracker.ui.feel.haptics()
     val c = AppTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(
@@ -416,7 +418,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
             .squishy(interaction)
             .clip(Ui.Pill)
             .background(if (selected) c.primary else c.surface)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, onClick = { haptic.tick(); onClick() })
             .padding(horizontal = 15.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -451,4 +453,30 @@ fun Pill(text: String, tone: Tone, modifier: Modifier = Modifier, icon: ImageVec
         if (icon != null) Icon(icon, null, tint = fg, modifier = Modifier.size(12.dp))
         Text(text, style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = fg, maxLines = 1)
     }
+}
+
+/** Switch with the toggle haptic (use this everywhere instead of the plain Material switch). */
+@Composable
+fun AppSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    val haptic = com.steamtracker.ui.feel.haptics()
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = { haptic.toggle(it); onCheckedChange(it) },
+        modifier = modifier,
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedTrackColor = c.successFill, checkedThumbColor = Color.White,
+            uncheckedThumbColor = Color.White, uncheckedTrackColor = c.surfaceAlt, uncheckedBorderColor = Color.Transparent,
+        ),
+    )
+}
+
+/**
+ * Press feedback for any tappable thing (cards, tiles, rows): a soft squeeze while pressed, no ripple,
+ * like iOS. Use instead of a bare clickable.
+ */
+@Composable
+fun Modifier.pressable(onClickLabel: String? = null, enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return this.squishy(interaction, 0.97f).clickable(interactionSource = interaction, indication = null, enabled = enabled, onClickLabel = onClickLabel, onClick = onClick)
 }

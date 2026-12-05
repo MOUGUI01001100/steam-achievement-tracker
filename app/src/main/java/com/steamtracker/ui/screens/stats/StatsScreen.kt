@@ -141,7 +141,7 @@ private fun LazyListScope.achievementGroup(
                 title = a.displayName,
                 titleMaxLines = 1,
                 subtitle = if (showDate && a.unlockTime > 0) "${a.gameName} · ${formatUnixDate(a.unlockTime)}" else a.gameName,
-                leading = { SteamImage(a.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp)) },
+                leading = { SteamImage(a.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s)) },
                 trailing = { RarityPill(a.globalPercent) },
                 onClick = { onGameClick(a.appId) },
             )
@@ -159,7 +159,7 @@ private fun RarityChart(buckets: List<Pair<Int, Int>>, modifier: Modifier = Modi
     Column(modifier) {
         GroupTitle("How rare your unlocks are")
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(16.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)).background(c.surface).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
@@ -215,7 +215,7 @@ private fun LazyListScope.friendFeed(feed: FriendFeed, onRetry: () -> Unit) {
                         subtitle = "${u.gameName} · " + android.text.format.DateUtils.getRelativeTimeSpanString(u.time * 1000, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS),
                         leading = {
                             Box {
-                                SteamImage(u.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(10.dp))
+                                SteamImage(u.iconUrl, null, Modifier.size(44.dp), shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s))
                                 SteamImage(u.avatarUrl, u.friend, Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(22.dp), shape = CircleShape)
                             }
                         },

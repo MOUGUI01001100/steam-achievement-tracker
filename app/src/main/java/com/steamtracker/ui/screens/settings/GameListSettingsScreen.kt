@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.settings
 
+import com.steamtracker.ui.components.pressable
 import com.steamtracker.ui.components.ListRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -110,7 +111,7 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
             val cardGame = sample.firstOrNull { !it.isPerfect } ?: sample.firstOrNull()
             if (tune.home != 0 && cardPreview && cardGame != null) {
                 when (tune.home) {
-                    HomeStyle.GLASS_HERO -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+                    HomeStyle.GLASS_HERO -> Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l))) {
                         // The art as it sits behind the Library page, with the glass card bending it.
                         val bd = rememberGlassBackdrop()
                         Box(Modifier.matchParentSize().glassBackdropSource(bd)) {
@@ -153,8 +154,8 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
                     ListTune.Presets.forEach { (name, values) ->
                         val t = tune.with(values)
                         Column(
-                            Modifier.width(250.dp).clip(RoundedCornerShape(18.dp)).background(c.bg)
-                                .clickable { haptic.tick(); store.set(values) }
+                            Modifier.width(250.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m)).background(c.bg)
+                                .pressable { haptic.tick(); store.set(values) }
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -173,7 +174,7 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
             Group(footer = if (advanced) "Every option is shown." else "Only the main options are shown. Turn this on to fine-tune everything.") {
                 ListRow(
                     title = "Show all options",
-                    trailing = { Switch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
+                    trailing = { com.steamtracker.ui.components.AppSwitch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
                     chevron = false,
                 )
             }
@@ -226,10 +227,8 @@ private fun ToggleRow(spec: ListSpec, on: Boolean, onChange: (Boolean) -> Unit) 
     val c = AppTheme.colors
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(com.steamtracker.ui.i18n.tr(spec.label), style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
-        Switch(
-            checked = on,
-            onCheckedChange = { haptic.toggle(it); onChange(it) },
-            colors = SwitchDefaults.colors(checkedTrackColor = c.success, checkedThumbColor = Color.White, uncheckedThumbColor = Color.White, uncheckedTrackColor = c.surfaceAlt, uncheckedBorderColor = Color.Transparent),
+        com.steamtracker.ui.components.AppSwitch(checked = on,
+            onCheckedChange = { onChange(it) },
         )
     }
 }

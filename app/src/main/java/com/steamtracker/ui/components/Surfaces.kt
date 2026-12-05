@@ -56,14 +56,14 @@ object Ui {
     object Space { val xs = 4.dp; val s = 8.dp; val m = 12.dp; val l = 16.dp; val xl = 22.dp; val xxl = 32.dp }
 
     /** Corner scale: small chips and icons, cards, big cards and sheets. */
-    object Radius { val s = 10.dp; val m = 16.dp; val l = 22.dp; val xl = 30.dp }
+    object Radius { val s = 10.dp; val m = 14.dp; val l = 20.dp; val xl = 26.dp }
 }
 
 /** "Squishy" press feedback used across Agricompte: a quick spring scale while pressed. */
 @Composable
 fun Modifier.squishy(interaction: MutableInteractionSource, scaleTo: Float = 0.96f): Modifier {
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) scaleTo else 1f, spring(dampingRatio = 0.55f, stiffness = 700f), label = "squishy")
+    val scale by animateFloatAsState(if (pressed) scaleTo else 1f, com.steamtracker.ui.feel.Motion.bouncy(), label = "squishy")
     return graphicsLayer { scaleX = scale; scaleY = scale }
 }
 

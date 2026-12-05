@@ -240,7 +240,7 @@ private fun AlertCard(
                     Box(
                         m.squishy(interaction)
                             .heightIn(min = 46.dp)
-                            .clip(RoundedCornerShape(23.dp))
+                            .clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l))
                             .background(bg)
                             .clickable(interactionSource = interaction, indication = null, onClick = a.onClick),
                         contentAlignment = Alignment.Center,

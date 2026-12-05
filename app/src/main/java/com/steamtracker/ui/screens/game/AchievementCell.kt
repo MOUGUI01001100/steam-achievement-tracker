@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.game
 
+import com.steamtracker.ui.components.pressable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.unit.sp
 import com.steamtracker.data.settings.AchievementTag
@@ -106,13 +107,13 @@ fun AchievementCell(
                 Box(Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "View big", onClick = onIcon)) {
                 when {
                     secret -> Box(
-                        Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceAlt),
+                        Modifier.size(52.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s)).background(c.surfaceAlt),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Rounded.Lock, null, tint = c.muted, modifier = Modifier.size(20.dp)) }
                     a.achieved && isRare(a.globalPercent) -> RareGlowIcon(a.iconUrl, 52.dp, cornerRadius = 10.dp)
-                    a.achieved -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp))
-                    a.iconGrayUrl.isNotBlank() -> SteamImage(a.iconGrayUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp))
-                    else -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(10.dp), grayscale = true)
+                    a.achieved -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s))
+                    a.iconGrayUrl.isNotBlank() -> SteamImage(a.iconGrayUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s))
+                    else -> SteamImage(a.iconUrl, null, Modifier.size(52.dp), shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s), grayscale = true)
                 }
                 }
             },
@@ -193,7 +194,7 @@ private fun Details(a: Achievement, gameName: String, friends: FriendsState, tag
                     style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold),
                     color = if (on) Color.White else col,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m))
                         .background(if (on) col.copy(alpha = 0.85f) else col.copy(alpha = 0.14f))
                         .clickable(role = Role.Button) { onTag(t) }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -282,7 +283,7 @@ private fun GuideButton(label: String, icon: ImageVector, color: Color, modifier
     Row(
         modifier
             .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l))
             .background(color.copy(alpha = 0.16f))
             .clickable(role = Role.Button, onClickLabel = "Search $label for a guide", onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -310,7 +311,7 @@ fun AchievementViewer(a: Achievement, revealed: Boolean, onClose: () -> Unit) {
     val secret = a.hidden && !a.achieved && !revealed
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
-            Modifier.fillMaxWidth().fillMaxHeight().background(Color.Black.copy(alpha = 0.88f)).clickable(onClickLabel = "Close", onClick = onClose),
+            Modifier.fillMaxWidth().fillMaxHeight().background(Color.Black.copy(alpha = 0.88f)).pressable(onClickLabel = "Close", onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(32.dp)) {

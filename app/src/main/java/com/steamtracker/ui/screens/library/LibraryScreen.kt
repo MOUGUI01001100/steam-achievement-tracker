@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.library
 
+import com.steamtracker.ui.components.pressable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
 import com.steamtracker.ui.components.glassLook
@@ -324,7 +325,7 @@ private fun SectionHeader(
     Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             Row(
-                Modifier.heightIn(min = 44.dp).clickable { filterMenu = true },
+                Modifier.heightIn(min = 44.dp).pressable { filterMenu = true },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -336,7 +337,7 @@ private fun SectionHeader(
         }
         Box {
             Row(
-                Modifier.heightIn(min = 44.dp).clickable { sortMenu = true },
+                Modifier.heightIn(min = 44.dp).pressable { sortMenu = true },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -413,9 +414,9 @@ private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier, onArt: 
 @Composable
 private fun SkeletonLibrary(top: androidx.compose.ui.unit.Dp) {
     Column(Modifier.fillMaxSize().padding(top = top + 64.dp).padding(horizontal = Ui.ScreenPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(170.dp, 34.dp).clip(RoundedCornerShape(10.dp)).shimmer())
+        Box(Modifier.size(170.dp, 34.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s)).shimmer())
         Box(Modifier.size(240.dp, 14.dp).clip(RoundedCornerShape(7.dp)).shimmer())
-        Box(Modifier.fillMaxWidth().height(200.dp).padding(top = 8.dp).clip(RoundedCornerShape(26.dp)).shimmer())
+        Box(Modifier.fillMaxWidth().height(200.dp).padding(top = 8.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.xl)).shimmer())
         repeat(5) { SkeletonRow() }
     }
 }
@@ -423,7 +424,7 @@ private fun SkeletonLibrary(top: androidx.compose.ui.unit.Dp) {
 @Composable
 private fun SkeletonRow() {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(96.dp, 46.dp).clip(RoundedCornerShape(10.dp)).shimmer())
+        Box(Modifier.size(96.dp, 46.dp).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s)).shimmer())
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.fillMaxWidth(0.7f).height(14.dp).clip(RoundedCornerShape(7.dp)).shimmer())
             Box(Modifier.fillMaxWidth(0.4f).height(11.dp).clip(RoundedCornerShape(6.dp)).shimmer())
@@ -448,7 +449,7 @@ private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: 
     androidx.activity.compose.BackHandler(onBack = onDismiss)
     com.steamtracker.ui.components.InAppOverlay {
         val lift = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(Unit) { lift.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 520f)) }
+        LaunchedEffect(Unit) { lift.animateTo(1f, com.steamtracker.ui.feel.Motion.bouncy()) }
         Box(
             Modifier
                 .fillMaxSize()
@@ -472,7 +473,7 @@ private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: 
             ) {
                 // The lifted game
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)).background(c.surface)
                         .clickable(remember { MutableInteractionSource() }, indication = null) {},
                 ) {
                     SteamImage(game.headerUrl, null, Modifier.fillMaxWidth().aspectRatio(460f / 215f), shape = RoundedCornerShape(0.dp))
@@ -520,11 +521,11 @@ private fun FilterSheet(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit
             Text(tr("Smart filters"), style = AppTheme.type.headline, color = c.muted)
             ChipFlow(LibraryFilter.entries.drop(4), filter) { haptic.tick(); onFilter(it) }
             Text(tr("Sort by"), style = AppTheme.type.title3, color = c.text)
-            Column(Modifier.clip(RoundedCornerShape(16.dp)).background(c.bg)) {
+            Column(Modifier.clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m)).background(c.bg)) {
                 LibrarySort.entries.forEachIndexed { i, s ->
                     if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(0.5.dp).background(c.divider))
                     Row(
-                        Modifier.fillMaxWidth().clickable { haptic.tick(); onSort(s) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        Modifier.fillMaxWidth().pressable { haptic.tick(); onSort(s) }.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(tr(s.label), style = AppTheme.type.body, color = c.text, modifier = Modifier.weight(1f))

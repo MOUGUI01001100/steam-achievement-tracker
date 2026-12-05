@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.library
 
+import com.steamtracker.ui.components.pressable
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -168,7 +169,7 @@ fun PerfectShelf(games: List<Game>, onGameClick: (Int) -> Unit, onShowAll: () ->
     var open by remember { mutableStateOf(prefs.getBoolean(KEY_OPEN, false)) }
     val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     val latest = games.firstOrNull()?.lastUnlockTime ?: 0
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)
 
     Column(modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.text.copy(alpha = 0.10f), shape)) {
         Row(
@@ -205,8 +206,8 @@ fun PerfectShelf(games: List<Game>, onGameClick: (Int) -> Unit, onShowAll: () ->
                         Modifier
                             .offset(x = (-10 * i).dp)
                             .size(34.dp)
-                            .border(2.dp, c.surface, RoundedCornerShape(10.dp)),
-                        shape = RoundedCornerShape(10.dp),
+                            .border(2.dp, c.surface, RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s)),
+                        shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.s),
                     )
                 }
             }
@@ -234,7 +235,7 @@ private const val PREVIEW = 3
 @Composable
 private fun PerfectRow(game: Game, onClick: () -> Unit) {
     val c = AppTheme.colors
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(Modifier.fillMaxWidth().pressable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().padding(start = 50.dp).height(1.dp).background(c.divider))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -259,14 +260,14 @@ private fun PerfectRow(game: Game, onClick: () -> Unit) {
 fun FirstBadgeCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     val left = (game.totalAchievements - game.unlockedAchievements).coerceAtLeast(0)
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)
     Row(
         modifier
             .fillMaxWidth()
             .clip(shape)
             .background(c.surface)
             .border(1.dp, c.text.copy(alpha = 0.16f), shape)
-            .clickable(onClick = onClick)
+            .pressable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -92,7 +92,7 @@ fun GlassBarCircle(size: Dp, onClick: () -> Unit, contentDescription: String, mo
     val tint = (if (c.isDark) Color(0xFF1C1C20) else Color(0xFFF6F8FB)).copy(alpha = tune.tint.coerceIn(0f, 1f))
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val lens by animateFloatAsState(if (pressed) tune.lens else 1f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "lens")
+    val lens by animateFloatAsState(if (pressed) tune.lens else 1f, com.steamtracker.ui.feel.Motion.bouncy(), label = "lens")
     Box(
         modifier
             .size(size)
@@ -166,7 +166,7 @@ fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
             val n = items.size
             val itemW = (maxWidth - (PAD_X * 2).dp - (GAP * (n - 1)).dp) / n
             val x by animateDpAsState(PAD_X.dp + (itemW + GAP.dp) * selectedIndex, tween(tune.slide.toInt().coerceIn(0, 3000), easing = SlideEasing), label = "pill")
-            val lens by animateFloatAsState(if (pressedIndex >= 0) tune.lens else 1f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "lens")
+            val lens by animateFloatAsState(if (pressedIndex >= 0) tune.lens else 1f, com.steamtracker.ui.feel.Motion.bouncy(), label = "lens")
             val pillH: Dp = barH - (PAD_Y * 2).dp
             // The pill is a smaller lens; it magnifies what is under it while a tab is pressed.
             val pillLook = look.copy(

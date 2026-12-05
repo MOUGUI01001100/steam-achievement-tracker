@@ -29,7 +29,12 @@ import com.steamtracker.ui.theme.AppTheme
 
 // ------------------------------------------------------------------ haptics
 
-/** Small, consistent vibrations: a tick for choices, a confirm for pins, on/off for switches. */
+/**
+ * The haptics map (same action, same feel everywhere):
+ * tick: picking one of several (tabs, segments, chips, sort) · light: buttons and opening things ·
+ * toggle: switches · confirm: saving a choice (pin, mark, icon) · strong: big moments (long-press lift,
+ * ring completed, rare unlock, 100%).
+ */
 class Haptics(private val h: HapticFeedback) {
     fun tick() = h.performHapticFeedback(HapticFeedbackType.SegmentTick)
     fun light() = h.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -132,7 +137,7 @@ fun Modifier.pullDownToClose(enabled: Boolean, onClose: () -> Unit): Modifier {
                 if (drag > threshold || available.y > 2600f) {
                     close()
                 } else {
-                    androidx.compose.animation.core.animate(drag, 0f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 420f)) { v, _ -> drag = v }
+                    androidx.compose.animation.core.animate(drag, 0f, animationSpec = com.steamtracker.ui.feel.Motion.normal()) { v, _ -> drag = v }
                 }
                 passed = false
                 return available
@@ -163,8 +168,8 @@ fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, color: 
         targetState = text,
         transitionSpec = {
             val up = (targetState.filter { it.isDigit() }.toLongOrNull() ?: 0L) >= (initialState.filter { it.isDigit() }.toLongOrNull() ?: 0L)
-            (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f)) { if (up) it else -it } + androidx.compose.animation.fadeIn()) togetherWith
-                (androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f)) { if (up) -it else it } + androidx.compose.animation.fadeOut())
+            (androidx.compose.animation.slideInVertically(com.steamtracker.ui.feel.Motion.normal()) { if (up) it else -it } + androidx.compose.animation.fadeIn()) togetherWith
+                (androidx.compose.animation.slideOutVertically(com.steamtracker.ui.feel.Motion.normal()) { if (up) -it else it } + androidx.compose.animation.fadeOut())
         },
         label = "roll",
         modifier = modifier,

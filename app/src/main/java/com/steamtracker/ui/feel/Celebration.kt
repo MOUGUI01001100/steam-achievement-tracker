@@ -67,7 +67,7 @@ fun CelebrationOverlay() {
         val fall = remember(g.appId) { Animatable(0f) }
         LaunchedEffect(g.appId) {
             haptic.strong()
-            launch { badge.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow)) }
+            launch { badge.animateTo(1f, com.steamtracker.ui.feel.Motion.gentle()) }
             fall.animateTo(1f, tween(3200, easing = LinearEasing))
         }
         val pieces = remember(g.appId) {
@@ -100,7 +100,7 @@ fun CelebrationOverlay() {
                     PerfectBadge(size = 120.dp)
                 }
                 Text(tr("Perfect game"), style = androidx.compose.ui.text.TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Black), color = Color.White)
-                AsyncImage(g.headerUrl, null, modifier = Modifier.fillMaxWidth().aspectRatio(460f / 215f).clip(RoundedCornerShape(18.dp)))
+                AsyncImage(g.headerUrl, null, modifier = Modifier.fillMaxWidth().aspectRatio(460f / 215f).clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.m)))
                 Text(
                     "${g.name}\nAll ${g.totalAchievements} achievements" + if (g.playtimeMinutes > 0) " · ${formatPlaytime(g.playtimeMinutes.toLong())}" else "",
                     style = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
