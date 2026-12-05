@@ -221,8 +221,8 @@ private fun AlertCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(title, style = AppTheme.type.headline, color = c.text, textAlign = TextAlign.Center)
-            if (!message.isNullOrBlank()) Text(message, style = AppTheme.type.subheadline, color = c.textSoft, textAlign = TextAlign.Center)
+            Text(tr(title), style = AppTheme.type.headline, color = c.text, textAlign = TextAlign.Center)
+            if (!message.isNullOrBlank()) Text(tr(message), style = AppTheme.type.subheadline, color = c.textSoft, textAlign = TextAlign.Center)
             content?.invoke(this)
             Spacer(Modifier.height(10.dp))
             val buttons: @Composable (Modifier) -> Unit = { m ->
@@ -246,7 +246,7 @@ private fun AlertCard(
                             .clickable(interactionSource = interaction, indication = null, onClick = a.onClick),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(a.text, style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = fg, modifier = Modifier.padding(horizontal = 12.dp))
+                        Text(tr(a.text), style = AppTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = fg, modifier = Modifier.padding(horizontal = 12.dp))
                     }
                 }
             }
