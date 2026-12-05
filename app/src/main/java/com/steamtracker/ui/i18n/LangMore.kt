@@ -3,6 +3,9 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Sounds" to "Sons",
+    "A soft chime when you unlock an achievement or finish a game. Off by default." to "Un léger carillon quand vous débloquez un succès ou terminez un jeu. Désactivé par défaut.",
+    "● LIVE" to "● EN DIRECT",
     "Theme, accent colour, app icon, language" to "Thème, couleur d'accent, icône, langue",
     "Home and game list" to "Accueil et liste des jeux",
     "Home style and how games are shown" to "Style d'accueil et affichage des jeux",
@@ -342,6 +345,9 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Sounds" to "الأصوات",
+    "A soft chime when you unlock an achievement or finish a game. Off by default." to "رنين خفيف عند فتح إنجاز أو إنهاء لعبة. متوقف افتراضيًا.",
+    "● LIVE" to "● مباشر",
     "Theme, accent colour, app icon, language" to "السمة ولون التمييز والأيقونة واللغة",
     "Home and game list" to "الرئيسية وقائمة الألعاب",
     "Home style and how games are shown" to "نمط الرئيسية وطريقة عرض الألعاب",

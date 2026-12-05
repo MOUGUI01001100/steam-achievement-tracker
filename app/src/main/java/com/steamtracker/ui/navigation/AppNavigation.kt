@@ -1,5 +1,6 @@
 package com.steamtracker.ui.navigation
 
+import androidx.compose.ui.draw.blur
 import com.steamtracker.data.local.cardGame
 import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Arrangement
@@ -180,7 +181,13 @@ private fun MainScaffold() {
                         else Modifier.background(AppTheme.colors.bg).hazeSource(hazeState),
                     ),
             ) {
-                CompositionLocalProvider(LocalTabReselect provides reselect, LocalScrollTop provides scrollTop) { AppNavHost(navController) }
+                // Blur choreography: menus, sheets and alerts blur the page in with the same spring.
+                val pageBlur by androidx.compose.animation.core.animateDpAsState(
+                    if (com.steamtracker.ui.feel.PageBlur.count.intValue > 0) 12.dp else 0.dp, com.steamtracker.ui.feel.Motion.normal(), label = "pageBlur",
+                )
+                Box(Modifier.fillMaxSize().then(if (pageBlur > 0.5.dp) Modifier.blur(pageBlur) else Modifier)) {
+                    CompositionLocalProvider(LocalTabReselect provides reselect, LocalScrollTop provides scrollTop) { AppNavHost(navController) }
+                }
             }
             // iOS 26 scroll edge: blurred, fading band under the status bar once the page has scrolled.
             TopEdgeBlur(backdrop, visible = topBlur.scrolled, modifier = Modifier.align(Alignment.TopCenter))

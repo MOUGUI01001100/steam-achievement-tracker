@@ -99,7 +99,7 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, n
 
         if (tune.showTag >= 0.5f) {
             Text(
-                if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED",
+                if (nowPlaying) com.steamtracker.ui.feel.liveLabel("● NOW PLAYING") else "LAST PLAYED",
                 color = Color.White,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,

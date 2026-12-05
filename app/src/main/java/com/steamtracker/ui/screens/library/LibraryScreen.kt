@@ -1,5 +1,6 @@
 package com.steamtracker.ui.screens.library
 
+import com.steamtracker.ui.feel.cascade
 import com.steamtracker.ui.components.pressable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.aspectRatio
@@ -210,6 +211,11 @@ fun LibraryScreen(
         )
     }
     PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+        // Rows cascade in when the list first fills (after the skeleton), not while scrolling.
+        val cascadeSince = remember(rows.isEmpty()) { System.currentTimeMillis() }
+        // While open, the live "now playing" card stays fresh.
+        val repoLive = appContainer().repository
+        LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); repoLive.refreshNowPlaying() } }
         LazyColumn(
             state = list,
             // Room for the floating buttons above the large title.
@@ -278,12 +284,15 @@ fun LibraryScreen(
                 }
             }
             itemsIndexed(rows, key = { _, g -> g.appId }, contentType = { _, g -> if (g.isPerfect) "perfect" else "game" }) { index, game ->
+                val cascadeOn = listTune.motion
                 GameListItem(
                     game, state.rareByApp[game.appId] ?: 0, listTune, index, rows.size,
                     onClick = { onGameClick(game.appId) },
                     onLongClick = { menuGame = game },
                     pinned = game.appId in pinnedGames,
-                    modifier = Modifier.animateItem(fadeInSpec = if (listTune.on("entrance") && listTune.motion) tween(350) else null),
+                    modifier = Modifier
+                        .then(if (cascadeOn) Modifier.cascade(index, cascadeSince) else Modifier)
+                        .animateItem(fadeInSpec = if (listTune.on("entrance") && listTune.motion) tween(350) else null),
                 )
             }
         }
@@ -446,6 +455,7 @@ private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: 
     val backdrop = com.steamtracker.ui.components.LocalGlassBackdrop.current
     val tune by appContainer().navTune.flow(c.isDark).collectAsState()
     LaunchedEffect(Unit) { haptic.strong() }
+    com.steamtracker.ui.feel.BlurPageBehind()
     androidx.activity.compose.BackHandler(onBack = onDismiss)
     com.steamtracker.ui.components.InAppOverlay {
         val lift = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -514,6 +524,7 @@ private fun FilterSheet(filter: LibraryFilter, onFilter: (LibraryFilter) -> Unit
     val c = AppTheme.colors
     val haptic = com.steamtracker.ui.feel.haptics()
     val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    com.steamtracker.ui.feel.BlurPageBehind()
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = c.surface) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(tr("Show"), style = AppTheme.type.title3, color = c.text)

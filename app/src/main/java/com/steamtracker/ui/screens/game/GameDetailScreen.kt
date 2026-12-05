@@ -2,6 +2,7 @@
 
 package com.steamtracker.ui.screens.game
 
+import com.steamtracker.ui.feel.cascade
 import com.steamtracker.ui.feel.pullDownToClose
 import androidx.compose.ui.unit.sp
 import com.steamtracker.data.settings.AchievementTag
@@ -107,6 +108,7 @@ fun GameDetailScreen(
             LoadingState("Loading…")
         } else {
             PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+                val cascadeSince = remember(state.sections.isEmpty()) { System.currentTimeMillis() }
                 LazyColumn(
                     state = list,
                     contentPadding = PaddingValues(bottom = 32.dp),
@@ -137,7 +139,7 @@ fun GameDetailScreen(
                             SectionBar(section.title, section.items.size)
                         }
                         itemsIndexed(section.items, key = { _, a -> "a-${a.apiName}" }, contentType = { _, _ -> "achievement" }) { index, a ->
-                            GroupCell(index, section.items.size, pad.animateItem().then(if (index == section.items.size - 1) Modifier.padding(bottom = 14.dp) else Modifier), dividerStart = 81.dp) {
+                            GroupCell(index, section.items.size, pad.cascade(index, cascadeSince).animateItem().then(if (index == section.items.size - 1) Modifier.padding(bottom = 14.dp) else Modifier), dividerStart = 81.dp) {
                                 AchievementCell(
                                     a = a,
                                     gameName = game.name,

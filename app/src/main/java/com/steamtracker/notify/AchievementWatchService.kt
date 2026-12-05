@@ -250,6 +250,9 @@ object Notifications {
         val icon = loadBitmap(context, a.iconUrl)
         val rarity = if (a.globalPercent >= 0) String.format(Locale.US, "%.1f%% of players", a.globalPercent) else null
         val rare = a.globalPercent >= 0 && a.globalPercent < 10.0
+        // Rare unlocks: the stronger haptic; the soft chime when Sounds is on.
+        if (rare) com.steamtracker.ui.feel.BigHaptics.celebrate(context, big = false)
+        com.steamtracker.ui.feel.Chime.play(context, big = rare)
         val text = listOfNotNull(a.description.takeIf { it.isNotBlank() }, rarity?.let { if (rare) "Rare · $it" else it }).joinToString("\n")
         val n = NotificationCompat.Builder(context, CHANNEL_UNLOCKS)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)

@@ -202,7 +202,7 @@ fun GlassHeroCard(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    tr(if (nowPlaying) "● NOW PLAYING" else "LAST PLAYED"),
+                    if (nowPlaying) com.steamtracker.ui.feel.liveLabel("● NOW PLAYING") else tr("LAST PLAYED"),
                     style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp),
                     color = if (nowPlaying) PlayingRed else Color.White.copy(alpha = 0.75f),
                 )
@@ -301,7 +301,7 @@ fun ArtTintHero(game: Game, nowPlaying: Boolean, tint: Color, tune: ListTune, on
         }
         if (tune.on("tintTag")) {
             Text(
-                if (nowPlaying) "● LIVE" else "LAST PLAYED",
+                if (nowPlaying) com.steamtracker.ui.feel.liveLabel("● LIVE") else "LAST PLAYED",
                 style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
                 color = Color.White,
                 modifier = Modifier.padding(16.dp).heroGlass(art, 14.dp, tune, look).padding(horizontal = 11.dp, vertical = 6.dp),
@@ -390,7 +390,7 @@ fun CardsContinue(game: Game, nowPlaying: Boolean, tune: ListTune, onClick: () -
             verticalAlignment = Alignment.Bottom,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(if (nowPlaying) "NOW PLAYING" else "CONTINUE", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color(0xFF6FB1FF))
+                Text(if (nowPlaying) com.steamtracker.ui.feel.liveLabel("NOW PLAYING") else "CONTINUE", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color(0xFF6FB1FF))
                 Text(game.name, style = AppTheme.type.title3.copy(fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (game.isPerfect) "All ${game.totalAchievements} achievements" else "${game.leftCount()} achievements left",

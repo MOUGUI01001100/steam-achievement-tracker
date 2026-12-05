@@ -330,6 +330,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   Glass & blur, Notifications, Profiles; route `settings/page/{kind}`, `SettingsPage`), Library data (sync, health,
   hidden, crashes, update, API key), sign out. Search links to the pages.
 
+- [x] 1.41.0 (ui/feel/Moments.kt): `Modifier.cascade(index, since)` staggered rows (Library, game detail);
+  `PageBlur`/`BlurPageBehind()` page blur under menus, filter sheet, alerts (spring, AppNavigation);
+  `BigHaptics.celebrate` (100%, completed ring, rare unlock); `Chime` synthesized chime, `UiPrefs.sounds` off by
+  default (Settings › Notifications › Sounds); `repository.playingSince` + `liveLabel()` session timer on the home card.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

@@ -158,6 +158,7 @@ fun IOSAlert(
     val tune = appContainer().navTune.flow(c.isDark).collectAsState().value
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(tune.alertRadius.dp)
+    com.steamtracker.ui.feel.BlurPageBehind()
     // iOS 26: a liquid glass alert drawn in the app's overlay layer; the system dialog otherwise.
     if (backdrop != null && tune.alertGlass >= 0.5f && LocalOverlayHost.current != null) {
         val look = tune.glassLook().copy(refraction = tune.alertRefraction.dp, bezel = tune.alertBezel.dp, blur = tune.alertBlur.dp, zoom = 1f)

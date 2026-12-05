@@ -17,6 +17,11 @@ class UiPrefs(context: Context) {
     /** Off: Game list and Glass & blur show only the main options. */
     val advanced: StateFlow<Boolean> = _advanced.asStateFlow()
 
+    private val _sounds = MutableStateFlow(prefs.getBoolean("sounds", false))
+    /** Soft chime for unlocks and 100% (off by default). */
+    val sounds: StateFlow<Boolean> = _sounds.asStateFlow()
+    fun setSounds(on: Boolean) { prefs.edit().putBoolean("sounds", on).apply(); _sounds.value = on }
+
     fun setTheme(m: ThemeMode) { prefs.edit().putString("theme", m.name).apply(); _theme.value = m }
     fun setAdvanced(on: Boolean) { prefs.edit().putBoolean("advanced", on).apply(); _advanced.value = on }
 }

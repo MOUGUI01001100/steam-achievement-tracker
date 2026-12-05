@@ -555,7 +555,15 @@ fun SettingsPage(kind: String, onBack: () -> Unit, onGameList: () -> Unit) {
                     ListRow(title = "Game list", subtitle = "Every option for the list and the home card", icon = Icons.Rounded.Settings, iconColor = AppTheme.colors.tileTeal, onClick = onGameList)
                 }
             }
-            "notifications" -> NotificationsGroup()
+            "notifications" -> {
+                NotificationsGroup()
+                val prefs = appContainer().uiPrefs
+                val sounds by prefs.sounds.collectAsState()
+                val context = LocalContext.current
+                Group(footer = "A soft chime when you unlock an achievement or finish a game. Off by default.") {
+                    ListRow(title = "Sounds", icon = Icons.Rounded.Notifications, iconColor = AppTheme.colors.tileOrange, trailing = { com.steamtracker.ui.components.AppSwitch(sounds, onCheckedChange = { on -> prefs.setSounds(on); if (on) com.steamtracker.ui.feel.Chime.play(context) }) }, chevron = false)
+                }
+            }
             else -> ProfilesGroup()
         }
     }
