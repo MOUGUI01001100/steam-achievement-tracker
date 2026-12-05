@@ -144,6 +144,14 @@ class GameDetailViewModel(
     fun onFilterChange(value: AchievementFilter) = controls.update { it.copy(filter = value) }
     fun onSortChange(value: AchievementSort) = controls.update { it.copy(sort = value) }
     fun onQueryChange(value: String) = controls.update { it.copy(query = value) }
+
+    /** Show one achievement (by api name): searched for by its name, and opened. */
+    fun focus(apiName: String) {
+        viewModelScope.launch {
+            val a = repository.observeAchievements(appId).first().firstOrNull { it.apiName == apiName } ?: return@launch
+            controls.update { it.copy(query = a.displayName, expanded = apiName, revealed = it.revealed + apiName) }
+        }
+    }
     fun toggleHideSkipped() = controls.update { it.copy(hideSkipped = !it.hideSkipped) }
     fun toggleTag(apiName: String, tag: com.steamtracker.data.settings.AchievementTag) = tagStore?.toggle(appId, apiName, tag)
     /** Opens or closes a row; opening a hidden one also reveals it, and loads friends the first time. */

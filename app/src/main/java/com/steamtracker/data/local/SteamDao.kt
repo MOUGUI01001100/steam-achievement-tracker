@@ -63,6 +63,21 @@ interface SteamDao {
     )
     fun observeRecentUnlocks(limit: Int): Flow<List<AchievementWithGame>>
 
+    /** Search every achievement by name or description. */
+    @Query(
+        """SELECT a.appId, a.apiName, a.displayName, a.description, CASE WHEN a.achieved = 1 THEN a.iconUrl ELSE a.iconGrayUrl END AS iconUrl, a.unlockTime, a.globalPercent, g.name AS gameName
+           FROM achievements a JOIN games g ON g.appId = a.appId
+           WHERE (a.hidden = 0 OR a.achieved = 1) AND (a.displayName LIKE '%' || :q || '%' OR a.description LIKE '%' || :q || '%')
+           ORDER BY a.achieved ASC, a.globalPercent DESC LIMIT 40"""
+    )
+    suspend fun searchAchievements(q: String): List<AchievementWithGame>
+
+    @Query("SELECT COUNT(*) FROM achievements WHERE achieved = 1 AND unlockTime >= :since")
+    suspend fun unlocksSince(since: Long): Int
+
+    @Query("SELECT COUNT(*) FROM achievements WHERE achieved = 1 AND unlockTime >= :since AND globalPercent >= 0 AND globalPercent < 10")
+    suspend fun rareUnlocksSince(since: Long): Int
+
     /** "Next best": locked achievements most players have, so the easiest to get next (hidden ones left out). */
     @Query(
         """SELECT a.appId, a.apiName, a.displayName, a.description, a.iconGrayUrl AS iconUrl, a.unlockTime, a.globalPercent, g.name AS gameName

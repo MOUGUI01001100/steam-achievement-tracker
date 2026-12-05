@@ -86,9 +86,12 @@ fun GameDetailScreen(
     onBack: () -> Unit,
     /** Shown beside the list on a tablet: no floating back/share buttons. */
     embedded: Boolean = false,
+    /** Opened for one achievement (from a notification or search): show and open just that one. */
+    focus: String? = null,
     viewModel: GameDetailViewModel = appViewModel(key = "game-$appId") { GameDetailViewModel(appId, it.repository, it.pins, it.tags) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(focus) { if (focus != null) viewModel.focus(focus) }
     val c = AppTheme.colors
     val game = state.game
     val pad = Modifier.padding(horizontal = Ui.ScreenPadding)

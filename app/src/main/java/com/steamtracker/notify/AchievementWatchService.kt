@@ -176,6 +176,7 @@ object Notifications {
     const val CHANNEL_WATCH = "watch"
     const val CHANNEL_UNLOCKS = "unlocks"
     const val CHANNEL_LIVE = "live"
+    const val CHANNEL_DIGEST = "digest"
 
     fun allowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
@@ -186,6 +187,11 @@ object Notifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_UNLOCKS, "Achievement unlocked", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "A notification each time you unlock an achievement."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DIGEST, "Summaries and reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Your weekly summary and \"almost there\" reminders."
             },
         )
         nm.createNotificationChannel(
@@ -202,11 +208,38 @@ object Notifications {
         )
     }
 
-    fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
-        context, 0,
-        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+    /** Opens the app; with [appId] (and [apiName]) it goes straight to that game (and achievement). */
+    fun openApp(context: Context, appId: Int = 0, apiName: String? = null): PendingIntent = PendingIntent.getActivity(
+        context, if (appId == 0) 0 else (appId.toString() + apiName.orEmpty()).hashCode(),
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .apply { if (appId != 0) { putExtra("appId", appId); apiName?.let { putExtra("apiName", it) } } },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    /** "Open guide": a YouTube search for this achievement. */
+    private fun guide(context: Context, a: Achievement, gameName: String): PendingIntent = PendingIntent.getActivity(
+        context, ("guide" + a.appId + a.apiName).hashCode(),
+        Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode("$gameName ${a.displayName} achievement guide", "UTF-8")))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** A plain notification (weekly summary, nudges). */
+    @SuppressLint("MissingPermission")
+    fun simple(context: Context, id: Int, title: String, text: String, appId: Int = 0) {
+        if (!allowed(context)) return
+        ensureChannels(context)
+        val n = NotificationCompat.Builder(context, CHANNEL_DIGEST)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(openApp(context, appId))
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(id, n) }
+    }
 
     /** "Achievement unlocked · Game" with the achievement's icon, name, description and rarity. */
     @SuppressLint("MissingPermission") // checked by allowed()
@@ -226,9 +259,25 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setAutoCancel(true)
-            .setContentIntent(openApp(context))
+            // Tap: the game page with this achievement open. Grouped per game, with a guide button.
+            .setContentIntent(openApp(context, a.appId, a.apiName))
+            .addAction(0, "Open guide", guide(context, a, gameName))
+            .setGroup("game-${a.appId}")
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify((a.appId.toString() + a.apiName).hashCode(), n) }
+        val nm = NotificationManagerCompat.from(context)
+        runCatching { nm.notify((a.appId.toString() + a.apiName).hashCode(), n) }
+        // The group's summary (Android folds several unlocks of one game under it).
+        val summary = NotificationCompat.Builder(context, CHANNEL_UNLOCKS)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(gameName)
+            .setContentText("New achievements")
+            .setStyle(NotificationCompat.InboxStyle().setSummaryText(gameName))
+            .setGroup("game-${a.appId}")
+            .setGroupSummary(true)
+            .setAutoCancel(true)
+            .setContentIntent(openApp(context, a.appId))
+            .build()
+        runCatching { nm.notify(("summary" + a.appId).hashCode(), summary) }
     }
 
     suspend fun loadArt(context: Context, url: String): Bitmap? = loadBitmap(context, url)

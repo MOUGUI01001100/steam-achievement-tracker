@@ -305,6 +305,12 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   preset picture cards (list presets draw a real row; glass presets a real glass capsule); `UndoState` + glass Undo
   bar (hide/unpin game, unpin achievement, remove mark); friendlier sync error card and empty states.
 
+- [x] 1.36.0 (Apple batch C): one search (`ui/screens/search/SearchScreen.kt`: games, achievements via
+  `searchAchievements`, friends, recent searches); deep links (`DeepLinks`, singleTop, `game/{appId}?a=`; game page
+  `focus` searches and opens the achievement); unlock notifications grouped per game with a summary, tap opens the
+  achievement, "Open guide" action; `DigestWorker` (WorkManager, daily ~19:00): Sunday weekly summary, "almost
+  there" nudge once per game; Settings › Notifications switches.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

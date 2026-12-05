@@ -23,6 +23,8 @@ private const val LIVE_REFRESH_MS = 30_000L
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Opened from a notification: go to that game / achievement.
+        com.steamtracker.ui.feel.DeepLinks.from(intent)
         // Rare-achievement glow masks are generated in code; build them in the background now.
         lifecycleScope.launch(Dispatchers.Default) { prewarmRareGlow() }
         enableEdgeToEdge()
@@ -58,5 +60,10 @@ class MainActivity : ComponentActivity() {
         container.updates.check()
         // Small settings (tab bar values…) from config/remote.json: no new APK needed for those.
         container.remoteConfig.refresh()
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        com.steamtracker.ui.feel.DeepLinks.from(intent)
     }
 }

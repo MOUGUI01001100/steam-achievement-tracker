@@ -99,11 +99,12 @@ private object Routes {
     const val HIDDEN = "settings/hidden"
     const val STATS = "stats"
     const val SETTINGS = "settings"
-    const val GAME = "game/{appId}"
+    const val GAME = "game/{appId}?a={a}"
+    const val SEARCH = "search"
     const val NAVBAR = "settings/navbar"
     const val LIST_SETTINGS = "settings/list"
     const val ADD_GAME = "library/add"
-    fun game(appId: Int) = "game/$appId"
+    fun game(appId: Int, achievement: String? = null) = "game/$appId" + if (achievement != null) "?a=" + android.net.Uri.encode(achievement) else ""
 }
 
 private val tabs = listOf(
@@ -204,6 +205,13 @@ private fun MainScaffold() {
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun AppNavHost(navController: NavHostController) {
+    // Notifications open the exact game and achievement.
+    val link by com.steamtracker.ui.feel.DeepLinks.pending.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(link) {
+        val l = link ?: return@LaunchedEffect
+        navController.navigate(Routes.game(l.appId, l.apiName))
+        com.steamtracker.ui.feel.DeepLinks.pending.value = null
+    }
     // Shared transitions: a game's art flies from the list into its page (and back).
     SharedTransitionLayout {
     CompositionLocalProvider(LocalSharedScope provides this) {
@@ -226,7 +234,7 @@ private fun AppNavHost(navController: NavHostController) {
                         var selected by rememberSaveable { mutableStateOf<Int?>(null) }
                         Row(Modifier.fillMaxSize()) {
                             Box(Modifier.width((screenWidth * 0.42f).coerceIn(360.dp, 520.dp)).fillMaxHeight()) {
-                                LibraryScreen(onGameClick = { selected = it }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+                                LibraryScreen(onGameClick = { selected = it }, onAddGame = { navController.navigate(Routes.ADD_GAME) }, onSearch = { navController.navigate(Routes.SEARCH) })
                             }
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 val id = selected
@@ -243,7 +251,7 @@ private fun AppNavHost(navController: NavHostController) {
                             }
                         }
                     } else {
-                        LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }, onAddGame = { navController.navigate(Routes.ADD_GAME) })
+                        LibraryScreen(onGameClick = { navController.navigate(Routes.game(it)) }, onAddGame = { navController.navigate(Routes.ADD_GAME) }, onSearch = { navController.navigate(Routes.SEARCH) })
                     }
                 }
             }
@@ -269,10 +277,26 @@ private fun AppNavHost(navController: NavHostController) {
         composable(Routes.CRASHES) { CrashReportsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.HIDDEN) { com.steamtracker.ui.screens.health.HiddenGamesScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.NAVBAR) { NavBarSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.GAME, arguments = listOf(navArgument("appId") { type = NavType.IntType })) { entry ->
+        composable(
+            Routes.GAME,
+            arguments = listOf(
+                navArgument("appId") { type = NavType.IntType },
+                navArgument("a") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) { entry ->
             CompositionLocalProvider(LocalNavScope provides this) {
-                GameDetailScreen(appId = entry.arguments?.getInt("appId") ?: 0, onBack = { navController.popBackStack() })
+                GameDetailScreen(
+                    appId = entry.arguments?.getInt("appId") ?: 0,
+                    onBack = { navController.popBackStack() },
+                    focus = entry.arguments?.getString("a"),
+                )
             }
+        }
+        composable(Routes.SEARCH) {
+            com.steamtracker.ui.screens.search.SearchScreen(
+                onBack = { navController.popBackStack() },
+                onGame = { id, a -> navController.navigate(Routes.game(id, a)) },
+            )
         }
     }
     }

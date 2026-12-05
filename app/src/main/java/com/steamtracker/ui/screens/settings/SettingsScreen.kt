@@ -305,6 +305,22 @@ private fun NotificationsGroup() {
             onClick = { toggle(!enabled) },
             chevron = false,
         )
+        val weekly by notify.weekly.collectAsState()
+        val nudge by notify.nudge.collectAsState()
+        GroupDivider(59.dp)
+        ListRow(
+            title = "Weekly summary",
+            subtitle = "Sunday evening: your unlocks, rare ones and perfect games",
+            trailing = { Switch(checked = weekly, onCheckedChange = notify::setWeekly) },
+            chevron = false,
+        )
+        GroupDivider(59.dp)
+        ListRow(
+            title = "Almost there",
+            subtitle = "A reminder when a game you play is 1–2 achievements from 100%",
+            trailing = { Switch(checked = nudge, onCheckedChange = notify::setNudge) },
+            chevron = false,
+        )
     }
 }
 
