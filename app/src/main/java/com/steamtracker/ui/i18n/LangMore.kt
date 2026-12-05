@@ -3,6 +3,16 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Theme, accent colour, app icon, language" to "Thème, couleur d'accent, icône, langue",
+    "Home and game list" to "Accueil et liste des jeux",
+    "Home style and how games are shown" to "Style d'accueil et affichage des jeux",
+    "Tab bar glass, menus and alerts" to "Verre de la barre, menus et alertes",
+    "Alerts on" to "Alertes activées",
+    "Alerts off" to "Alertes désactivées",
+    "Switch or add a Steam profile" to "Changer ou ajouter un profil Steam",
+    "Library data" to "Données de la bibliothèque",
+    "Every option for the list and the home card" to "Toutes les options de la liste et de la carte d'accueil",
+    "Layout, pictures, progress, 100% games, animation and the home card's glass." to "Disposition, images, progression, jeux à 100 %, animation et verre de la carte d'accueil.",
     "App icon" to "Icône de l'app",
     "Your phone's home screen can take a few seconds to show the new icon." to "L'écran d'accueil peut mettre quelques secondes à afficher la nouvelle icône.",
     "Profiles" to "Profils",
@@ -332,6 +342,16 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Theme, accent colour, app icon, language" to "السمة ولون التمييز والأيقونة واللغة",
+    "Home and game list" to "الرئيسية وقائمة الألعاب",
+    "Home style and how games are shown" to "نمط الرئيسية وطريقة عرض الألعاب",
+    "Tab bar glass, menus and alerts" to "زجاج الشريط والقوائم والتنبيهات",
+    "Alerts on" to "التنبيهات مفعّلة",
+    "Alerts off" to "التنبيهات متوقفة",
+    "Switch or add a Steam profile" to "بدّل أو أضف ملف Steam",
+    "Library data" to "بيانات المكتبة",
+    "Every option for the list and the home card" to "كل خيارات القائمة وبطاقة الرئيسية",
+    "Layout, pictures, progress, 100% games, animation and the home card's glass." to "التخطيط والصور والتقدم والألعاب المكتملة والحركة وزجاج بطاقة الرئيسية.",
     "App icon" to "أيقونة التطبيق",
     "Your phone's home screen can take a few seconds to show the new icon." to "قد تستغرق الشاشة الرئيسية ثوانٍ لإظهار الأيقونة الجديدة.",
     "Profiles" to "الملفات الشخصية",

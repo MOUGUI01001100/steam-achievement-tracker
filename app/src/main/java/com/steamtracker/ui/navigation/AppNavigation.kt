@@ -99,6 +99,7 @@ private object Routes {
     const val SYNC_HEALTH = "settings/sync"
     const val CRASHES = "settings/crashes"
     const val HIDDEN = "settings/hidden"
+    const val SETTINGS_PAGE = "settings/page/{kind}"
     const val STATS = "stats"
     const val SETTINGS = "settings"
     const val GAME = "game/{appId}?a={a}"
@@ -163,7 +164,7 @@ private fun MainScaffold() {
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     // The navigation bar settings keep the tab bar on screen as a live preview.
-    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS || route == Routes.SYNC_HEALTH || route == Routes.CRASHES || route == Routes.HIDDEN) Routes.SETTINGS else route) }
+    val tabIndex = tabs.indexOfFirst { it.first == (if (route == Routes.NAVBAR || route == Routes.LIST_SETTINGS || route == Routes.SYNC_HEALTH || route == Routes.CRASHES || route == Routes.HIDDEN || route == Routes.SETTINGS_PAGE) Routes.SETTINGS else route) }
     // Tapping the current tab again scrolls its page to the top.
     var reselect by remember { mutableIntStateOf(0) }
     val scrollTop = remember { ScrollTopState() }
@@ -286,11 +287,19 @@ private fun AppNavHost(navController: NavHostController) {
                 onSyncHealth = { navController.navigate(Routes.SYNC_HEALTH) },
                 onCrashes = { navController.navigate(Routes.CRASHES) },
                 onHidden = { navController.navigate(Routes.HIDDEN) },
+                onOpen = { navController.navigate("settings/page/$it") },
             )
         }
         composable(Routes.LIST_SETTINGS) { GameListSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.SYNC_HEALTH) { SyncHealthScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.CRASHES) { CrashReportsScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.SETTINGS_PAGE, arguments = listOf(navArgument("kind") { type = NavType.StringType })) { entry ->
+            com.steamtracker.ui.screens.settings.SettingsPage(
+                kind = entry.arguments?.getString("kind").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onGameList = { navController.navigate(Routes.LIST_SETTINGS) },
+            )
+        }
         composable(Routes.HIDDEN) { com.steamtracker.ui.screens.health.HiddenGamesScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.NAVBAR) { NavBarSettingsScreen(onBack = { navController.popBackStack() }) }
         composable(

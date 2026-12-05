@@ -326,6 +326,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   map documented (tick/light/toggle/confirm/strong), AppButton and Chip haptics, `AppSwitch` everywhere;
   `Modifier.pressable` (squeeze, no ripple) replaces bare clickables in screens. Icons were already all Rounded.
 
+- [x] 1.40.0: Settings redesigned like iPhone Settings: profile, one group of pages (Appearance, Home and game list,
+  Glass & blur, Notifications, Profiles; route `settings/page/{kind}`, `SettingsPage`), Library data (sync, health,
+  hidden, crashes, update, API key), sign out. Search links to the pages.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

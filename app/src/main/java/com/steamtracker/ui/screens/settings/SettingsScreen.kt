@@ -1,5 +1,8 @@
 package com.steamtracker.ui.screens.settings
 
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Home
 import com.steamtracker.ui.components.pressable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
@@ -80,6 +83,8 @@ fun SettingsScreen(
     onSyncHealth: () -> Unit = {},
     onCrashes: () -> Unit = {},
     onHidden: () -> Unit = {},
+    /** Opens a settings page: appearance, home, notifications, profiles. */
+    onOpen: (String) -> Unit = {},
     viewModel: SettingsViewModel = appViewModel { SettingsViewModel(it.repository, it.updates) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -105,7 +110,7 @@ fun SettingsScreen(
         var query by rememberSaveable { mutableStateOf("") }
         SearchField(query, { query = it }, "Search settings")
         if (query.isNotBlank()) {
-            SettingsSearchResults(query, onNavBar = onNavBar, onGameList = onGameList, onSyncHealth = onSyncHealth, onCrashes = onCrashes, onUpdate = viewModel::checkForUpdates)
+            SettingsSearchResults(query, onNavBar = onNavBar, onGameList = onGameList, onSyncHealth = onSyncHealth, onCrashes = onCrashes, onUpdate = viewModel::checkForUpdates, onOpen = onOpen)
             return@Column
         }
 
@@ -149,37 +154,22 @@ fun SettingsScreen(
             }
         }
 
-        HomeStyleGroup()
-
-        ThemeGroup()
-
-        AppIconGroup()
-
-        ProfilesGroup()
-
-        AccentGroup()
-
-        LanguageGroup()
-
-        NotificationsGroup()
-
-        Group(title = "App") {
-            ListRow(
-                title = "Glass & blur",
-                subtitle = "Tab bar glass and the blur at the top",
-                icon = Icons.Rounded.Settings,
-                iconColor = c.tileIndigo,
-                onClick = onNavBar,
-            )
+        // Like the iPhone Settings app: short groups of rows that open their own pages.
+        Group {
+            NavRow("Appearance", "Theme, accent colour, app icon, language", Icons.Rounded.Star, c.tileIndigo) { onOpen("appearance") }
             GroupDivider(59.dp)
-            ListRow(
-                title = "Game list",
-                subtitle = "Layout, art, progress, 100% games, animation",
-                icon = Icons.Rounded.Settings,
-                iconColor = c.tileTeal,
-                onClick = onGameList,
-            )
+            NavRow("Home and game list", "Home style and how games are shown", Icons.Rounded.Home, c.tileTeal) { onOpen("home") }
             GroupDivider(59.dp)
+            NavRow("Glass & blur", "Tab bar glass, menus and alerts", Icons.Rounded.Settings, c.tileGray, onNavBar)
+            GroupDivider(59.dp)
+            val notifyOn by appContainer().notify.enabled.collectAsState()
+            NavRow("Notifications", if (notifyOn) "Alerts on" else "Alerts off", Icons.Rounded.Notifications, c.tileOrange) { onOpen("notifications") }
+            GroupDivider(59.dp)
+            val profileCount = appContainer().accounts.profiles.collectAsState().value.size
+            NavRow("Profiles", if (profileCount > 1) "$profileCount profiles" else "Switch or add a Steam profile", Icons.Rounded.Person, c.tileIndigo) { onOpen("profiles") }
+        }
+
+        Group(title = "Library data") {
             val health by appContainer().syncHealth.report.collectAsState()
             ListRow(
                 title = "Sync health",
@@ -363,11 +353,14 @@ private fun SettingsSearchResults(
     onSyncHealth: () -> Unit,
     onCrashes: () -> Unit,
     onUpdate: () -> Unit,
+    onOpen: (String) -> Unit = {},
 ) {
     val all = remember {
         listOf(
-            SettingHit("Home style", "Settings", "classic glass hero art tint cards ios harmony", {}),
-            SettingHit("Achievement notifications", "Settings › Notifications", "alert unlock notify 10 seconds", {}),
+            SettingHit("Home style", "Settings › Home and game list", "classic glass hero art tint cards ios harmony", { onOpen("home") }),
+            SettingHit("Achievement notifications", "Settings › Notifications", "alert unlock notify 10 seconds weekly summary almost", { onOpen("notifications") }),
+            SettingHit("Appearance", "Settings", "theme light dark amoled black accent colour icon language french arabic", { onOpen("appearance") }),
+            SettingHit("Profiles", "Settings", "account switch add steam profile", { onOpen("profiles") }),
             SettingHit("Glass & blur", "Settings", "liquid glass tab bar navbar blur", onNavBar),
             SettingHit("Game list", "Settings", "list layout art progress perfect animation", onGameList),
             SettingHit("Sync health", "Settings", "missing games refused offline sync refresh", onSyncHealth),
@@ -534,5 +527,36 @@ private fun ProfilesGroup() {
             onClick = { scope.launch { container.repository.signOut() } },
             chevron = false,
         )
+    }
+}
+
+@Composable
+private fun NavRow(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, onClick: () -> Unit) {
+    ListRow(title = title, subtitle = subtitle, icon = icon, iconColor = color, onClick = onClick)
+}
+
+/** One Settings page (Appearance, Home and game list, Notifications, Profiles). */
+@Composable
+fun SettingsPage(kind: String, onBack: () -> Unit, onGameList: () -> Unit) {
+    val scroll = rememberScrollState()
+    ReportTopBlur(scroll)
+    val title = when (kind) { "appearance" -> "Appearance"; "home" -> "Home and game list"; "notifications" -> "Notifications"; else -> "Profiles" }
+    com.steamtracker.ui.components.FloatingButtons(left = { com.steamtracker.ui.components.GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) }, title = title)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(scroll).statusBarsPadding().padding(horizontal = Ui.ScreenPadding).padding(top = 64.dp, bottom = Ui.TabBarSpace),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        LargeTitle(title)
+        when (kind) {
+            "appearance" -> { ThemeGroup(); AccentGroup(); AppIconGroup(); LanguageGroup() }
+            "home" -> {
+                HomeStyleGroup()
+                Group(footer = "Layout, pictures, progress, 100% games, animation and the home card's glass.") {
+                    ListRow(title = "Game list", subtitle = "Every option for the list and the home card", icon = Icons.Rounded.Settings, iconColor = AppTheme.colors.tileTeal, onClick = onGameList)
+                }
+            }
+            "notifications" -> NotificationsGroup()
+            else -> ProfilesGroup()
+        }
     }
 }
