@@ -1,5 +1,9 @@
 package com.steamtracker.ui.feel
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -85,4 +89,84 @@ fun Modifier.shimmer(): Modifier = composed {
             end = Offset(x * 900f + 300f, 200f),
         ),
     )
+}
+
+// ------------------------------------------------------------------ pull down to close
+
+/**
+ * Drag down from the top of a page to close it (iOS style): the page follows your finger, shrinks a
+ * little and rounds its corners; let go past the line (or flick) and it closes, else it springs back.
+ */
+@Composable
+fun Modifier.pullDownToClose(enabled: Boolean, onClose: () -> Unit): Modifier {
+    if (!enabled) return this
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val threshold = with(density) { 130.dp.toPx() }
+    val haptic = haptics()
+    val close by androidx.compose.runtime.rememberUpdatedState(onClose)
+    var drag by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var passed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val connection = androidx.compose.runtime.remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (available.y < 0 && drag > 0f) {
+                    val used = maxOf(available.y, -drag)
+                    drag += used
+                    return Offset(0f, used)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (available.y > 0 && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) {
+                    drag += available.y * 0.55f
+                    val now = drag > threshold
+                    if (now != passed) { passed = now; if (now) haptic.tick() }
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                if (drag <= 0f) return androidx.compose.ui.unit.Velocity.Zero
+                if (drag > threshold || available.y > 2600f) {
+                    close()
+                } else {
+                    androidx.compose.animation.core.animate(drag, 0f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 420f)) { v, _ -> drag = v }
+                }
+                passed = false
+                return available
+            }
+        }
+    }
+    return this
+        .nestedScroll(connection)
+        .graphicsLayer {
+            val d = drag
+            translationY = d
+            val k = 1f - (d / 2600f).coerceIn(0f, 0.1f)
+            scaleX = k
+            scaleY = k
+            if (d > 0f) {
+                shape = androidx.compose.foundation.shape.RoundedCornerShape((d / 5f).coerceAtMost(110f))
+                clip = true
+            }
+        }
+}
+
+// ------------------------------------------------------------------ rolling numbers
+
+/** Text whose numbers roll up (or down) when they change, like Apple's counters. */
+@Composable
+fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    androidx.compose.animation.AnimatedContent(
+        targetState = text,
+        transitionSpec = {
+            val up = (targetState.filter { it.isDigit() }.toLongOrNull() ?: 0L) >= (initialState.filter { it.isDigit() }.toLongOrNull() ?: 0L)
+            (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f)) { if (up) it else -it } + androidx.compose.animation.fadeIn()) togetherWith
+                (androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f)) { if (up) -it else it } + androidx.compose.animation.fadeOut())
+        },
+        label = "roll",
+        modifier = modifier,
+    ) { t -> androidx.compose.material3.Text(t, style = style, color = color) }
 }

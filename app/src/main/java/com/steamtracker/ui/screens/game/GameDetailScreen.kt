@@ -2,6 +2,7 @@
 
 package com.steamtracker.ui.screens.game
 
+import com.steamtracker.ui.feel.pullDownToClose
 import androidx.compose.ui.unit.sp
 import com.steamtracker.data.settings.AchievementTag
 import com.steamtracker.ui.components.SearchField
@@ -105,7 +106,8 @@ fun GameDetailScreen(
                 LazyColumn(
                     state = list,
                     contentPadding = PaddingValues(bottom = 32.dp),
-                    modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+                    // Drag down from the top to close the page (the art flies back into the list).
+                    modifier = Modifier.fillMaxSize().pullDownToClose(!embedded, onBack).navigationBarsPadding(),
                 ) {
                     item(key = "hero") { Banner(game) }
                     item(key = "summary") { Summary(game, state.bannerIcons, state.rareCount, pad.padding(top = 4.dp, bottom = 16.dp), state.estimateMinutes) }
@@ -163,7 +165,7 @@ fun GameDetailScreen(
         }
         if (game?.shared == true) GlassIconButton(Icons.Rounded.Delete, "Remove from list", { confirmRemove = true })
     }
-    if (!embedded) FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) }, right = rightButtons)
+    if (!embedded) FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) }, right = rightButtons, title = game?.name)
     if (confirmRemove && game != null) {
         IOSAlert(
             title = "Remove ${game.name}?",

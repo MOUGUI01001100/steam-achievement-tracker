@@ -295,6 +295,11 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   menu refraction 30 / bezel 20, alert bezel 24; remote.json navbar revision 1). Glass & blur › Menus & alerts has a
   live preview (menu + alert over game art).
 
+- [x] 1.34.0 (Apple batch A): collapsing small title in the floating bar (FloatingButtons(title), shown with the top
+  blur); spring page transitions; pull down to close the game page (`Modifier.pullDownToClose`); long-press = iOS
+  context menu (blurred page, lifted game card, GlassMenuPanel); filter & sort sheet with half/full stops and smart
+  filters (Almost done, Has rare, Family, Not played in 6 months); `RollingText` numbers; `LaunchReveal` badge zoom.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
