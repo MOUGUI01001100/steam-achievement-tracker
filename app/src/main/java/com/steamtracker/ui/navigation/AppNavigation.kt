@@ -122,7 +122,8 @@ fun SteamTrackerRoot() {
     val context = androidx.compose.ui.platform.LocalContext.current
     var onboarded by remember { mutableStateOf(OnboardingPrefs.done(context)) }
     // Keep home-screen widgets up to date with the library.
-    val totalsForWidgets by remember { appContainer().repository.observeTotals() }.collectAsStateWithLifecycle(initialValue = null)
+    val repoForWidgets = appContainer().repository
+    val totalsForWidgets by remember { repoForWidgets.observeTotals() }.collectAsStateWithLifecycle(initialValue = null)
     androidx.compose.runtime.LaunchedEffect(totalsForWidgets) { com.steamtracker.widget.Widgets.update(context) }
     // Start the achievement watcher right after sign-in (not only on the next launch).
     androidx.compose.runtime.LaunchedEffect(account != null) {
