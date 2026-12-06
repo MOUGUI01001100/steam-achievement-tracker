@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -101,20 +102,31 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
             return@LazyColumn
         }
         item(key = "totals") {
-            Row(pad.padding(top = 12.dp).cascade(0, since), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Total("Total", "%,d".format(Locale.getDefault(), t.unlocked), Modifier.weight(1f))
-                Total("Perfect", "${t.perfectGames}", Modifier.weight(1f))
-                Total("Hours", "%,d".format(Locale.getDefault(), t.playtimeMinutes / 60), Modifier.weight(1f))
-            }
+            TotalsVitrine(
+                listOf(
+                    Triple(Icons.Rounded.CheckCircle, "Total", "%,d".format(Locale.getDefault(), t.unlocked)),
+                    Triple(Icons.Rounded.Star, "Perfect", "${t.perfectGames}"),
+                    Triple(Icons.Rounded.PlayArrow, "Hours", "%,d".format(Locale.getDefault(), t.playtimeMinutes / 60)),
+                ),
+                pad.padding(top = 12.dp).cascade(0, since),
+            )
         }
         val perfect = games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime }
         if (perfect.isNotEmpty()) {
-            item(key = "perfectTitle") { SectionTitle("Trophy shelf", "${perfect.size} ${tr("perfect")}", pad.padding(top = 28.dp).cascade(1, since), Gold) }
-            item(key = "perfectShelf") { TrophyShelf(perfect, onGameClick, pad.cascade(2, since)) }
+            item(key = "perfectTitle") { SectionTitle("Perfect games", "${perfect.size}", pad.padding(top = 28.dp).cascade(1, since)) }
+            item(key = "perfectShelf") {
+                LazyRow(
+                    Modifier.cascade(2, since),
+                    contentPadding = PaddingValues(horizontal = Ui.ScreenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(perfect, key = { it.appId }) { g -> ShelfCover(g) { onGameClick(g.appId) } }
+                }
+            }
         }
         if (state.rarest.isNotEmpty()) {
-            item(key = "rareTitle") { SectionTitle("Rarest podium", null, pad.padding(top = 28.dp).cascade(3, since), Gold) }
-            item(key = "rare") { Podium(state.rarest.take(3), onGameClick, pad.cascade(4, since)) }
+            item(key = "rareTitle") { SectionTitle("Rarest unlocks", null, pad.padding(top = 28.dp).cascade(3, since)) }
+            item(key = "rare") { RareCard(state.rarest.take(5), onGameClick, pad.cascade(4, since)) }
         }
         insights?.milestones?.takeIf { it.isNotEmpty() }?.let { ms ->
             item(key = "msTitle") { SectionTitle("Milestones", null, pad.padding(top = 28.dp).cascade(5, since)) }
@@ -209,20 +221,44 @@ private fun ReviewCard(r: YearReview, onPlay: () -> Unit) {
     }
 }
 
+/**
+ * The three totals in one lit display case (trophy vitrine): warm spotlight from the top, gold rim,
+ * gold icons and thin gold dividers, a glowing gold shelf line along the bottom.
+ */
 @Composable
-private fun Total(label: String, value: String, modifier: Modifier) {
-    val c = AppTheme.colors
-    Column(modifier.clip(RoundedCornerShape(Ui.Radius.l)).background(c.surface).padding(14.dp)) {
-        Text(tr(label), style = AppTheme.type.footnote, color = c.muted)
-        Text(value, style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold), color = c.text, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+private fun TotalsVitrine(items: List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, String>>, modifier: Modifier) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        modifier.fillMaxWidth().clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFF1A1508), Color(0xFF0B0904))))
+            .drawBehind {
+                drawRect(Brush.radialGradient(listOf(Gold.copy(alpha = 0.22f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2, 0f), radius = size.width * 0.55f))
+                // The shelf line along the bottom.
+                val h = 3.dp.toPx()
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.7f), Color.Transparent)), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
+            }
+            .border(0.5.dp, Gold.copy(alpha = 0.25f), shape),
+    ) {
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(vertical = 16.dp)) {
+            items.forEachIndexed { i, (icon, label, value) ->
+                if (i > 0) Box(Modifier.width(0.5.dp).fillMaxHeight().padding(vertical = 4.dp).background(Gold.copy(alpha = 0.3f)))
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(icon, null, tint = Gold, modifier = Modifier.size(14.dp))
+                        Text(tr(label), style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = Color(0xFFFFF0C8).copy(alpha = 0.75f), maxLines = 1)
+                    }
+                    Text(value, style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp), color = Color.White, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SectionTitle(title: String, trailing: String?, modifier: Modifier, color: Color? = null) {
+private fun SectionTitle(title: String, trailing: String?, modifier: Modifier) {
     val c = AppTheme.colors
     Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-        Text(tr(title), style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = color ?: c.text, modifier = Modifier.weight(1f))
+        Text(tr(title), style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = c.text, modifier = Modifier.weight(1f))
         if (trailing != null) Text(trailing, style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.muted)
     }
 }
@@ -298,80 +334,3 @@ private fun Timeline(items: List<Milestone>, modifier: Modifier) {
     }
 }
 
-
-
-/** A lit display case: covers stand on a gold shelf under a warm spotlight (scrolls sideways). */
-@Composable
-private fun TrophyShelf(games: List<Game>, onGameClick: (Int) -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(26.dp)
-    Box(
-        modifier.fillMaxWidth().clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF1A1508), Color(0xFF0B0904))))
-            .drawBehind {
-                drawRect(Brush.radialGradient(listOf(Gold.copy(alpha = 0.22f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2, 0f), radius = size.width * 0.6f))
-            }
-            .border(0.5.dp, Gold.copy(alpha = 0.18f), shape),
-    ) {
-        // The plank, just under the covers.
-        Box(
-            Modifier.padding(top = 22.dp + 114.dp + 4.dp).padding(horizontal = 12.dp).fillMaxWidth().height(10.dp)
-                .shadow(10.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF8A6A26), Color(0xFF2A2008)))),
-        )
-        LazyRow(
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(games, key = { it.appId }) { g ->
-                Column(Modifier.width(80.dp).pressable(onClickLabel = g.name) { onGameClick(g.appId) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Cover(
-                        g.appId,
-                        Modifier.width(80.dp).height(114.dp)
-                            .shadow(14.dp, RoundedCornerShape(10.dp), ambientColor = Gold, spotColor = Color.Black)
-                            .clip(RoundedCornerShape(10.dp)),
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Text(
-                        if (g.lastUnlockTime > 0) formatUnixDate(g.lastUnlockTime) else g.name,
-                        style = AppTheme.type.caption2, color = Color(0xFFFFF0C8).copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** The three rarest unlocks on a 2 · 1 · 3 podium in silver, gold and bronze. */
-@Composable
-private fun Podium(rarest: List<AchievementWithGame>, onGameClick: (Int) -> Unit, modifier: Modifier) {
-    val c = AppTheme.colors
-    val order = listOfNotNull(rarest.getOrNull(1)?.let { Triple(it, 2, Color(0xFFD8D8E0)) }, rarest.getOrNull(0)?.let { Triple(it, 1, Gold) }, rarest.getOrNull(2)?.let { Triple(it, 3, Color(0xFFD0905A)) })
-    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-        order.forEach { (a, place, tone) ->
-            val icon = if (place == 1) 54.dp else 44.dp
-            val block = when (place) { 1 -> 100.dp; 2 -> 72.dp; else -> 56.dp }
-            Column(Modifier.weight(1f).pressable(onClickLabel = a.displayName) { onGameClick(a.appId) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                AsyncImage(
-                    a.iconUrl, null,
-                    Modifier.size(icon).shadow(16.dp, RoundedCornerShape(14.dp), spotColor = tone, ambientColor = tone)
-                        .clip(RoundedCornerShape(14.dp)).border(1.5.dp, tone, RoundedCornerShape(14.dp)),
-                )
-                Text(
-                    a.displayName, style = AppTheme.type.caption.copy(fontWeight = FontWeight.Bold), color = c.text,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp).height(34.dp),
-                )
-                Column(
-                    Modifier.padding(top = 6.dp).fillMaxWidth().height(block)
-                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                        .background(Brush.verticalGradient(listOf(tone.copy(alpha = 0.33f), tone.copy(alpha = 0.07f)))),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text("$place", style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Black), color = tone)
-                    if (a.globalPercent >= 0) Text(String.format(Locale.US, "%.1f%%", a.globalPercent), style = AppTheme.type.caption.copy(fontWeight = FontWeight.Bold), color = c.text)
-                }
-            }
-        }
-    }
-}
