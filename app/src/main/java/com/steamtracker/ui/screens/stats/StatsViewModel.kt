@@ -34,10 +34,14 @@ class StatsViewModel(private val repository: SteamRepository) : ViewModel() {
     val insights: StateFlow<Insights?> = combine(repository.observeAllUnlocks(), repository.observeLibrary()) { u, g -> buildInsights(u, g) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Every game with achievements (for the cover wall and the perfect shelf). */
+    val games: StateFlow<List<com.steamtracker.data.local.Game>> = repository.observeLibrary()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private val _feed = kotlinx.coroutines.flow.MutableStateFlow(FriendFeed())
     val feed: StateFlow<FriendFeed> = _feed
 
-    init { loadFeed(false) }
+    // The friends feed is no longer on the Stats page; load it only when asked.
 
     fun loadFeed(force: Boolean = true) {
         _feed.value = FriendFeed()
