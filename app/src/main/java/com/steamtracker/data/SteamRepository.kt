@@ -49,6 +49,8 @@ class SteamRepository(
     private val health: SyncHealthStore? = null,
     /** Called when a game reaches 100% (not on its first read), for the celebration. */
     private val onPerfected: ((Int) -> Unit)? = null,
+    /** Keeps the live session's start across app restarts (game, start, last seen). */
+    private val session: android.content.SharedPreferences? = null,
 ) {
     val account: StateFlow<Account?> = accounts.account
 
@@ -58,12 +60,28 @@ class SteamRepository(
     /** App id of the game the player is in right now (from the Steam profile), or null. */
     private val _nowPlaying = MutableStateFlow<Int?>(null)
     val nowPlaying: StateFlow<Int?> = _nowPlaying.asStateFlow()
+    /** A session saved earlier (the app was closed while the game kept running) is picked up again. */
     private val _playingSince = MutableStateFlow(0L)
     /** When the current game session was first seen (0 when not playing), for the live timer. */
     val playingSince: StateFlow<Long> = _playingSince.asStateFlow()
     private fun setPlaying(id: Int?) {
-        if (id != _nowPlaying.value) _playingSince.value = if (id != null) System.currentTimeMillis() else 0L
+        val now = System.currentTimeMillis()
+        if (id != _nowPlaying.value) {
+            // Same game as the saved session, seen running within the last few hours: the session
+            // went on while the app was closed, so the timer keeps its start instead of going to 0.
+            val savedId = session?.getInt("appId", -1) ?: -1
+            val savedStart = session?.getLong("start", 0L) ?: 0L
+            val savedSeen = session?.getLong("seen", 0L) ?: 0L
+            _playingSince.value = when {
+                id == null -> 0L
+                id == savedId && savedStart > 0 && now - savedSeen < 3 * 3600_000L -> savedStart
+                else -> now
+            }
+        }
         _nowPlaying.value = id
+        session?.edit()?.apply {
+            if (id == null) clear() else putInt("appId", id).putLong("start", _playingSince.value).putLong("seen", now)
+        }?.apply()
         // Steam gives no last-played time for Steam Family games: stamp it while we see it running.
         if (id != null) scope.launch {
             dao.getAllGames().firstOrNull { it.appId == id && it.shared }?.let { g ->

@@ -43,6 +43,7 @@ class AppContainer(context: Context) {
         scope = appScope,
         health = syncHealth,
         onPerfected = celebrations::add,
+        session = context.getSharedPreferences("session", android.content.Context.MODE_PRIVATE),
     )
     /** Tab bar look, editable in Settings › Navigation bar. */
     val navTune = NavTuneStore(context)
