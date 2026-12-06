@@ -212,7 +212,7 @@ fun LibraryScreen(
             },
         )
     }
-    PullToRefreshBox(isRefreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+    com.steamtracker.ui.components.AppleRefreshBox(refreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize(), color = if (home == HomeStyle.GLASS_HERO) Color.White else AppTheme.colors.muted) {
         // Rows cascade in when the list first fills (after the skeleton), not while scrolling.
         val cascadeSince = remember(rows.isEmpty()) { System.currentTimeMillis() }
         // While open, the live "now playing" card stays fresh.
@@ -234,7 +234,7 @@ fun LibraryScreen(
                 }
             }
             if (!showSearch) item(key = "status", contentType = "status") {
-                FreshnessLine(state.account?.lastSync ?: 0L, Modifier.padding(start = 4.dp, bottom = 12.dp), onArt = home == HomeStyle.GLASS_HERO)
+                FreshnessLine(state.account?.lastSync ?: 0L, state.sync, Modifier.padding(start = 4.dp, bottom = 12.dp), onArt = home == HomeStyle.GLASS_HERO)
             }
             if (showSearch) {
                 item(key = "search") { SearchField(state.query, viewModel::onQueryChange, "Search games", Modifier.padding(bottom = 14.dp)) }
@@ -365,14 +365,8 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
     val c = AppTheme.colors
     when (sync) {
         SyncState.Idle -> Unit
-        is SyncState.Running -> Card(Modifier.padding(bottom = 14.dp), padding = 14.dp) {
-            Text(
-                if (sync.total == 0) "Fetching your library…" else "Syncing your library · ${sync.done} of ${sync.total}",
-                style = AppTheme.type.subheadline,
-                color = c.muted,
-            )
-            ProgressBar(if (sync.total == 0) 0f else sync.done.toFloat() / sync.total, height = 4.dp)
-        }
+        // Running: shown quietly in the "Updated" line under the title (like Mail and Photos).
+        is SyncState.Running -> Unit
         is SyncState.Failed -> Card(Modifier.padding(bottom = 14.dp), padding = 16.dp) {
             // Friendly: what happened in plain words, that your saved games are still here, and one action.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -391,20 +385,26 @@ private fun SyncStatus(sync: SyncState, onRetry: () -> Unit) {
 
 /** "Updated 2 min ago", or "Offline · showing saved games" when Steam can't be reached. */
 @Composable
-private fun FreshnessLine(lastSync: Long, modifier: Modifier = Modifier, onArt: Boolean = false) {
+private fun FreshnessLine(lastSync: Long, sync: SyncState, modifier: Modifier = Modifier, onArt: Boolean = false) {
     val c = AppTheme.colors
     val report by appContainer().syncHealth.report.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     val offline = report?.offline == true
+    val running = sync as? SyncState.Running
     val text = when {
+        running != null -> if (running.total > 0) tr("Syncing") + " ${running.done} " + tr("of") + " ${running.total}…" else tr("Checking Steam…")
         offline -> "Offline · showing saved games"
         lastSync <= 0L -> return
         now - lastSync < 60_000 -> "Updated just now"
         else -> "Updated " + android.text.format.DateUtils.getRelativeTimeSpanString(lastSync, now, android.text.format.DateUtils.MINUTE_IN_MILLIS)
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(if (offline) Color(0xFFFF9F0A) else c.successFill))
+        // Syncing: a small spinner; otherwise a status dot. The swap cross-fades.
+        androidx.compose.animation.Crossfade(running != null, label = "syncDot") { busy ->
+            if (busy) com.steamtracker.ui.components.ActivitySpinner(size = 13.dp, color = if (onArt) Color.White else c.muted)
+            else Box(Modifier.size(13.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(7.dp).clip(CircleShape).background(if (offline) Color(0xFFFF9F0A) else c.successFill)) }
+        }
         Text(
             tr(text),
             // Over the Glass hero art: white with a shadow, so it reads on any picture.

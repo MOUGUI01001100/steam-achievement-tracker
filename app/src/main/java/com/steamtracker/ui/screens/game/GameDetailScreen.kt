@@ -107,7 +107,7 @@ fun GameDetailScreen(
         if (game == null) {
             LoadingState("Loading…")
         } else {
-            PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+            com.steamtracker.ui.components.AppleRefreshBox(refreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
                 val cascadeSince = remember(state.sections.isEmpty()) { System.currentTimeMillis() }
                 LazyColumn(
                     state = list,
