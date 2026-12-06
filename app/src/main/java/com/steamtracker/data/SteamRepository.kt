@@ -64,6 +64,12 @@ class SteamRepository(
     private fun setPlaying(id: Int?) {
         if (id != _nowPlaying.value) _playingSince.value = if (id != null) System.currentTimeMillis() else 0L
         _nowPlaying.value = id
+        // Steam gives no last-played time for Steam Family games: stamp it while we see it running.
+        if (id != null) scope.launch {
+            dao.getAllGames().firstOrNull { it.appId == id && it.shared }?.let { g ->
+                dao.upsertGames(listOf(g.copy(lastPlayed = System.currentTimeMillis() / 1000)))
+            }
+        }
     }
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
@@ -332,7 +338,13 @@ class SteamRepository(
                 .filter { it.appId !in ownedIds }
                 // Steam gives no last-played time for shared games: keep the time the app saw it being played
                 // (set below while it runs), or else its newest unlock.
-                .map { dto -> dto.copy(lastPlayed = existing[dto.appId]?.let { maxOf(it.lastPlayed, it.lastUnlockTime) } ?: 0) }
+                .map { dto ->
+                    val old = existing[dto.appId]
+                    // Its playtime went up since the last sync: it was played since then, so it counts as
+                    // played now (otherwise the home card stays on an older game).
+                    val playedSince = old != null && old.playtimeMinutes in 0 until dto.playtimeMinutes
+                    dto.copy(lastPlayed = if (playedSince) System.currentTimeMillis() / 1000 else old?.let { maxOf(it.lastPlayed, it.lastUnlockTime) } ?: 0)
+                }
                 .let { list ->
                     // The game being played right now, from Steam Family: Steam only lists it under
                     // "recently played" after a while, so add it straight away from the profile.
