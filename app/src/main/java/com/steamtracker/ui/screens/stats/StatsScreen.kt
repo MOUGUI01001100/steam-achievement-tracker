@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -108,20 +109,12 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
         }
         val perfect = games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime }
         if (perfect.isNotEmpty()) {
-            item(key = "perfectTitle") { SectionTitle("Perfect games", "${perfect.size}", pad.padding(top = 28.dp).cascade(1, since)) }
-            item(key = "perfectShelf") {
-                LazyRow(
-                    Modifier.cascade(2, since),
-                    contentPadding = PaddingValues(horizontal = Ui.ScreenPadding),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(perfect, key = { it.appId }) { g -> ShelfCover(g) { onGameClick(g.appId) } }
-                }
-            }
+            item(key = "perfectTitle") { SectionTitle("Trophy shelf", "${perfect.size} ${tr("perfect")}", pad.padding(top = 28.dp).cascade(1, since), Gold) }
+            item(key = "perfectShelf") { TrophyShelf(perfect, onGameClick, pad.cascade(2, since)) }
         }
         if (state.rarest.isNotEmpty()) {
-            item(key = "rareTitle") { SectionTitle("Rarest unlocks", null, pad.padding(top = 28.dp).cascade(3, since)) }
-            item(key = "rare") { RareCard(state.rarest.take(5), onGameClick, pad.cascade(4, since)) }
+            item(key = "rareTitle") { SectionTitle("Rarest podium", null, pad.padding(top = 28.dp).cascade(3, since), Gold) }
+            item(key = "rare") { Podium(state.rarest.take(3), onGameClick, pad.cascade(4, since)) }
         }
         insights?.milestones?.takeIf { it.isNotEmpty() }?.let { ms ->
             item(key = "msTitle") { SectionTitle("Milestones", null, pad.padding(top = 28.dp).cascade(5, since)) }
@@ -226,10 +219,10 @@ private fun Total(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun SectionTitle(title: String, trailing: String?, modifier: Modifier) {
+private fun SectionTitle(title: String, trailing: String?, modifier: Modifier, color: Color? = null) {
     val c = AppTheme.colors
     Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-        Text(tr(title), style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = c.text, modifier = Modifier.weight(1f))
+        Text(tr(title), style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = color ?: c.text, modifier = Modifier.weight(1f))
         if (trailing != null) Text(trailing, style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.muted)
     }
 }
@@ -305,3 +298,80 @@ private fun Timeline(items: List<Milestone>, modifier: Modifier) {
     }
 }
 
+
+
+/** A lit display case: covers stand on a gold shelf under a warm spotlight (scrolls sideways). */
+@Composable
+private fun TrophyShelf(games: List<Game>, onGameClick: (Int) -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        modifier.fillMaxWidth().clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFF1A1508), Color(0xFF0B0904))))
+            .drawBehind {
+                drawRect(Brush.radialGradient(listOf(Gold.copy(alpha = 0.22f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2, 0f), radius = size.width * 0.6f))
+            }
+            .border(0.5.dp, Gold.copy(alpha = 0.18f), shape),
+    ) {
+        // The plank, just under the covers.
+        Box(
+            Modifier.padding(top = 22.dp + 114.dp + 4.dp).padding(horizontal = 12.dp).fillMaxWidth().height(10.dp)
+                .shadow(10.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF8A6A26), Color(0xFF2A2008)))),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(games, key = { it.appId }) { g ->
+                Column(Modifier.width(80.dp).pressable(onClickLabel = g.name) { onGameClick(g.appId) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Cover(
+                        g.appId,
+                        Modifier.width(80.dp).height(114.dp)
+                            .shadow(14.dp, RoundedCornerShape(10.dp), ambientColor = Gold, spotColor = Color.Black)
+                            .clip(RoundedCornerShape(10.dp)),
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        if (g.lastUnlockTime > 0) formatUnixDate(g.lastUnlockTime) else g.name,
+                        style = AppTheme.type.caption2, color = Color(0xFFFFF0C8).copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The three rarest unlocks on a 2 · 1 · 3 podium in silver, gold and bronze. */
+@Composable
+private fun Podium(rarest: List<AchievementWithGame>, onGameClick: (Int) -> Unit, modifier: Modifier) {
+    val c = AppTheme.colors
+    val order = listOfNotNull(rarest.getOrNull(1)?.let { Triple(it, 2, Color(0xFFD8D8E0)) }, rarest.getOrNull(0)?.let { Triple(it, 1, Gold) }, rarest.getOrNull(2)?.let { Triple(it, 3, Color(0xFFD0905A)) })
+    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+        order.forEach { (a, place, tone) ->
+            val icon = if (place == 1) 54.dp else 44.dp
+            val block = when (place) { 1 -> 100.dp; 2 -> 72.dp; else -> 56.dp }
+            Column(Modifier.weight(1f).pressable(onClickLabel = a.displayName) { onGameClick(a.appId) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                AsyncImage(
+                    a.iconUrl, null,
+                    Modifier.size(icon).shadow(16.dp, RoundedCornerShape(14.dp), spotColor = tone, ambientColor = tone)
+                        .clip(RoundedCornerShape(14.dp)).border(1.5.dp, tone, RoundedCornerShape(14.dp)),
+                )
+                Text(
+                    a.displayName, style = AppTheme.type.caption.copy(fontWeight = FontWeight.Bold), color = c.text,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp).height(34.dp),
+                )
+                Column(
+                    Modifier.padding(top = 6.dp).fillMaxWidth().height(block)
+                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                        .background(Brush.verticalGradient(listOf(tone.copy(alpha = 0.33f), tone.copy(alpha = 0.07f)))),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text("$place", style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Black), color = tone)
+                    if (a.globalPercent >= 0) Text(String.format(Locale.US, "%.1f%%", a.globalPercent), style = AppTheme.type.caption.copy(fontWeight = FontWeight.Bold), color = c.text)
+                }
+            }
+        }
+    }
+}

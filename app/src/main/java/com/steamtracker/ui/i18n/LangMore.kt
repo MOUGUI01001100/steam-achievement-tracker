@@ -3,6 +3,8 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Trophy shelf" to "Vitrine des trophées",
+    "Rarest podium" to "Podium des plus rares",
     "Play" to "Lire",
     "Total" to "Total",
     "Hours" to "Heures",
@@ -380,6 +382,8 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Trophy shelf" to "رف الجوائز",
+    "Rarest podium" to "منصة الأندر",
     "Play" to "تشغيل",
     "Total" to "المجموع",
     "Hours" to "الساعات",
