@@ -3,6 +3,9 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "Syncing" to "Synchro",
+    "of" to "sur",
+    "Checking Steam…" to "Vérification de Steam…",
     "Your year on Steam" to "Votre année sur Steam",
     "across" to "dans",
     "games" to "jeux",
@@ -373,6 +376,9 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "Syncing" to "مزامنة",
+    "of" to "من",
+    "Checking Steam…" to "جارٍ التحقق من Steam…",
     "Your year on Steam" to "عامك على Steam",
     "across" to "في",
     "games" to "ألعاب",
