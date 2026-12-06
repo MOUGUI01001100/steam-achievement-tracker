@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Star
@@ -83,6 +84,8 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
     val insights by viewModel.insights.collectAsStateWithLifecycle()
     val games by viewModel.games.collectAsStateWithLifecycle()
     var reviewOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var allPerfect by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (allPerfect) AllPerfectSheet(games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime }, onClose = { allPerfect = false }, onGameClick = { allPerfect = false; onGameClick(it) })
     insights?.takeIf { reviewOpen }?.let { YearReviewDialog(it.review, onClose = { reviewOpen = false }) }
     if (!state.loaded) {
         LoadingState("Crunching numbers…")
@@ -113,7 +116,7 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
         }
         val perfect = games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime }
         if (perfect.isNotEmpty()) {
-            item(key = "perfectTitle") { SectionTitle("Perfect games", "${perfect.size}", pad.padding(top = 28.dp).cascade(1, since)) }
+            item(key = "perfectTitle") { SectionTitle("Perfect games", tr("View all") + " (${perfect.size})", pad.padding(top = 28.dp).cascade(1, since), onTrailing = { allPerfect = true }) }
             item(key = "perfectShelf") {
                 LazyRow(
                     Modifier.cascade(2, since),
@@ -196,15 +199,20 @@ private fun Cover(appId: Int, modifier: Modifier) {
 private fun ReviewCard(r: YearReview, onPlay: () -> Unit) {
     val shape = RoundedCornerShape(30.dp)
     Column(
-        Modifier.fillMaxWidth().shadow(24.dp, shape).clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xE65E2BFF), Color(0xD9FF2D87))))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
+        // Quiet luxury: near-black, a hairline rim, one pink accent in the number.
+        Modifier.fillMaxWidth().shadow(18.dp, shape).clip(shape)
+            .background(Color(0xFF121212))
+            .border(0.5.dp, Color.White.copy(alpha = 0.14f), shape)
             .pressable(onClickLabel = tr("Your year in review"), onClick = onPlay)
             .padding(20.dp),
     ) {
-        Text(tr("Your year in review").uppercase() + " · ${r.year}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color.White.copy(alpha = 0.85f))
+        Text(tr("Your year in review").uppercase() + " · ${r.year}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp), color = Color.White.copy(alpha = 0.6f))
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
-            Text("%,d".format(Locale.getDefault(), r.unlocks), style = TextStyle(fontSize = 58.sp, fontWeight = FontWeight.Black, letterSpacing = (-2).sp, lineHeight = 60.sp), color = Color.White, modifier = Modifier.weight(1f))
+            Text(
+                "%,d".format(Locale.getDefault(), r.unlocks),
+                style = TextStyle(fontSize = 58.sp, fontWeight = FontWeight.Black, letterSpacing = (-2).sp, lineHeight = 60.sp, brush = Brush.linearGradient(listOf(Color.White, Color(0xFFFF5FA2)))),
+                modifier = Modifier.weight(1f),
+            )
             Row(
                 Modifier.padding(bottom = 8.dp).clip(CircleShape).background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -216,36 +224,36 @@ private fun ReviewCard(r: YearReview, onPlay: () -> Unit) {
         }
         Text(
             "${tr("achievements")} · ${r.gamesPlayed} ${tr("games")} · ${r.perfectGames.size} ${tr("perfect")}",
-            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.85f),
+            style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.6f),
         )
     }
 }
 
 /**
- * The three totals in one lit display case (trophy vitrine): warm spotlight from the top, gold rim,
- * gold icons and thin gold dividers, a glowing gold shelf line along the bottom.
+ * The three totals in one display case, quiet luxury: near-black with a soft white light from the
+ * top, hairline rim and dividers, white icons, a faint white line along the bottom.
  */
 @Composable
 private fun TotalsVitrine(items: List<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, String>>, modifier: Modifier) {
     val shape = RoundedCornerShape(24.dp)
     Box(
         modifier.fillMaxWidth().clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF1A1508), Color(0xFF0B0904))))
+            .background(Brush.verticalGradient(listOf(Color(0xFF141414), Color(0xFF0A0A0A))))
             .drawBehind {
-                drawRect(Brush.radialGradient(listOf(Gold.copy(alpha = 0.22f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2, 0f), radius = size.width * 0.55f))
+                drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(size.width / 2, 0f), radius = size.width * 0.55f))
                 // The shelf line along the bottom.
                 val h = 3.dp.toPx()
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.7f), Color.Transparent)), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
+                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent)), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
             }
-            .border(0.5.dp, Gold.copy(alpha = 0.25f), shape),
+            .border(0.5.dp, Color.White.copy(alpha = 0.12f), shape),
     ) {
         Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(vertical = 16.dp)) {
             items.forEachIndexed { i, (icon, label, value) ->
-                if (i > 0) Box(Modifier.width(0.5.dp).fillMaxHeight().padding(vertical = 4.dp).background(Gold.copy(alpha = 0.3f)))
+                if (i > 0) Box(Modifier.width(0.5.dp).fillMaxHeight().padding(vertical = 4.dp).background(Color.White.copy(alpha = 0.18f)))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(icon, null, tint = Gold, modifier = Modifier.size(14.dp))
-                        Text(tr(label), style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = Color(0xFFFFF0C8).copy(alpha = 0.75f), maxLines = 1)
+                        Icon(icon, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                        Text(tr(label), style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.55f), maxLines = 1)
                     }
                     Text(value, style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp), color = Color.White, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
                 }
@@ -255,11 +263,16 @@ private fun TotalsVitrine(items: List<Triple<androidx.compose.ui.graphics.vector
 }
 
 @Composable
-private fun SectionTitle(title: String, trailing: String?, modifier: Modifier) {
+private fun SectionTitle(title: String, trailing: String?, modifier: Modifier, onTrailing: (() -> Unit)? = null) {
     val c = AppTheme.colors
     Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
         Text(tr(title), style = AppTheme.type.title2.copy(fontWeight = FontWeight.ExtraBold), color = c.text, modifier = Modifier.weight(1f))
-        if (trailing != null) Text(trailing, style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = c.muted)
+        if (trailing != null) Text(
+            trailing,
+            style = AppTheme.type.subheadline.copy(fontWeight = FontWeight.SemiBold),
+            color = if (onTrailing != null) c.primary else c.muted,
+            modifier = if (onTrailing != null) Modifier.clip(CircleShape).pressable(onClickLabel = trailing, onClick = onTrailing).padding(horizontal = 6.dp, vertical = 4.dp) else Modifier,
+        )
     }
 }
 
@@ -334,3 +347,44 @@ private fun Timeline(items: List<Milestone>, modifier: Modifier) {
     }
 }
 
+
+
+/** Every perfect game as a grid of covers (newest first), opened from "View all". */
+@Composable
+private fun AllPerfectSheet(games: List<Game>, onClose: () -> Unit, onGameClick: (Int) -> Unit) {
+    val c = AppTheme.colors
+    val openedAt = androidx.compose.runtime.remember { System.currentTimeMillis() }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        com.steamtracker.ui.feel.BlurPageBehind()
+        Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.steamtracker.ui.components.GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClose)
+            }
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                contentPadding = PaddingValues(start = Ui.ScreenPadding, end = Ui.ScreenPadding, bottom = 40.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    LargeTitle(tr("Perfect games"), subtitle = "${games.size} ${tr("games finished at 100%")}", modifier = Modifier.padding(bottom = 4.dp))
+                }
+                items(games.size, key = { games[it].appId }) { i ->
+                    val g = games[i]
+                    val shape = RoundedCornerShape(12.dp)
+                    Column(Modifier.cascade(i, openedAt).pressable(onClickLabel = g.name) { onGameClick(g.appId) }) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).shadow(10.dp, shape).clip(shape)) {
+                            Cover(g.appId, Modifier.matchParentSize())
+                            Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(Gold), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Star, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                            }
+                        }
+                        Text(g.name, style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        if (g.lastUnlockTime > 0) Text(formatUnixDate(g.lastUnlockTime), style = AppTheme.type.caption, color = c.muted, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
