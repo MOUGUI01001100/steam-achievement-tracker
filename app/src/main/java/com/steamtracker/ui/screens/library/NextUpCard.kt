@@ -72,7 +72,9 @@ fun NextUpCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, n
     val art = rememberGlassBackdrop()
     val cardShape = RoundedCornerShape(tune.cardRadius.dp)
     val panelShape = RoundedCornerShape(tune.panelRadius.dp)
-    val panelLook = tune.glassLook().copy(
+    // The panel sits on the card's art (always darkened), so it uses the dark glass in light mode too.
+    val darkTune by appContainer().navTune.flow(true).collectAsState()
+    val panelLook = darkTune.glassLook().copy(
         refraction = tune.panelRefraction.dp,
         bezel = tune.panelBezel.dp,
         blur = tune.panelBlur.dp,

@@ -150,7 +150,14 @@ fun GlassHeroBackdrop(game: Game?, list: LazyListState, tune: ListTune, backdrop
             alignment = BiasAlignment(0f, tune["heroFocus"] * 2f - 1f),
             modifier = Modifier.fillMaxSize(),
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(tune["heroFadeFrom"] to Color.Transparent, 1f to bg)))
+        if (AppTheme.colors.isDark) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(tune["heroFadeFrom"] to Color.Transparent, 1f to bg)))
+        } else {
+            // Light mode: fading the art into the white page washed it out to grey right where the card
+            // sits. The art now deepens towards the bottom (so the card and white text read), and only
+            // the last strip blends into the page.
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.82f to Color.Black.copy(alpha = 0.55f), 0.9f to Color.Black.copy(alpha = 0.35f), 1f to bg)))
+        }
         // A dark shade behind the title so it stays readable on bright art.
         val shade = tune["heroShade"]
         if (shade > 0f) {
@@ -452,7 +459,9 @@ private fun NumberCard(label: String, value: String, sub: String, colors: List<C
 /** The tab bar's glass (Settings › Glass & blur) with the big card's own refraction, bezel and blur. */
 @Composable
 private fun heroLook(tune: ListTune): GlassLook {
-    val nav by appContainer().navTune.flow(AppTheme.colors.isDark).collectAsState()
+    // The card always sits on the art, which stays dark: it uses the dark glass in light mode too
+    // (the light glass turned it milky with yellow fringes on bright art).
+    val nav by appContainer().navTune.flow(true).collectAsState()
     return nav.glassLook().copy(refraction = tune["heroRefraction"].dp, bezel = tune["heroBezel"].dp, blur = tune["heroBlur"].dp, zoom = 1f)
 }
 
@@ -463,7 +472,7 @@ private fun Modifier.heroGlass(art: GlassBackdrop?, radius: Dp, tune: ListTune, 
     val liquid = tune.on("heroLiquid") && art != null
     return clip(shape)
         .then(if (liquid) Modifier.liquidGlass(art, radius, look) else Modifier)
-        .background(Color(0xFF16161A).copy(alpha = if (liquid) tune["heroTint"] else maxOf(tune["heroTint"], 0.5f)))
+        .background(Color(0xFF16161A).copy(alpha = if (liquid) (if (AppTheme.colors.isDark) tune["heroTint"] else maxOf(tune["heroTint"], 0.38f)) else maxOf(tune["heroTint"], 0.5f)))
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color.White.copy(alpha = 0.06f))), shape)
 }
 
