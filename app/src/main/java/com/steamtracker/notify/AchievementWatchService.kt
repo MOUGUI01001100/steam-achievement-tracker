@@ -69,6 +69,8 @@ class AchievementWatchService : Service() {
         var sessionStart = 0L
         var sessionUnlocks = 0
         var art: android.graphics.Bitmap? = null
+        // The idle notice is posted once, not re-posted every minute.
+        var idlePosted = false
         while (scope.isActive) {
             if (!container.notify.enabled.value || repo.account.value == null) {
                 stopSelf()
@@ -81,17 +83,23 @@ class AchievementWatchService : Service() {
                 sessionStart = System.currentTimeMillis()
                 sessionUnlocks = 0
                 art = playing?.let { id -> repo.observeGame(id).firstOrNullSafe()?.let { Notifications.loadArt(this, it.headerUrl) } }
+                idlePosted = false
+                if (playing != null) com.steamtracker.widget.Widgets.update(this)
             }
             if (playing != null) {
                 val fresh = runCatching { repo.checkNewUnlocks(playing) }.getOrDefault(emptyList())
                 val game = repo.observeGame(playing).firstOrNullSafe()
                 sessionUnlocks += fresh.size
                 fresh.forEach { Notifications.unlocked(this, it, game?.name.orEmpty()) }
-                if (fresh.isNotEmpty() || sessionUnlocks == 0) com.steamtracker.widget.Widgets.update(this)
+                // Widgets redraw only when something changed (they were redrawn every 10 s before).
+                if (fresh.isNotEmpty()) com.steamtracker.widget.Widgets.update(this)
                 NotificationManagerCompat.from(this).notifyIfAllowed(this, ONGOING_ID, live(game, sessionStart, sessionUnlocks, art))
                 delay(IN_GAME_MS)
             } else {
-                NotificationManagerCompat.from(this).notifyIfAllowed(this, ONGOING_ID, ongoing(null))
+                if (!idlePosted) {
+                    NotificationManagerCompat.from(this).notifyIfAllowed(this, ONGOING_ID, ongoing(null))
+                    idlePosted = true
+                }
                 delay(IDLE_MS)
             }
         }

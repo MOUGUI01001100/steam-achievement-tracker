@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
 enum class LibrarySort(val label: String) { Recent("Recently played"), Progress("Progress"), Unlocked("Recent unlocks"), Name("Name") }
@@ -79,7 +80,10 @@ class LibraryViewModel(private val repository: SteamRepository) : ViewModel() {
             filter = ctl.filter,
             sync = sync,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
+    }
+        // Filtering and sorting hundreds of games happens off the main thread.
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
     init {
         val lastSync = repository.account.value?.lastSync ?: 0

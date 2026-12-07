@@ -42,8 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.steamtracker.data.local.Game
@@ -87,7 +85,7 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
     val tune by store.tune.collectAsState()
     val games by container.repository.observeLibrary().collectAsState(initial = emptyList())
     val rare by container.repository.observeRareCounts().collectAsState(initial = emptyMap())
-    val clipboard = LocalClipboardManager.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     ForceTopBlur(on = true)
     FloatingButtons(left = { GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack) })
 
@@ -201,7 +199,7 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
                     Text(tune.summary(), style = AppTheme.type.footnote, color = c.muted, modifier = Modifier.padding(16.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AppButton("Copy values", { clipboard.setText(AnnotatedString(tune.summary())) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
+                    AppButton("Copy values", { com.steamtracker.ui.components.copyText(context, tune.summary()) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
                     AppButton("Reset", store::reset, variant = ButtonVariant.Gray, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1f))
                 }
             } else {

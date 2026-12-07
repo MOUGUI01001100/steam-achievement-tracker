@@ -164,9 +164,13 @@ fun LibraryScreen(
     val pinnedGames by marks.pinned.collectAsState()
     val hiddenGames by marks.hidden.collectAsState()
     // Hidden games leave the list (Settings › Hidden games brings them back); pinned games go first.
-    val rows = (if (listTune.on("perfectLast")) state.games.sortedBy { it.isPerfect } else state.games)
-        .filter { it.appId !in hiddenGames }
-        .sortedByDescending { it.appId in pinnedGames }
+    val perfectLast = listTune.on("perfectLast")
+    // Remembered: re-sorted only when the games, pins or hidden games change, not on every recomposition.
+    val rows = remember(state.games, perfectLast, hiddenGames, pinnedGames) {
+        (if (perfectLast) state.games.sortedBy { it.isPerfect } else state.games)
+            .filter { it.appId !in hiddenGames }
+            .sortedByDescending { it.appId in pinnedGames }
+    }
     var menuGame by remember { mutableStateOf<Game?>(null) }
     val undoState = appContainer().undo
     val reselect = LocalTabReselect.current
@@ -219,9 +223,6 @@ fun LibraryScreen(
     com.steamtracker.ui.components.AppleRefreshBox(refreshing = syncing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize(), color = if (home == HomeStyle.GLASS_HERO) Color.White else AppTheme.colors.muted) {
         // Rows cascade in when the list first fills (after the skeleton), not while scrolling.
         val cascadeSince = remember(rows.isEmpty()) { System.currentTimeMillis() }
-        // While open, the live "now playing" card stays fresh.
-        val repoLive = appContainer().repository
-        LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); repoLive.refreshNowPlaying() } }
         LazyColumn(
             state = list,
             // Room for the floating buttons above the large title.
@@ -279,7 +280,8 @@ fun LibraryScreen(
             if (rows.isEmpty() && syncing && unfiltered) {
                 items(6, key = { "skeleton$it" }, contentType = { "skeleton" }) { SkeletonRow() }
             }
-            if (rows.isEmpty() && !syncing) {
+            // Empty: always for a search/filter with no match (even mid-sync), else once the sync is done.
+            if (rows.isEmpty() && (!syncing || !unfiltered)) {
                 item(key = "empty") {
                     EmptyState(
                         icon = Icons.Rounded.Star,

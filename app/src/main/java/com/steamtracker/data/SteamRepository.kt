@@ -84,7 +84,7 @@ class SteamRepository(
         }?.apply()
         // Steam gives no last-played time for Steam Family games: stamp it while we see it running.
         if (id != null) scope.launch {
-            dao.getAllGames().firstOrNull { it.appId == id && it.shared }?.let { g ->
+            dao.getGame(id)?.takeIf { it.shared }?.let { g ->
                 dao.upsertGames(listOf(g.copy(lastPlayed = System.currentTimeMillis() / 1000)))
             }
         }
@@ -126,7 +126,7 @@ class SteamRepository(
      * nothing the first time a game is read (so a fresh game doesn't announce old unlocks).
      */
     suspend fun checkNewUnlocks(appId: Int): List<Achievement> {
-        val game = dao.getAllGames().firstOrNull { it.appId == appId }
+        val game = dao.getGame(appId)
         if (game == null) {
             syncLibrary(quiet = true) // a game not in the list yet (e.g. Steam Family): add it, announce from next time
             return emptyList()
@@ -137,7 +137,15 @@ class SteamRepository(
         }
         // Family games have no last-played time from Steam: remember that it's being played now.
         if (game.shared) dao.upsertGames(listOf(game.copy(lastPlayed = System.currentTimeMillis() / 1000)))
-        val before = dao.observeAchievements(appId).first().filter { it.achieved }.map { it.apiName }.toSet()
+        val stored = dao.observeAchievements(appId).first()
+        val before = stored.filter { it.achieved }.map { it.apiName }.toSet()
+        // Cheap check first (one call): only the player's list. The full refresh (schema, worldwide %,
+        // descriptions: 3-4 calls) runs only when something changed, instead of every 10 seconds.
+        val account = accounts.account.value ?: return emptyList()
+        val key = account.apiKey
+        val player = withApi(key) { it.getPlayerAchievements(key, account.steamId, appId) }.orEmpty()
+        val nowUnlocked = player.filter { it.achieved }.map { it.apiName }.toSet()
+        if (nowUnlocked == before && player.size <= stored.size) return emptyList()
         refreshGame(appId).getOrThrow()
         return dao.observeAchievements(appId).first().filter { it.achieved && it.apiName !in before }
     }
@@ -315,19 +323,26 @@ class SteamRepository(
     suspend fun switchProfile(profile: Account) {
         syncJob?.cancel()
         syncJob?.join()
-        dao.clearAchievements()
-        dao.clearGames()
-        setPlaying(null)
-        accounts.save(profile.copy(lastSync = 0))
+        // A sync started elsewhere (the watcher service) must finish before the library is wiped,
+        // or it would write the old profile's games back.
+        syncMutex.withLock {
+            dao.clearAchievements()
+            dao.clearGames()
+            setPlaying(null)
+            accounts.save(profile.copy(lastSync = 0))
+        }
         startSync(full = true)
     }
 
     suspend fun signOut() {
         syncJob?.cancel()
         syncJob?.join()
-        accounts.clear()
-        dao.clearAchievements()
-        dao.clearGames()
+        syncMutex.withLock {
+            accounts.clear()
+            dao.clearAchievements()
+            dao.clearGames()
+            setPlaying(null)
+        }
         _syncState.value = SyncState.Idle
     }
 
@@ -432,7 +447,9 @@ class SteamRepository(
             }
             // Only a sync where every game failed counts as failed (e.g. no connection).
             firstError?.let { if (failed == toFetch.size) throw it }
-            accounts.save(account.copy(lastSync = System.currentTimeMillis()))
+            // Save against the account as it is now: if the user signed out or switched profile while
+            // this sync ran (e.g. one started by the watcher service), don't bring the old one back.
+            accounts.account.value?.takeIf { it.steamId == account.steamId }?.let { accounts.save(it.copy(lastSync = System.currentTimeMillis())) }
             if (toFetch.isEmpty()) health?.setOffline(false)
             else health?.save(
                 com.steamtracker.data.health.SyncReport(
@@ -456,7 +473,7 @@ class SteamRepository(
     /** Re-fetches one game's achievements (pull-to-refresh on the game screen). */
     suspend fun refreshGame(appId: Int): Result<Unit> = runCatching {
         val account = accounts.account.value ?: return@runCatching
-        val game = dao.getAllGames().firstOrNull { it.appId == appId } ?: return@runCatching
+        val game = dao.getGame(appId) ?: return@runCatching
         fetchGameAchievements(
             account,
             OwnedGameDto(game.appId, game.name, game.playtimeMinutes, game.lastPlayed, game.iconHash, true),
@@ -470,7 +487,7 @@ class SteamRepository(
     suspend fun addSharedGame(hit: StoreHit): Result<Unit> = runCatching {
         val account = accounts.account.value ?: error("Not signed in.")
         val key = account.apiKey
-        if (dao.getAllGames().any { it.appId == hit.appId && it.totalAchievements > 0 }) return@runCatching
+        if ((dao.getGame(hit.appId)?.totalAchievements ?: 0) > 0) return@runCatching
         val schema = withApi(key) { it.getSchemaAchievements(key, hit.appId) }
             .ifEmpty { runCatching { api.getClientAchievements(hit.appId) }.getOrDefault(emptyList()) }
         require(schema.isNotEmpty()) { "${hit.name} has no Steam achievements." }
@@ -512,7 +529,7 @@ class SteamRepository(
         val schema = withApi(key) { it.getSchemaAchievements(key, dto.appId) }.ifEmpty {
             runCatching { api.getClientAchievements(dto.appId) }.getOrDefault(emptyList()).also { client = it }
         }
-        val before = dao.getAllGames().firstOrNull { it.appId == dto.appId }
+        val before = dao.getGame(dto.appId)
         // Steam sometimes refuses one game's player list (e.g. some Steam Family games). A game that
         // was never read still shows (0 unlocked) and is read again next time; a known game keeps its data.
         var playerFailed = false
@@ -553,7 +570,7 @@ class SteamRepository(
             )
         }
         dao.replaceAchievements(dto.appId, achievements)
-        val current = dao.getAllGames().firstOrNull { it.appId == dto.appId } ?: mergeGame(dto, null)
+        val current = dao.getGame(dto.appId) ?: mergeGame(dto, null)
         val newest = achievements.maxOfOrNull { it.unlockTime } ?: 0
         // Just finished: celebrate (only when the game was already known and not yet perfect).
         val wasPerfect = current.totalAchievements > 0 && current.unlockedAchievements >= current.totalAchievements

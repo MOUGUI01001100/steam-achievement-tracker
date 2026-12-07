@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import com.steamtracker.data.userMessage
 
@@ -32,10 +33,12 @@ data class FriendFeed(val items: List<com.steamtracker.data.FriendUnlock>? = nul
 class StatsViewModel(private val repository: SteamRepository) : ViewModel() {
     /** Rings, year view, milestones and the year in review, from every unlock. */
     val insights: StateFlow<Insights?> = combine(repository.observeAllUnlocks(), repository.observeLibrary()) { u, g -> buildInsights(u, g) }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Every game with achievements (for the cover wall and the perfect shelf). */
     val games: StateFlow<List<com.steamtracker.data.local.Game>> = repository.observeLibrary()
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _feed = kotlinx.coroutines.flow.MutableStateFlow(FriendFeed())
@@ -67,5 +70,6 @@ class StatsViewModel(private val repository: SteamRepository) : ViewModel() {
         }
         StatsUiState(true, totals, rarest, recent, next, buckets)
     }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
 }

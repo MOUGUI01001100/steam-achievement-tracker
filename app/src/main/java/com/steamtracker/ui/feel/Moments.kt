@@ -136,8 +136,9 @@ private fun appContainerOf(context: Context) = (context.applicationContext as co
 @Composable
 fun liveLabel(label: String): String {
     val since by appContainer().repository.playingSince.collectAsState()
+    // Ticks only while a game is running (it used to recompose the home card every second regardless).
     val now by produceState(System.currentTimeMillis(), since) {
-        while (true) { value = System.currentTimeMillis(); delay(1000) }
+        while (since > 0L) { value = System.currentTimeMillis(); delay(1000) }
     }
     if (since <= 0L) return tr(label)
     val s = ((now - since) / 1000).coerceAtLeast(0)

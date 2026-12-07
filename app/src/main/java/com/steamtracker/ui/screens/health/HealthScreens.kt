@@ -140,7 +140,10 @@ fun CrashReportsScreen(onBack: () -> Unit) {
     val c = AppTheme.colors
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
-    val crashes = remember(version) { CrashLog.list(context) }
+    // Files are read off the main thread.
+    val crashes by androidx.compose.runtime.produceState(emptyList<Crash>(), version) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CrashLog.list(context) }
+    }
     var open by remember { mutableStateOf<Crash?>(null) }
 
     Page("Crash reports", "Saved on this phone only. Share one to get it fixed.", onBack) {

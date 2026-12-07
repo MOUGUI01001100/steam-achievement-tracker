@@ -19,6 +19,8 @@ sealed class SteamException(message: String) : Exception(message) {
     class PrivateProfile : SteamException("Your Steam profile's game details are private. Set them to Public in Steam privacy settings.")
     class Network(cause: Throwable) : SteamException("Couldn't reach Steam: ${cause.message ?: "network error"}")
     class Http(val code: Int) : SteamException("Steam returned an error (HTTP $code).")
+    /** A captive portal, proxy error page or cut-off download instead of Steam's JSON. */
+    class BadResponse : SteamException("Steam sent an answer the app couldn't read. Check your connection and try again.")
 }
 
 /** [inGameAppId] is set while the player is in a game (public profile), from Steam's "gameid". */
@@ -253,7 +255,7 @@ class SteamApi(private val baseUrl: String = "https://api.steampowered.com") {
                 code !in 200..299 -> throw SteamException.Http(code)
             }
             val body = try { conn.inputStream.bufferedReader().use { it.readText() } } catch (e: IOException) { throw SteamException.Network(e) }
-            JSONObject(body.ifBlank { "{}" })
+            try { JSONObject(body.ifBlank { "{}" }) } catch (e: org.json.JSONException) { throw SteamException.BadResponse() }
         } finally {
             conn.disconnect()
         }

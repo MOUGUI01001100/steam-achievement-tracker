@@ -67,8 +67,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -111,7 +109,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
     val isDark = c.isDark
     val tune by store.flow(isDark).collectAsState()
     val haptic = com.steamtracker.ui.feel.haptics()
-    val clipboard = LocalClipboardManager.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val summary = tune.summary(isDark)
 
     val scroll = rememberScrollState()
@@ -233,7 +231,7 @@ fun NavBarSettingsScreen(onBack: () -> Unit) {
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton("Copy values", { clipboard.setText(AnnotatedString(summary)) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
+            AppButton("Copy values", { com.steamtracker.ui.components.copyText(context, summary) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
             AppButton("Reset", { store.reset(isDark) }, variant = ButtonVariant.Gray, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1f))
         }
         GroupFooter(
