@@ -1,5 +1,7 @@
 package com.steamtracker.ui.screens.game
 
+import kotlinx.coroutines.flow.flowOn
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.steamtracker.data.FriendProgress
@@ -131,7 +133,10 @@ class GameDetailViewModel(
             refreshing = ctl.refreshing,
             error = ctl.error,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GameDetailUiState())
+    }
+        // Sorting, sections and search run off the main thread (smooth typing on 300+ achievement games).
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GameDetailUiState())
 
     init {
         // Fetch on first open if this game was never synced.

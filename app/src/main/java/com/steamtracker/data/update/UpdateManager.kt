@@ -182,6 +182,8 @@ class UpdateManager(
             readTimeout = 30_000
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "SteamTracker-Android")
+            // Raw bytes, so the length check below compares like with like.
+            setRequestProperty("Accept-Encoding", "identity")
         }
         try {
             if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
@@ -201,9 +203,15 @@ class UpdateManager(
                             _state.value = UpdateState.Downloading(release, (read.toFloat() / total).coerceIn(0f, 1f))
                         }
                     }
+                    // A connection cut short must not hand a broken APK to the installer
+                    // ("There was a problem parsing the package").
+                    if (total > 0 && read != total) error("Download incomplete ($read of $total bytes)")
                 }
             }
             target
+        } catch (e: Exception) {
+            target.delete()
+            throw e
         } finally {
             conn.disconnect()
         }

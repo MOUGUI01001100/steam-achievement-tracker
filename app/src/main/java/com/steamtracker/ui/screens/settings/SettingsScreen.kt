@@ -53,6 +53,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -158,8 +160,6 @@ fun SettingsScreen(
         Group {
             NavRow("Appearance", "Theme, accent colour, app icon, language", Icons.Rounded.Star, c.tileIndigo) { onOpen("appearance") }
             GroupDivider(59.dp)
-            NavRow("Home and game list", "Home style and how games are shown", Icons.Rounded.Home, c.tileTeal) { onOpen("home") }
-            GroupDivider(59.dp)
             val notifyOn by appContainer().notify.enabled.collectAsState()
             NavRow("Notifications", if (notifyOn) "Alerts on" else "Alerts off", Icons.Rounded.Notifications, c.tileOrange) { onOpen("notifications") }
             GroupDivider(59.dp)
@@ -197,39 +197,43 @@ fun SettingsScreen(
         val developer by prefsDev.developer.collectAsState()
         if (developer) {
             Group(title = "Developer", footer = "Tuning and diagnostics. Tap the version 7 times again to hide this.") {
+                NavRow("Home and game list", "Home style and how games are shown", Icons.Rounded.Home, c.tileTeal) { onOpen("home") }
+                GroupDivider(59.dp)
                 ListRow(title = "Glass & blur", subtitle = "Tab bar glass, menus and alerts", icon = Icons.Rounded.Settings, iconColor = c.tileGray, onClick = onNavBar)
                 GroupDivider(59.dp)
-            val health by appContainer().syncHealth.report.collectAsState()
-            ListRow(
-                title = "Sync health",
-                subtitle = "What was read from Steam, and what Steam refused",
-                icon = Icons.Rounded.Refresh,
-                iconColor = c.tileTeal,
-                value = when {
-                    health?.offline == true -> "Offline"
-                    (health?.problems?.size ?: 0) > 0 -> "${health?.problems?.size} issues"
-                    else -> null
-                },
-                onClick = onSyncHealth,
-            )
-            GroupDivider(59.dp)
+                val health by appContainer().syncHealth.report.collectAsState()
+                ListRow(
+                    title = "Sync health",
+                    subtitle = "What was read from Steam, and what Steam refused",
+                    icon = Icons.Rounded.Refresh,
+                    iconColor = c.tileTeal,
+                    value = when {
+                        health?.offline == true -> "Offline"
+                        (health?.problems?.size ?: 0) > 0 -> "${health?.problems?.size} issues"
+                        else -> null
+                    },
+                    onClick = onSyncHealth,
+                )
                 GroupDivider(59.dp)
-            val context = androidx.compose.ui.platform.LocalContext.current
-            val crashCount = remember { com.steamtracker.data.health.CrashLog.list(context).size }
-            ListRow(
-                title = "Crash reports",
-                icon = Icons.Rounded.Warning,
-                iconColor = c.tileOrange,
-                value = if (crashCount > 0) "$crashCount" else "None",
-                onClick = onCrashes,
-            )
-            GroupDivider(59.dp)
-            ListRow(
-                title = "Steam Web API key",
-                icon = Icons.Rounded.Person,
-                iconColor = c.tileTeal,
-                onClick = { uriHandler.openUri("https://steamcommunity.com/dev/apikey") },
-            )
+                val context = LocalContext.current
+                // Read off the main thread: the crash folder can hold several files.
+                val crashCount by androidx.compose.runtime.produceState(0) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.steamtracker.data.health.CrashLog.list(context).size }
+                }
+                ListRow(
+                    title = "Crash reports",
+                    icon = Icons.Rounded.Warning,
+                    iconColor = c.tileOrange,
+                    value = if (crashCount > 0) "$crashCount" else "None",
+                    onClick = onCrashes,
+                )
+                GroupDivider(59.dp)
+                ListRow(
+                    title = "Steam Web API key",
+                    icon = Icons.Rounded.Person,
+                    iconColor = c.tileTeal,
+                    onClick = { uriHandler.openUri("https://steamcommunity.com/dev/apikey") },
+                )
                 GroupDivider(59.dp)
                 ListRow(title = "Turn off developer options", danger = true, chevron = false, onClick = { prefsDev.setDeveloper(false) })
             }
@@ -246,19 +250,35 @@ fun SettingsScreen(
         }
 
         val versionCtx = androidx.compose.ui.platform.LocalContext.current
-        var taps by remember { mutableStateOf(0) }
+        var taps by remember { mutableIntStateOf(0) }
+        var lastTap by remember { mutableLongStateOf(0L) }
+        var toast by remember { mutableStateOf<android.widget.Toast?>(null) }
+        val tapHaptic = com.steamtracker.ui.feel.haptics()
+        fun say(text: String) {
+            // One toast at a time, replaced on each tap (like Android's own build-number taps).
+            toast?.cancel()
+            toast = android.widget.Toast.makeText(versionCtx, text, android.widget.Toast.LENGTH_SHORT).also { it.show() }
+        }
         Text(
             "Steam Tracker ${BuildConfig.VERSION_NAME}\nData from the Steam Web API. Not affiliated with Valve.",
             style = AppTheme.type.footnote,
             color = c.muted,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().align(Alignment.CenterHorizontally).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
-                taps++
-                if (taps >= 7) {
-                    taps = 0
-                    val on = !prefsDev.developer.value
-                    prefsDev.setDeveloper(on)
-                    android.widget.Toast.makeText(versionCtx, if (on) "Developer options on" else "Developer options off", android.widget.Toast.LENGTH_SHORT).show()
+                val now = System.currentTimeMillis()
+                // Taps must come in one go: a pause of 2 s starts the count again.
+                taps = if (now - lastTap > 2_000) 1 else taps + 1
+                lastTap = now
+                tapHaptic.tick()
+                val on = !prefsDev.developer.value
+                when {
+                    taps >= 7 -> {
+                        taps = 0
+                        prefsDev.setDeveloper(on)
+                        tapHaptic.confirm()
+                        say(if (on) "Developer options on" else "Developer options off")
+                    }
+                    taps >= 4 -> say("${7 - taps} " + (if (7 - taps == 1) "tap" else "taps") + if (on) " to developer options" else " to hide developer options")
                 }
             },
         )
@@ -378,14 +398,16 @@ private fun SettingsSearchResults(
     val dev by appContainer().uiPrefs.developer.collectAsState()
     val all = remember(dev) {
         listOf(
-            SettingHit("Home style", "Settings › Home and game list", "classic glass hero art tint cards ios harmony", { onOpen("home") }),
             SettingHit("Achievement notifications", "Settings › Notifications", "alert unlock notify 10 seconds weekly summary almost", { onOpen("notifications") }),
             SettingHit("Appearance", "Settings", "theme light dark amoled black accent colour icon language french arabic", { onOpen("appearance") }),
             SettingHit("Profiles", "Settings", "account switch add steam profile", { onOpen("profiles") }),
-            SettingHit("Game list", "Settings", "list layout art progress perfect animation", onGameList),
             SettingHit("Software update", "Settings", "update version download apk", onUpdate),
         ) +
-            com.steamtracker.data.settings.ListSpecs.filter { dev || it.key in ListBasicKeys }.map { SettingHit(it.label, "Game list › ${it.section.title}", it.key, onGameList) } +
+            // Home style and Game list are developer tools now, like Glass & blur.
+            (if (dev) listOf(
+                SettingHit("Home style", "Developer › Home and game list", "classic glass hero art tint cards ios harmony", { onOpen("home") }),
+                SettingHit("Game list", "Developer › Home and game list", "list layout art progress perfect animation", onGameList),
+            ) + com.steamtracker.data.settings.ListSpecs.map { SettingHit(it.label, "Game list › ${it.section.title}", it.key, onGameList) } else emptyList()) +
             (if (dev) listOf(
                 SettingHit("Glass & blur", "Developer", "liquid glass tab bar navbar blur", onNavBar),
                 SettingHit("Sync health", "Developer", "missing games refused offline sync refresh", onSyncHealth),

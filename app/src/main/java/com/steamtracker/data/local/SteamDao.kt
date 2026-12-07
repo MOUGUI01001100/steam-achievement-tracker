@@ -20,6 +20,10 @@ interface SteamDao {
     @Query("SELECT * FROM games")
     suspend fun getAllGames(): List<Game>
 
+    /** One game by id (single-row lookup; avoids loading the whole table during a sync). */
+    @Query("SELECT * FROM games WHERE appId = :appId LIMIT 1")
+    suspend fun getGame(appId: Int): Game?
+
     @Upsert
     suspend fun upsertGames(games: List<Game>)
 

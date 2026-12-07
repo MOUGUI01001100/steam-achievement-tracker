@@ -258,3 +258,9 @@ private fun AlertCard(
         }
     }
 }
+
+/** Copies [text] to the clipboard (Android shows its own "Copied" confirmation on 13+). */
+fun copyText(context: android.content.Context, text: String, label: String = "Steam Tracker") {
+    val cm = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+}

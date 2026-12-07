@@ -338,6 +338,17 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
 - [x] 1.41.1: translation review: alerts (title, message, buttons) now go through tr(); missing FR/AR strings added;
   a few wordings fixed (EN JEU, Arabic press/zoom labels).
 
+- [x] 1.48.0 (release polish): Settings › "Home and game list" moved into the hidden Developer group (tap the
+  version 7 times; haptic per tap, "N taps" hint from tap 4, 2 s pause restarts the count); Home style / Game list
+  search hits only in developer mode. Performance: `dao.getGame(appId)` replaces whole-table reads per game during
+  sync; watcher's 10 s in-game check reads only the player list and does the full refresh only on a change (was 4-5
+  calls every 10 s); idle notice posted once; widgets redraw only on new unlocks; Library/Game/Stats state built on
+  Dispatchers.Default; library rows memoised; duplicate 60 s now-playing poll removed; live timer ticks only while
+  playing. Bugs: sign-out / profile switch wait for a running sync (watcher sync could write old games back or
+  re-save the signed-out account); non-JSON answers → `SteamException.BadResponse`; truncated update APK rejected
+  (Accept-Encoding identity + length check); crash list read off the main thread; doubled divider in Developer;
+  deprecated LocalClipboardManager replaced (`copyText`), so the build has no compiler warnings.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).
