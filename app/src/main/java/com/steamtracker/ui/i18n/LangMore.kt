@@ -3,6 +3,7 @@ package com.steamtracker.ui.i18n
 // Settings, game page and list texts in French and Arabic (English text is the key).
 
 internal val FrMore = mapOf(
+    "hours" to "heures",
     "Your peak" to "Votre sommet",
     "your best of" to "votre record de",
     "your highest month" to "votre meilleur mois",
@@ -386,6 +387,7 @@ internal val FrMore = mapOf(
 )
 
 internal val ArMore = mapOf(
+    "hours" to "ساعات",
     "Your peak" to "ذروتك",
     "your best of" to "أفضل شهر في",
     "your highest month" to "أعلى شهر لك",
