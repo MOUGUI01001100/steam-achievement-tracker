@@ -52,7 +52,7 @@ fun rememberAccent(): Color? {
     val game = games.cardGame(now)
     var picked by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(game?.appId) {
-        picked = game?.let { g -> withContext(Dispatchers.IO) { dominantColor(context, g.headerUrl) } }?.let(::vivid)
+        picked = game?.let { g -> withContext(Dispatchers.IO) { com.steamtracker.ui.screens.library.gameColor(context, g.appId) } }?.let(::vivid)
     }
     val target = picked ?: return null
     return animateColorAsState(target, tween(600), label = "accent").value
@@ -62,7 +62,9 @@ fun rememberAccent(): Color? {
 private fun vivid(c: Color): Color {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(c.toArgb(), hsv)
-    hsv[1] = hsv[1].coerceIn(0.55f, 0.9f)
-    hsv[2] = 0.95f
+    // Keep the art's hue and as much of its character as possible; only lift it enough to read
+    // as a button colour (dull or dark colours get brighter, bright ones stay as they are).
+    hsv[1] = hsv[1].coerceIn(0.5f, 1f)
+    hsv[2] = hsv[2].coerceIn(0.8f, 1f)
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
