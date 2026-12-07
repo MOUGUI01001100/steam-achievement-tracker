@@ -56,6 +56,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -342,38 +344,67 @@ private fun Pill(text: String) {
     )
 }
 
+/** Best month as a peak (owner's pick "Peak F · Mono"): this year's line over last year's dashed one. */
 @Composable
 private fun MonthsSlide(r: YearReview) {
-    val best = r.months.withIndex().maxByOrNull { it.value.unlocks }
-    val max = (best?.value?.unlocks ?: 1).coerceAtLeast(1)
+    val counts = r.months.map { it.unlocks }
+    val last = r.lastYearMonths.takeIf { it.size == 12 && it.any { v -> v > 0 } }
+    val bestIdx = counts.indices.maxByOrNull { counts[it] } ?: 0
+    val best = counts.getOrElse(bestIdx) { 0 }
+    val lastBest = last?.maxOrNull() ?: 0
+    val top = maxOf(best, lastBest, 1).toFloat()
     val active = LocalSlideActive.current
-    val grow = remember { Animatable(0f) }
-    LaunchedEffect(active) { if (active) { grow.snapTo(0f); delay(350); grow.animateTo(1f, tween(1200, easing = FastOutSlowInEasing)) } }
+    val draw = remember { Animatable(0f) }
+    LaunchedEffect(active) { if (active) { draw.snapTo(0f); delay(350); draw.animateTo(1f, tween(1800, easing = FastOutSlowInEasing)) } }
+    val sub = when {
+        lastBest > 0 && best > lastBest -> "$best ${tr("achievements")}, " + (if (best >= lastBest * 2) "${best / lastBest}×" else String.format(java.util.Locale.US, "%.1f×", best.toFloat() / lastBest)) + " ${tr("your best of")} ${r.year - 1}"
+        lastBest > 0 -> "$best ${tr("achievements")} · ${tr("your best of")} ${r.year - 1}: $lastBest"
+        else -> "$best ${tr("achievements")}, ${tr("your highest month")}"
+    }
+    val density = LocalDensity.current
     Box(Modifier.fillMaxSize()) {
-        MeshBackground(listOf(Color(0xFFFF375F), Color(0xFFFF9F0A), Color(0xFF5E2BFF), Color(0xFF14040C)))
-        SlideColumn {
-            Enter(0) { Kicker("Your best month") }
-            Enter(150) { Headline(tr(best?.value?.label ?: ""), 52) }
-            Enter(300) { Sub("${best?.value?.unlocks ?: 0} ${tr("achievements")}") }
-            Spacer(Modifier.height(18.dp))
-            Row(
-                Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.1f)).border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(24.dp)).padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                r.months.forEachIndexed { i, m ->
-                    val isBest = i == best?.index
-                    val local = ((grow.value * 12f) - i * 0.5f).coerceIn(0f, 1f)
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        if (isBest && local > 0.95f) Text("${m.unlocks}", style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold), color = Color.White)
-                        Box(
-                            Modifier.fillMaxWidth().fillMaxHeight((m.unlocks.toFloat() / max * 0.82f * local).coerceAtLeast(0.02f))
-                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                .background(if (isBest) Brush.verticalGradient(listOf(Color(0xFFFFE27A), Color(0xFFFF9F0A))) else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.3f)))),
-                        )
-                        Text(m.label.take(1), style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = if (isBest) 1f else 0.6f), modifier = Modifier.padding(top = 4.dp))
+        MeshBackground(listOf(Color(0xFF3A3A3C), Color(0xFF1C1C1E), Color(0xFF2C2C2E), Color(0xFF050505)))
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 90.dp, bottom = 40.dp)) {
+            Enter(0) { Text(tr("Your peak").uppercase(), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp), color = Color.White.copy(alpha = 0.6f)) }
+            Enter(150) { Text(tr(r.months.getOrNull(bestIdx)?.label ?: ""), style = TextStyle(fontSize = 54.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp), color = Color.White) }
+            Enter(300) { Text(sub, style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.8f)) }
+            Spacer(Modifier.weight(1f))
+            Canvas(Modifier.fillMaxWidth().height(300.dp)) {
+                val w = size.width; val h = size.height
+                fun pts(v: List<Int>) = v.mapIndexed { i, n -> Offset(i * w / 11f, h - n / top * h * 0.92f) }
+                fun smooth(p: List<Offset>) = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(p[0].x, p[0].y)
+                    for (i in 0 until p.size - 1) {
+                        val p0 = p[maxOf(i - 1, 0)]; val p1 = p[i]; val p2 = p[i + 1]; val p3 = p[minOf(i + 2, p.size - 1)]
+                        cubicTo(p1.x + (p2.x - p0.x) / 6f, p1.y + (p2.y - p0.y) / 6f, p2.x - (p3.x - p1.x) / 6f, p2.y - (p3.y - p1.y) / 6f, p2.x, p2.y)
                     }
                 }
+                last?.let {
+                    drawPath(smooth(pts(it)), Color.White.copy(alpha = 0.35f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 6.dp.toPx()))))
+                }
+                val p = pts(counts)
+                val line = smooth(p)
+                // The line draws itself from left to right.
+                clipRect(right = w * draw.value + 4.dp.toPx()) {
+                    val area = androidx.compose.ui.graphics.Path().apply { addPath(line); lineTo(w, h); lineTo(0f, h); close() }
+                    drawPath(area, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)))
+                    drawPath(line, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                if (draw.value > bestIdx / 11f) {
+                    val peak = p[bestIdx]
+                    drawCircle(Color.White, 6.dp.toPx(), peak)
+                    drawContext.canvas.nativeCanvas.drawText(
+                        "$best", peak.x + 12.dp.toPx(), peak.y + 5.dp.toPx(),
+                        android.graphics.Paint().apply { color = android.graphics.Color.WHITE; textSize = with(density) { 14.sp.toPx() }; isFakeBoldText = true; isAntiAlias = true },
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                r.months.forEach { m -> Text(m.label.take(1), style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold), color = Color.White.copy(alpha = 0.45f), textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
+            }
+            Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text("— ${r.year}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Color.White)
+                if (last != null) Text("- - ${r.year - 1}", style = TextStyle(fontSize = 13.sp), color = Color.White.copy(alpha = 0.6f))
             }
         }
     }
@@ -430,12 +461,16 @@ private fun PerfectSlide(r: YearReview) {
                 Spacer(Modifier.height(8.dp))
                 // A fanned hand of covers.
                 Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.Center) {
-                    val shown = games.take(5)
+                    // Every perfect game of the year (up to 7); the fan gets tighter as it grows.
+                    val shown = games.take(7)
+                    val step = if (shown.size <= 5) 62f else 46f
+                    val tilt = if (shown.size <= 5) 9f else 7f
+                    val cardW = if (shown.size <= 5) 118.dp else 104.dp
                     shown.forEachIndexed { i, g ->
                         val mid = (shown.size - 1) / 2f
-                        Enter(450 + i * 110, Modifier.graphicsLayer { rotationZ = (i - mid) * 9f; translationX = (i - mid) * 62.dp.toPx(); translationY = kotlin.math.abs(i - mid) * 14.dp.toPx() }) {
+                        Enter(450 + i * 110, Modifier.graphicsLayer { rotationZ = (i - mid) * tilt; translationX = (i - mid) * step.dp.toPx(); translationY = kotlin.math.abs(i - mid) * 12.dp.toPx() }) {
                             Box {
-                                GameArt(g.appId, Modifier.width(118.dp).aspectRatio(2f / 3f).shadow(18.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)), tall = true)
+                                GameArt(g.appId, Modifier.width(cardW).aspectRatio(2f / 3f).shadow(18.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)), tall = true)
                                 Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(CircleShape).background(Color(0xFFFFC94A)), contentAlignment = Alignment.Center) {
                                     Icon(Icons.Rounded.Star, null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 }
@@ -448,36 +483,51 @@ private fun PerfectSlide(r: YearReview) {
     }
 }
 
+/** Summary (owner's pick "Summary 4"): a tilted mosaic of this year's covers behind a glass card. */
 @Composable
 private fun SummarySlide(r: YearReview, names: Map<Int, String>) {
-    Box(Modifier.fillMaxSize()) {
-        MeshBackground(listOf(Color(0xFF5E2BFF), Color(0xFF0A84FF), Color(0xFFFF2D87), Color(0xFF07051A)))
+    val ids = r.topGames.map { it.first }
+    Box(Modifier.fillMaxSize().background(Color(0xFF07051A))) {
+        if (ids.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxSize().graphicsLayer { rotationZ = -6f; scaleX = 1.25f; scaleY = 1.25f },
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(3) { col ->
+                    Column(Modifier.weight(1f).graphicsLayer { translationY = if (col == 1) -70.dp.toPx() else 0f }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        repeat(5) { row -> GameArt(ids[(col * 5 + row) % ids.size], Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)), tall = true) }
+                    }
+                }
+            }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x59000000), Color(0xB3000000)))))
+        } else MeshBackground(listOf(Color(0xFF5E2BFF), Color(0xFF0A84FF), Color(0xFFFF2D87), Color(0xFF07051A)))
         SlideColumn {
             Enter(0) { Kicker("That was your") }
-            Enter(120) { Headline("${r.year}", 64) }
+            Enter(120) { Headline("${r.year}", 84) }
             Spacer(Modifier.height(6.dp))
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.12f)).border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(28.dp)).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                r.topGames.firstOrNull()?.let { (id, n) ->
-                    Enter(250) {
+            Enter(250) {
+                Column(
+                    Modifier.fillMaxWidth().shadow(30.dp, RoundedCornerShape(30.dp)).clip(RoundedCornerShape(30.dp))
+                        .background(Color.White.copy(alpha = 0.16f)).border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(30.dp)).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    r.topGames.firstOrNull()?.let { (id, _) ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            GameArt(id, Modifier.width(96.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)))
+                            GameArt(id, Modifier.width(92.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)))
                             Column(Modifier.weight(1f)) {
-                                Text(tr("Game of the year"), style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.7f))
+                                Text(tr("Game of the year"), style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.75f))
                                 Text(names[id] ?: r.topGame?.first.orEmpty(), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Enter(380, Modifier.weight(1f)) { Stat("${r.unlocks}", "Achievements") }
-                    Enter(460, Modifier.weight(1f)) { Stat("${r.gamesPlayed}", "Games") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Enter(540, Modifier.weight(1f)) { Stat("${r.perfectGames.size}", "Perfect") }
-                    Enter(620, Modifier.weight(1f)) { Stat("${r.rare}", "Rare") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) { Stat("${r.unlocks}", "Achievements") }
+                        Box(Modifier.weight(1f)) { Stat("${r.gamesPlayed}", "Games") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.weight(1f)) { Stat("${r.perfectGames.size}", "Perfect") }
+                        Box(Modifier.weight(1f)) { Stat("${r.rare}", "Rare") }
+                    }
                 }
             }
             Enter(800) { Sub(tr("Tap share to show your friends")) }

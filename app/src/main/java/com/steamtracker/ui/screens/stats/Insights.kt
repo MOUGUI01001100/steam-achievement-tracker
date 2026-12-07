@@ -30,6 +30,8 @@ data class YearReview(
     /** Unlocks per month this year, January first, with full month names. */
     val months: List<MonthBar> = emptyList(),
     val gamesPlayed: Int = 0,
+    /** Unlocks per month last year (January first), for the "vs last year" line. */
+    val lastYearMonths: List<Int> = emptyList(),
 )
 
 data class Insights(val rings: Rings, val months: List<MonthBar>, val milestones: List<Milestone>, val review: YearReview)
@@ -97,6 +99,14 @@ fun buildInsights(unlocks: List<AchievementWithGame>, games: List<Game>, now: Lo
         topGames = thisYear.groupingBy { it.appId }.eachCount().entries.sortedByDescending { it.value }.take(9).map { it.key to it.value },
         months = months.mapIndexed { i, m -> MonthBar(MonthFull[i], m.unlocks) },
         gamesPlayed = thisYear.map { it.appId }.distinct().size,
+        lastYearMonths = run {
+            val lastStart = (cal.clone() as Calendar).apply {
+                set(Calendar.YEAR, year - 1); set(Calendar.DAY_OF_YEAR, 1)
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis / 1000
+            val last = unlocks.filter { it.unlockTime in lastStart until yearStart }
+            (0..11).map { m -> last.count { Calendar.getInstance().apply { timeInMillis = it.unlockTime * 1000 }.get(Calendar.MONTH) == m } }
+        },
     )
     return Insights(rings, months, ms.sortedWith(compareBy<Milestone> { it.time == 0L }.thenByDescending { it.time }), review)
 }

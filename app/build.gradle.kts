@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Single source of truth for the version: bump it to publish an update (see release workflow). */
-val appVersion = "1.45.1"
+val appVersion = "1.46.0"
 
 /** 1.2.3 -> 10203, so versionCode always grows with versionName. */
 fun versionCodeOf(name: String): Int =
