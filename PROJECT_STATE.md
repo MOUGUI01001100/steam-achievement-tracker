@@ -358,6 +358,10 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   in draw only (no per-frame recomposition); liquid glass caches its clip path, top blur its blur effects; widgets
   debounced (600 ms) and skipped when none are placed; Stats perfect list / cover wall memoised.
 
+- [x] 1.49.1: Accent "Game" no longer starts blue then switches: the last game colour (and its app id) is saved in
+  AccentStore (`lastGameColor`) and used from the first frame; kept while the library loads or the art is offline;
+  recomputed only when the card game changes.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

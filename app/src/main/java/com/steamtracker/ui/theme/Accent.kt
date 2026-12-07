@@ -38,6 +38,14 @@ class AccentStore(context: Context) {
         prefs.edit().putString("accent", a.name).apply()
         _accent.value = a
     }
+
+    /** The last "Game" colour and the game it came from, so the app starts in it (not blue first). */
+    var lastGameColor: Pair<Int, Color>?
+        get() = if (prefs.contains("game_color")) prefs.getInt("game_color_app", 0) to Color(prefs.getInt("game_color", 0)) else null
+        set(v) {
+            if (v == null) prefs.edit().remove("game_color").remove("game_color_app").apply()
+            else prefs.edit().putInt("game_color", v.second.toArgb()).putInt("game_color_app", v.first).apply()
+        }
 }
 
 /** The accent colour to use now (null = the theme's own blue). */
@@ -50,9 +58,18 @@ fun rememberAccent(): Color? {
     val games by remember { container.repository.observeLibrary() }.collectAsState(initial = emptyList())
     val now by container.repository.nowPlaying.collectAsState()
     val game = games.cardGame(now)
-    var picked by remember { mutableStateOf<Color?>(null) }
+    val store = container.accent
+    // Start in the colour saved last time: no blue flash at launch while the library and the art load.
+    val saved = remember { store.lastGameColor }
+    var picked by remember { mutableStateOf(saved?.second) }
     LaunchedEffect(game?.appId) {
-        picked = game?.let { g -> withContext(Dispatchers.IO) { com.steamtracker.ui.screens.library.gameColor(context, g.appId) } }?.let(::vivid)
+        // While the library is still loading there is no game yet: keep the current colour.
+        val g = game ?: return@LaunchedEffect
+        if (g.appId == saved?.first && picked != null) return@LaunchedEffect
+        val color = withContext(Dispatchers.IO) { com.steamtracker.ui.screens.library.gameColor(context, g.appId) }?.let(::vivid)
+            ?: return@LaunchedEffect // art not reachable (offline): keep the current colour
+        picked = color
+        store.lastGameColor = g.appId to color
     }
     val target = picked ?: return null
     return animateColorAsState(target, tween(600), label = "accent").value
