@@ -24,4 +24,12 @@ class UiPrefs(context: Context) {
 
     fun setTheme(m: ThemeMode) { prefs.edit().putString("theme", m.name).apply(); _theme.value = m }
     fun setAdvanced(on: Boolean) { prefs.edit().putBoolean("advanced", on).apply(); _advanced.value = on }
+
+    private val _developer = MutableStateFlow(prefs.getBoolean("developer", false))
+    /** Hidden developer options (tuning sliders, sync health, crash reports). Tap the version 7 times. */
+    val developer: StateFlow<Boolean> = _developer.asStateFlow()
+    fun setDeveloper(on: Boolean) {
+        prefs.edit().putBoolean("developer", on).apply(); _developer.value = on
+        if (!on) setAdvanced(false)
+    }
 }

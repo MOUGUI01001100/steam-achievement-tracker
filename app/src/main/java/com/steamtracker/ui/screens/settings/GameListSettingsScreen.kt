@@ -170,8 +170,10 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
 
             // Main options only, unless "Show all options" is on.
             val uiPrefs = appContainer().uiPrefs
-        val advanced by uiPrefs.advanced.collectAsState()
-            Group(footer = if (advanced) "Every option is shown." else "Only the main options are shown. Turn this on to fine-tune everything.") {
+            // "Show all options" and the values to copy are developer tools (Settings › tap the version 7 times).
+            val developer by uiPrefs.developer.collectAsState()
+            val advanced = uiPrefs.advanced.collectAsState().value && developer
+            if (developer) Group(footer = if (advanced) "Every option is shown." else "Only the main options are shown. Turn this on to fine-tune everything.") {
                 ListRow(
                     title = "Show all options",
                     trailing = { com.steamtracker.ui.components.AppSwitch(checked = advanced, onCheckedChange = { uiPrefs.setAdvanced(it) }) },
@@ -194,12 +196,16 @@ fun GameListSettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            Group(title = "Values", footer = "Copy and send them to make them the defaults for everyone.") {
-                Text(tune.summary(), style = AppTheme.type.footnote, color = c.muted, modifier = Modifier.padding(16.dp))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppButton("Copy values", { clipboard.setText(AnnotatedString(tune.summary())) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
-                AppButton("Reset", store::reset, variant = ButtonVariant.Gray, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1f))
+            if (developer) {
+                Group(title = "Values", footer = "Copy and send them to make them the defaults for everyone.") {
+                    Text(tune.summary(), style = AppTheme.type.footnote, color = c.muted, modifier = Modifier.padding(16.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AppButton("Copy values", { clipboard.setText(AnnotatedString(tune.summary())) }, icon = Icons.Rounded.Share, modifier = Modifier.weight(1f))
+                    AppButton("Reset", store::reset, variant = ButtonVariant.Gray, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1f))
+                }
+            } else {
+                AppButton("Reset to default", store::reset, variant = ButtonVariant.Gray, icon = Icons.Rounded.Refresh, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -254,7 +260,7 @@ private fun SliderRow(spec: ListSpec, value: Float, onChange: (Float) -> Unit) {
 }
 
 /** The options shown when "Show all options" is off. */
-private val ListBasicKeys = setOf(
+internal val ListBasicKeys = setOf(
     "home", "heroLiquid", "heroTint", "heroShade", "heroScroll", "tint",
     "style", "radius", "titleSize", "showTime", "showFamily",
     "progress", "perfect", "showRare", "perfectLast", "motion", "glass",
