@@ -50,6 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawWithContent
+import com.steamtracker.ui.components.glassBackdropSource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -73,6 +76,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.steamtracker.ui.appContainer
 import com.steamtracker.ui.components.pressable
+import com.steamtracker.ui.components.liquidGlass
 import com.steamtracker.ui.i18n.tr
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -99,12 +103,15 @@ fun YearReviewDialog(review: YearReview, onClose: () -> Unit) {
     val haptic = com.steamtracker.ui.feel.haptics()
     val container = appContainer()
     val names = remember(review) { mutableStateOf(emptyMap<Int, String>()) }
+    val hours = remember(review) { mutableStateOf(emptyMap<Int, Int>()) }
     LaunchedEffect(review) {
-        names.value = container.repository.observeLibrary().first().associate { it.appId to it.name }
+        val lib = container.repository.observeLibrary().first()
+        names.value = lib.associate { it.appId to it.name }
+        hours.value = lib.associate { it.appId to (it.playtimeMinutes / 60).toInt() }
     }
     val slides: List<@Composable () -> Unit> = buildList {
         add { IntroSlide(review) }
-        if (review.topGames.isNotEmpty()) add { TopGameSlide(review, names.value) }
+        if (review.topGames.isNotEmpty()) add { TopGameSlide(review, names.value, hours.value) }
         if (review.months.any { it.unlocks > 0 }) add { MonthsSlide(review) }
         review.rarest?.let { r -> add { RarestSlide(r) } }
         add { PerfectSlide(review) }
@@ -257,6 +264,21 @@ private fun GameArt(appId: Int, modifier: Modifier, tall: Boolean = false) {
     }
 }
 
+
+/** Liquid glass over [backdrop] with a dark tint so the text on it always reads (plain dark glass on Android 12). */
+@Composable
+private fun Modifier.storyGlass(backdrop: com.steamtracker.ui.components.GlassBackdrop?, radius: androidx.compose.ui.unit.Dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    val glass = backdrop != null && com.steamtracker.ui.components.liquidGlassSupported
+    return this
+        .shadow(30.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+        .then(if (glass) Modifier.liquidGlass(backdrop, radius, com.steamtracker.ui.components.GlassLook.Dark.copy(blur = 22.dp, refraction = 28.dp, bezel = 18.dp, zoom = 1f)) else Modifier)
+        .clip(shape)
+        .background(Color(0xFF101018).copy(alpha = if (glass) 0.42f else 0.82f))
+        .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.12f), 0.5f to Color.White.copy(alpha = 0.02f), 1f to Color.Transparent))
+        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.08f))), shape)
+}
+
 // ------------------------------------------------------------------ slides
 
 @Composable
@@ -301,36 +323,90 @@ private fun IntroSlide(r: YearReview) {
 }
 
 @Composable
-private fun TopGameSlide(r: YearReview, names: Map<Int, String>) {
+private fun TopGameSlide(r: YearReview, names: Map<Int, String>, hours: Map<Int, Int>) {
     val (appId, count) = r.topGames.first()
     val name = names[appId] ?: r.topGame?.first.orEmpty()
-    val share = if (r.unlocks > 0) count * 100 / r.unlocks else 0
-    val zoom by rememberInfiniteTransition(label = "kb").animateFloat(1.05f, 1.2f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse), label = "z")
+    val share = if (r.unlocks > 0) count * 100f / r.unlocks else 0f
+    val anim = rememberInfiniteTransition(label = "goty")
+    val zoom by anim.animateFloat(1.08f, 1.22f, infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse), label = "z")
+    val shine by anim.animateFloat(-1f, 2f, infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing)), label = "shine")
+    val backdrop = com.steamtracker.ui.components.rememberGlassBackdrop()
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        GameArt(appId, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }.blur(2.dp))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x55000000), 0.45f to Color(0x99000000), 1f to Color(0xF2000000))))
-        SlideColumn {
+        Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
+            GameArt(appId, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }.blur(18.dp))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 0.5f to Color(0x80000000), 1f to Color(0xE6000000))))
+        }
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 84.dp, bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.weight(0.5f))
             Enter(0) { Kicker("Your game of the year") }
+            Spacer(Modifier.height(18.dp))
             Enter(200) {
-                GameArt(
-                    appId,
-                    Modifier.width(190.dp).aspectRatio(2f / 3f)
-                        .shadow(30.dp, RoundedCornerShape(18.dp), ambientColor = Color.Black, spotColor = Color.Black)
-                        .clip(RoundedCornerShape(18.dp))
-                        .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(18.dp)),
-                    tall = true,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Enter(450) { Headline(name, 30) }
-            Enter(650) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CountUp(count, TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold), 650)
-                    Sub(tr("achievements"))
+                Box(contentAlignment = Alignment.TopCenter) {
+                    val shape = RoundedCornerShape(20.dp)
+                    Box(
+                        Modifier.width(176.dp).aspectRatio(2f / 3f)
+                            .shadow(36.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                            .clip(shape).border(1.dp, Color.White.copy(alpha = 0.28f), shape),
+                    ) {
+                        GameArt(appId, Modifier.matchParentSize(), tall = true)
+                        // A light sweep across the cover, like a new card.
+                        Box(
+                            Modifier.matchParentSize().drawWithContent {
+                                drawContent()
+                                val x = size.width * shine
+                                drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent), start = Offset(x - size.width * 0.4f, 0f), end = Offset(x, size.height)))
+                            },
+                        )
+                    }
+                    // Gold badge on top of the cover.
+                    Row(
+                        Modifier.offset(y = (-14).dp).shadow(10.dp, CircleShape).clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(Color(0xFFFFE9A0), Color(0xFFE3A21A))))
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Rounded.Star, null, tint = Color(0xFF4A3000), modifier = Modifier.size(13.dp))
+                        Text("GOTY ${r.year}", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp), color = Color(0xFF4A3000))
+                    }
                 }
             }
-            Enter(850) { Pill("$share% ${tr("of your year")}") }
+            Spacer(Modifier.height(22.dp))
+            Enter(400) { Headline(name, 26) }
+            Spacer(Modifier.height(20.dp))
+            Enter(600) {
+                Row(Modifier.fillMaxWidth().storyGlass(backdrop, 26.dp).padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GotyStat(Modifier.weight(1f), "achievements") { CountUp(count, TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Black), 700) }
+                    Box(Modifier.width(0.5.dp).height(40.dp).background(Color.White.copy(alpha = 0.2f)))
+                    GotyStat(Modifier.weight(1f), "of your year") {
+                        Box(contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.size(44.dp)) {
+                                val st = androidx.compose.ui.graphics.drawscope.Stroke(5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawArc(Color.White.copy(alpha = 0.18f), 0f, 360f, false, style = st)
+                                drawArc(Color(0xFFFFD36E), -90f, 360f * share / 100f, false, style = st)
+                            }
+                            Text("${share.toInt()}%", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Black), color = Color.White)
+                        }
+                    }
+                    hours[appId]?.takeIf { it > 0 }?.let { h ->
+                        Box(Modifier.width(0.5.dp).height(40.dp).background(Color.White.copy(alpha = 0.2f)))
+                        GotyStat(Modifier.weight(1f), "hours") { CountUp(h, TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Black), 800) }
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
         }
+    }
+}
+
+@Composable
+private fun GotyStat(modifier: Modifier, label: String, value: @Composable () -> Unit) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.height(44.dp), contentAlignment = Alignment.Center) { value() }
+        Text(tr(label), style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.7f))
     }
 }
 
@@ -368,17 +444,22 @@ private fun MonthsSlide(r: YearReview) {
             Enter(0) { Text(tr("Your peak").uppercase(), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp), color = Color.White.copy(alpha = 0.6f)) }
             Enter(150) { Text(tr(r.months.getOrNull(bestIdx)?.label ?: ""), style = TextStyle(fontSize = 54.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp), color = Color.White) }
             Enter(300) { Text(sub, style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.8f)) }
-            Spacer(Modifier.weight(1f))
-            Canvas(Modifier.fillMaxWidth().height(300.dp)) {
-                val w = size.width; val h = size.height
-                fun pts(v: List<Int>) = v.mapIndexed { i, n -> Offset(i * w / 11f, h - n / top * h * 0.92f) }
+            Spacer(Modifier.weight(0.45f))
+            Canvas(Modifier.fillMaxWidth().height(280.dp)) {
+                val w = size.width
+                // Room above for the peak label and below so the line at 0 is never cut.
+                val top0 = 30.dp.toPx(); val base = size.height - 6.dp.toPx(); val span = base - top0
+                fun pts(v: List<Int>) = v.mapIndexed { i, n -> Offset(i * w / 11f, base - n / top * span) }
                 fun smooth(p: List<Offset>) = androidx.compose.ui.graphics.Path().apply {
                     moveTo(p[0].x, p[0].y)
+                    // Control points stay between the floor and the top: the curve never dips below 0.
+                    fun cy(y: Float) = y.coerceIn(top0, base)
                     for (i in 0 until p.size - 1) {
                         val p0 = p[maxOf(i - 1, 0)]; val p1 = p[i]; val p2 = p[i + 1]; val p3 = p[minOf(i + 2, p.size - 1)]
-                        cubicTo(p1.x + (p2.x - p0.x) / 6f, p1.y + (p2.y - p0.y) / 6f, p2.x - (p3.x - p1.x) / 6f, p2.y - (p3.y - p1.y) / 6f, p2.x, p2.y)
+                        cubicTo(p1.x + (p2.x - p0.x) / 6f, cy(p1.y + (p2.y - p0.y) / 6f), p2.x - (p3.x - p1.x) / 6f, cy(p2.y - (p3.y - p1.y) / 6f), p2.x, p2.y)
                     }
                 }
+                val h = size.height
                 last?.let {
                     drawPath(smooth(pts(it)), Color.White.copy(alpha = 0.35f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 6.dp.toPx()))))
                 }
@@ -386,7 +467,7 @@ private fun MonthsSlide(r: YearReview) {
                 val line = smooth(p)
                 // The line draws itself from left to right.
                 clipRect(right = w * draw.value + 4.dp.toPx()) {
-                    val area = androidx.compose.ui.graphics.Path().apply { addPath(line); lineTo(w, h); lineTo(0f, h); close() }
+                    val area = androidx.compose.ui.graphics.Path().apply { addPath(line); lineTo(w, base); lineTo(0f, base); close() }
                     drawPath(area, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)))
                     drawPath(line, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
                 }
@@ -406,6 +487,7 @@ private fun MonthsSlide(r: YearReview) {
                 Text("— ${r.year}", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Color.White)
                 if (last != null) Text("- - ${r.year - 1}", style = TextStyle(fontSize = 13.sp), color = Color.White.copy(alpha = 0.6f))
             }
+            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -474,8 +556,9 @@ private fun PerfectSlide(r: YearReview) {
 @Composable
 private fun SummarySlide(r: YearReview, names: Map<Int, String>) {
     val ids = r.topGames.map { it.first }
+    val backdrop = com.steamtracker.ui.components.rememberGlassBackdrop()
     Box(Modifier.fillMaxSize().background(Color(0xFF07051A))) {
-        if (ids.isNotEmpty()) {
+        if (ids.isNotEmpty()) Box(Modifier.fillMaxSize().glassBackdropSource(backdrop)) {
             Row(
                 Modifier.fillMaxSize().graphicsLayer { rotationZ = -6f; scaleX = 1.25f; scaleY = 1.25f },
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -487,15 +570,15 @@ private fun SummarySlide(r: YearReview, names: Map<Int, String>) {
                 }
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x59000000), Color(0xB3000000)))))
-        } else MeshBackground(listOf(Color(0xFF5E2BFF), Color(0xFF0A84FF), Color(0xFFFF2D87), Color(0xFF07051A)))
+        }
+        if (ids.isEmpty()) MeshBackground(listOf(Color(0xFF5E2BFF), Color(0xFF0A84FF), Color(0xFFFF2D87), Color(0xFF07051A)))
         SlideColumn {
             Enter(0) { Kicker("That was your") }
             Enter(120) { Headline("${r.year}", 84) }
             Spacer(Modifier.height(6.dp))
             Enter(250) {
                 Column(
-                    Modifier.fillMaxWidth().shadow(30.dp, RoundedCornerShape(30.dp)).clip(RoundedCornerShape(30.dp))
-                        .background(Color.White.copy(alpha = 0.16f)).border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(30.dp)).padding(18.dp),
+                    Modifier.fillMaxWidth().storyGlass(backdrop, 30.dp).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     r.topGames.firstOrNull()?.let { (id, _) ->
@@ -524,7 +607,7 @@ private fun SummarySlide(r: YearReview, names: Map<Int, String>) {
 
 @Composable
 private fun Stat(value: String, label: String) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.1f)).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.08f)).border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(14.dp)) {
         Text(value, style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Black), color = Color.White)
         Text(tr(label), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.7f))
     }
