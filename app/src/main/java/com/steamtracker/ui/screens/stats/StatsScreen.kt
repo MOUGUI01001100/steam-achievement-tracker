@@ -85,7 +85,9 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
     val games by viewModel.games.collectAsStateWithLifecycle()
     var reviewOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var allPerfect by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    if (allPerfect) AllPerfectSheet(games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime }, onClose = { allPerfect = false }, onGameClick = { allPerfect = false; onGameClick(it) })
+    // Sorted once per library change, not on every recomposition.
+    val perfect = androidx.compose.runtime.remember(games) { games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime } }
+    if (allPerfect) AllPerfectSheet(perfect, onClose = { allPerfect = false }, onGameClick = { allPerfect = false; onGameClick(it) })
     insights?.takeIf { reviewOpen }?.let { YearReviewDialog(it.review, onClose = { reviewOpen = false }) }
     if (!state.loaded) {
         LoadingState("Crunching numbers…")
@@ -114,7 +116,6 @@ fun StatsScreen(onGameClick: (Int) -> Unit, viewModel: StatsViewModel = appViewM
                 pad.padding(top = 12.dp).cascade(0, since),
             )
         }
-        val perfect = games.filter { it.isPerfect }.sortedByDescending { it.lastUnlockTime }
         if (perfect.isNotEmpty()) {
             item(key = "perfectTitle") { SectionTitle("Perfect games", tr("View all") + " (${perfect.size})", pad.padding(top = 28.dp).cascade(1, since), onTrailing = { allPerfect = true }) }
             item(key = "perfectShelf") {
@@ -149,10 +150,12 @@ private fun Modifier.fullBleed(extra: androidx.compose.ui.unit.Dp) = layout { m,
 private fun TopSection(review: YearReview?, games: List<Game>, t: LibraryTotals?, onPlay: () -> Unit) {
     val c = AppTheme.colors
     // This year's most-played games first, then the rest by last played.
-    val ids = buildList {
-        review?.topGames?.forEach { add(it.first) }
-        games.sortedByDescending { it.lastPlayed }.forEach { if (it.appId !in this) add(it.appId) }
-    }.take(12)
+    val ids = androidx.compose.runtime.remember(review, games) {
+        val seen = LinkedHashSet<Int>()
+        review?.topGames?.forEach { seen += it.first }
+        games.sortedByDescending { it.lastPlayed }.forEach { if (seen.size < 12) seen += it.appId }
+        seen.take(12)
+    }
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         if (ids.isNotEmpty()) {
             CoverWall(ids, Modifier.matchParentSize())

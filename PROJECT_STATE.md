@@ -349,6 +349,15 @@ Steam Achievement Tracker: native Android app, built entirely via GitHub Actions
   (Accept-Encoding identity + length check); crash list read off the main thread; doubled divider in Developer;
   deprecated LocalClipboardManager replaced (`copyText`), so the build has no compiler warnings.
 
+- [x] 1.49.0 (release polish 2): window theme `Theme.SteamTracker` (values/values-night themes.xml, bg = AppColors.bg,
+  no dark flash at light-mode launch); MainActivity handles config changes itself (rotate, unfold, dark mode: no
+  restart/replayed launch zoom); system bar icons follow the app's theme incl. in-app Light/Dark (enableEdgeToEdge in
+  a DisposableEffect). Game page shows "Game not in your list" instead of loading forever (`loaded` flag). Search:
+  keyboard opens by itself (`SearchField(autoFocus)`), Search IME key, 40 dp clear target, no "No results" flash.
+  Tab bar: `selectable` + Role.Tab for TalkBack. Performance: medallion, twinkle badge and shimmer read animations
+  in draw only (no per-frame recomposition); liquid glass caches its clip path, top blur its blur effects; widgets
+  debounced (600 ms) and skipped when none are placed; Stats perfect list / cover wall memoised.
+
 ## Next
 - [ ] Owner: deploy the Worker and set repo variable `STEAM_PROXY_URL` (proxy/README.md) BEFORE 1.1.0 is released.
 - [ ] Follow-ups: unit tests (parsing, version compare, sorting).

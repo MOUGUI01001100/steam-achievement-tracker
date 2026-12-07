@@ -1,5 +1,7 @@
 package com.steamtracker.ui.components
 
+import androidx.compose.ui.focus.focusRequester
+
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.MaterialTheme
@@ -301,6 +303,8 @@ fun AppTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     clearable: Boolean = false,
+    /** Set to focus the field from outside (e.g. open the keyboard when a search page opens). */
+    focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
     val c = AppTheme.colors
     Row(
@@ -327,21 +331,34 @@ fun AppTextField(
                 visualTransformation = visualTransformation,
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             )
         }
         if (clearable && value.isNotEmpty()) {
+            // Small circle, but a finger-sized (40 dp) tap area around it.
             Box(
-                Modifier.size(18.dp).clip(CircleShape).background(c.faint).clickable { onValueChange("") },
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = tr("Clear")) { onValueChange("") },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Clear, "Clear", tint = c.surface, modifier = Modifier.size(12.dp)) }
+            ) {
+                Box(Modifier.size(18.dp).clip(CircleShape).background(c.faint), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Clear, "Clear", tint = c.surface, modifier = Modifier.size(12.dp))
+                }
+            }
         }
     }
 }
 
 /** iOS search field: gray capsule on the grouped background. */
 @Composable
-fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, autoFocus: Boolean = false) {
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val requester = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (autoFocus) androidx.compose.runtime.LaunchedEffect(Unit) {
+        // After the page's enter animation has started, so the keyboard slides up with it.
+        kotlinx.coroutines.delay(150)
+        runCatching { requester.requestFocus() }
+    }
     AppTextField(
         value = value,
         onValueChange = onValueChange,
@@ -351,6 +368,10 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
         background = AppTheme.colors.field,
         height = 40.dp,
         clearable = true,
+        // The keyboard's action key reads "Search" and closes the keyboard (results are already live).
+        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        focusRequester = requester,
     )
 }
 

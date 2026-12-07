@@ -104,8 +104,17 @@ fun GameDetailScreen(
     val undoState = com.steamtracker.ui.appContainer().undo
     viewer?.let { a -> AchievementViewer(a, revealed = a.apiName in state.revealed, onClose = { viewer = null }) }
     Box(Modifier.fillMaxSize()) {
-        if (game == null) {
+        if (game == null && !state.loaded) {
             LoadingState("Loading…")
+        } else if (game == null) {
+            // Opened from an old notification or widget, or the game left the list: say so instead of spinning.
+            Box(Modifier.fillMaxSize().padding(horizontal = Ui.ScreenPadding), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    Icons.Rounded.Star, "Game not in your list",
+                    "It may belong to another profile, or it was removed. Sync to bring owned games back.",
+                    action = { com.steamtracker.ui.components.AppButton("Back", onBack, large = false) },
+                )
+            }
         } else {
             com.steamtracker.ui.components.AppleRefreshBox(refreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
                 val cascadeSince = remember(state.sections.isEmpty()) { System.currentTimeMillis() }

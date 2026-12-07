@@ -23,6 +23,8 @@ enum class AchievementFilter(val label: String) { All("All"), Unlocked("Unlocked
 enum class AchievementSort(val label: String) { Recent("Recent"), Rarity("Rarest"), Common("Easiest"), Name("Name") }
 
 data class GameDetailUiState(
+    /** False until the saved data has been read once (then a null [game] means it isn't in the library). */
+    val loaded: Boolean = false,
     val game: Game? = null,
     val achievements: List<Achievement> = emptyList(),
     /** Unlocked achievement icons (rarest first) for the 100% banner's background pattern. */
@@ -112,6 +114,7 @@ class GameDetailViewModel(
             "Hidden" to shown.filter { it.apiName !in pinned && !it.achieved && it.hidden },
         ).filter { it.second.isNotEmpty() }.map { AchievementSection(it.first, it.second) }
         GameDetailUiState(
+            loaded = true,
             game = game,
             achievements = sections.flatMap { it.items },
             sections = sections,

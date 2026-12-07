@@ -1,5 +1,7 @@
 package com.steamtracker.ui.feel
 
+import androidx.compose.ui.draw.drawBehind
+
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,16 +86,13 @@ val LocalTabReselect = compositionLocalOf { 0 }
 fun Modifier.shimmer(): Modifier = composed {
     val c = AppTheme.colors
     val t = rememberInfiniteTransition(label = "shimmer")
-    val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "x")
-    val base = c.text.copy(alpha = 0.07f)
-    val shine = c.text.copy(alpha = 0.16f)
-    background(
-        Brush.linearGradient(
-            listOf(base, shine, base),
-            start = Offset(x * 900f - 300f, 0f),
-            end = Offset(x * 900f + 300f, 200f),
-        ),
-    )
+    // Read while drawing only: the shine moves without recomposing every loading image each frame.
+    val x = t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "x")
+    val colors = listOf(c.text.copy(alpha = 0.07f), c.text.copy(alpha = 0.16f), c.text.copy(alpha = 0.07f))
+    drawBehind {
+        val p = x.value
+        drawRect(Brush.linearGradient(colors, start = Offset(p * 900f - 300f, 0f), end = Offset(p * 900f + 300f, 200f)))
+    }
 }
 
 // ------------------------------------------------------------------ pull down to close

@@ -64,15 +64,16 @@ fun PerfectThumb(
     modifier: Modifier = Modifier,
 ) {
     val t = rememberInfiniteTransition(label = "medallion")
-    val breatheAnim by t.animateFloat(
+    // Animated values are kept as State and read only while drawing: the row redraws each frame
+    // but is not recomposed (it was recomposed 60 times a second per perfect game).
+    val breatheAnim = t.animateFloat(
         0f, 1f,
         infiniteRepeatable(tween((breatheSeconds * 500).toInt().coerceAtLeast(100), easing = FastOutSlowInEasing), RepeatMode.Reverse, stagger(seed, 400)),
         label = "breathe",
     )
-    val breathe = if (animate) breatheAnim else 0.5f
     val sheenMs = (sheenEvery * 1000).toInt().coerceAtLeast(1000)
     // Sheen: waits ~70% of the cycle, then crosses the picture.
-    val sheenAnim by t.animateFloat(
+    val sheenAnim = t.animateFloat(
         -0.6f, -0.6f,
         infiniteRepeatable(
             keyframes {
@@ -85,12 +86,12 @@ fun PerfectThumb(
         ),
         label = "sheen",
     )
-    val sheen = if (animate) sheenAnim else -1f
     val shape = RoundedCornerShape(corner)
     Box(
         Modifier
             .size(width, height)
             .drawBehind {
+                val breathe = if (animate) breatheAnim.value else 0.5f
                 // Soft glow around the frame, growing and brightening with the breath.
                 val glow = (0.35f + 0.25f * breathe) * glowStrength / 0.6f
                 for (k in 1..4) {
@@ -105,13 +106,28 @@ fun PerfectThumb(
                 }
             }
             .clip(shape)
-            .then(if (frame > 0.dp) Modifier.border(frame, lerpColor(FrameBlue, FrameBlueLight, breathe), shape) else Modifier),
+            .drawWithContent {
+                drawContent()
+                // The breathing frame, drawn over the art (as a border would be).
+                if (frame > 0.dp) {
+                    val breathe = if (animate) breatheAnim.value else 0.5f
+                    val f = frame.toPx()
+                    drawRoundRect(
+                        lerpColor(FrameBlue, FrameBlueLight, breathe),
+                        topLeft = Offset(f / 2, f / 2),
+                        size = Size(size.width - f, size.height - f),
+                        cornerRadius = CornerRadius((corner.toPx() - f / 2).coerceAtLeast(0f)),
+                        style = Stroke(f),
+                    )
+                }
+            },
     ) {
         SteamImage(url, null, modifier.size(width, height), shape = shape)
         Box(
             Modifier
                 .size(width, height)
                 .drawWithContent {
+                    val sheen = if (animate) sheenAnim.value else -1f
                     val band = size.width * 0.4f
                     val x = sheen * size.width
                     drawRect(
@@ -136,12 +152,11 @@ private fun lerpColor(a: Color, b: Color, f: Float) = Color(
 @Composable
 fun TwinkleBadge(size: Dp, seed: Int, seconds: Float = 2.4f, animate: Boolean = true, color: Color = BadgeBlue) {
     val t = rememberInfiniteTransition(label = "twinkle")
-    val pAnim by t.animateFloat(
+    val pAnim = t.animateFloat(
         0f, 1f,
         infiniteRepeatable(tween((seconds * 500).toInt().coerceAtLeast(100), easing = LinearEasing), RepeatMode.Reverse, stagger(seed, 500)),
         label = "spark",
     )
-    val p = if (animate) pAnim else 1f
     Box(contentAlignment = Alignment.Center) {
         PerfectBadge(size, color = color)
         Canvas(
@@ -149,8 +164,9 @@ fun TwinkleBadge(size: Dp, seed: Int, seconds: Float = 2.4f, animate: Boolean = 
                 .align(Alignment.TopEnd)
                 .offset(x = 7.dp, y = (-4).dp)
                 .size(12.dp)
-                .graphicsLayer { alpha = 0.2f + 0.8f * p },
+                .graphicsLayer { alpha = 0.2f + 0.8f * (if (animate) pAnim.value else 1f) },
         ) {
+            val p = if (animate) pAnim.value else 1f
             val s = 0.4f + 0.6f * p
             val c = Offset(this.size.width / 2, this.size.height / 2)
             rotate(90f * p, c) {

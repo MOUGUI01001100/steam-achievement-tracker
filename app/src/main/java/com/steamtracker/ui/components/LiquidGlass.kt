@@ -107,6 +107,9 @@ fun Modifier.liquidGlass(backdrop: GlassBackdrop?, cornerRadius: Dp, look: Glass
     val shader = remember { GlassShader.create() } ?: return this
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(Offset.Zero) }
+    // The clip path is rebuilt only when the size or corner changes (not on every frame).
+    val clip = remember { Path() }
+    val clipKey = remember { FloatArray(3) }
     return this
         .onGloballyPositioned { origin = it.positionInRoot() }
         .drawWithContent {
@@ -118,8 +121,10 @@ fun Modifier.liquidGlass(backdrop: GlassBackdrop?, cornerRadius: Dp, look: Glass
                 lens.renderEffect = shader.effect(with(density) { look.blur.toPx() }).asComposeRenderEffect()
                 val shift = backdrop.origin - origin
                 lens.record { translate(shift.x, shift.y) { drawLayer(backdrop.layer) } }
-                val clip = Path().apply {
-                    addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, CornerRadius(radius, radius)))
+                if (clipKey[0] != w || clipKey[1] != h || clipKey[2] != radius) {
+                    clip.reset()
+                    clip.addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w, h, CornerRadius(radius, radius)))
+                    clipKey[0] = w; clipKey[1] = h; clipKey[2] = radius
                 }
                 clipPath(clip) { drawLayer(lens) }
             }

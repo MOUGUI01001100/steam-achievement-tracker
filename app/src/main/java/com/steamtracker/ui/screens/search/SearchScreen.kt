@@ -72,9 +72,12 @@ fun SearchScreen(onBack: () -> Unit, onGame: (Int, String?) -> Unit) {
     var achievements by remember { mutableStateOf<List<AchievementWithGame>>(emptyList()) }
     var friends by remember { mutableStateOf<List<PlayerSummaryDto>>(emptyList()) }
     LaunchedEffect(Unit) { friends = container.repository.friendList() }
+    // The query the achievement results belong to: "No results" waits until they've arrived.
+    var searched by remember { mutableStateOf("") }
     LaunchedEffect(query) {
         delay(180) // wait for typing to pause
         achievements = if (query.trim().length >= 2) container.repository.searchAchievements(query.trim()) else emptyList()
+        searched = query.trim()
     }
     val q = query.trim()
     val gameHits = if (q.isEmpty()) emptyList() else games.filter { it.name.contains(q, true) }.take(8)
@@ -88,7 +91,7 @@ fun SearchScreen(onBack: () -> Unit, onGame: (Int, String?) -> Unit) {
             .padding(horizontal = Ui.ScreenPadding).navigationBarsPadding().padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        SearchField(query, { query = it }, "Games, achievements, friends")
+        SearchField(query, { query = it }, "Games, achievements, friends", autoFocus = true)
         if (q.isEmpty()) {
             if (recent.isNotEmpty()) {
                 Group(title = "Recent", footer = null) {
@@ -100,7 +103,7 @@ fun SearchScreen(onBack: () -> Unit, onGame: (Int, String?) -> Unit) {
             } else EmptyState(Icons.Rounded.Search, "Search everything", "Find a game, an achievement in any of your games, or a friend.")
             return@Column
         }
-        if (gameHits.isEmpty() && achievements.isEmpty() && friendHits.isEmpty()) {
+        if (gameHits.isEmpty() && achievements.isEmpty() && friendHits.isEmpty() && searched == q) {
             EmptyState(Icons.Rounded.Search, "No results", "Try another search or filter.")
             return@Column
         }

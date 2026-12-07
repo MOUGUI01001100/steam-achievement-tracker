@@ -43,8 +43,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val mode by (application as SteamTrackerApp).container.uiPrefs.theme.collectAsState()
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+            val dark = when (mode) { ThemeMode.Light -> false; ThemeMode.Dark, ThemeMode.Amoled -> true; else -> systemDark }
+            // Status and navigation bar icons follow the app's theme (also the in-app Light/Dark choice).
+            androidx.compose.runtime.DisposableEffect(dark) {
+                val transparent = android.graphics.Color.TRANSPARENT
+                enableEdgeToEdge(
+                    statusBarStyle = androidx.activity.SystemBarStyle.auto(transparent, transparent) { dark },
+                    navigationBarStyle = androidx.activity.SystemBarStyle.auto(transparent, transparent) { dark },
+                )
+                onDispose { }
+            }
             SteamTrackerTheme(
-                darkTheme = when (mode) { ThemeMode.Light -> false; ThemeMode.Dark, ThemeMode.Amoled -> true; else -> systemDark },
+                darkTheme = dark,
                 accent = com.steamtracker.ui.theme.rememberAccent(),
                 amoled = mode == ThemeMode.Amoled,
             ) {
