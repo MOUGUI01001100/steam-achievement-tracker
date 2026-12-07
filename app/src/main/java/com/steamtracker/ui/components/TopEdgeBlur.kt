@@ -112,6 +112,8 @@ fun TopEdgeBlur(backdrop: GlassBackdrop?, visible: Boolean, modifier: Modifier =
     val levels = List(6) { rememberGraphicsLayer() }
     val masks = List(6) { rememberGraphicsLayer() }
     var origin by remember { mutableStateOf(Offset.Zero) }
+    // Blur radius last given to each level: the effect is replaced only when it changes.
+    val radii = remember { FloatArray(6) { -1f } }
     val bg = c.bg
     val veil = Brush.verticalGradient(
         0f to bg.copy(alpha = tune.tintTop.coerceIn(0f, 1f)),
@@ -135,7 +137,10 @@ fun TopEdgeBlur(backdrop: GlassBackdrop?, visible: Boolean, modifier: Modifier =
                     for (k in 1..n) {
                         val radius = maxPx * k / n
                         val level: GraphicsLayer = levels[k - 1]
-                        level.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+                        if (radii[k - 1] != radius) {
+                            level.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+                            radii[k - 1] = radius
+                        }
                         level.record { translate(shift.x, shift.y) { drawLayer(backdrop.layer) } }
                         // This level is full where the wanted blur reaches its strength, and fades to the previous one.
                         val full = (1f - (k.toFloat() / n) * (1f - r)) * h

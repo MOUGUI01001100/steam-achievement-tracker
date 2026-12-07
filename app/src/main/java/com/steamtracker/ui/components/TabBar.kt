@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -215,14 +216,20 @@ fun GlassTabBar(items: List<TabItem>, selectedIndex: Int, onSelect: (Int) -> Uni
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clickable(interactionSource = interactions[index], indication = null) {
+                            // TalkBack: "Library, tab, selected" (once, not icon + label twice).
+                            .selectable(
+                                selected = selected,
+                                interactionSource = interactions[index],
+                                indication = null,
+                                role = androidx.compose.ui.semantics.Role.Tab,
+                            ) {
                                 if (index != selectedIndex) haptic.tick()
                                 onSelect(index)
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(item.icon, contentDescription = item.label, tint = tabTint, modifier = Modifier.size(tune.icon.dp))
+                        Icon(item.icon, contentDescription = null, tint = tabTint, modifier = Modifier.size(tune.icon.dp))
                         Text(tr(item.label), fontSize = tune.label.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, color = tabTint, maxLines = 1)
                     }
                 }

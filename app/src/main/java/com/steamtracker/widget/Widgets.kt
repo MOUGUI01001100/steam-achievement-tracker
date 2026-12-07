@@ -37,16 +37,30 @@ class StatsWidget : AppWidgetProvider() {
 object Widgets {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Redraws every widget from the saved library (called after syncs and new unlocks). */
+    private var pending: kotlinx.coroutines.Job? = null
+
+    /**
+     * Redraws every widget from the saved library (called after syncs and new unlocks). Calls that come
+     * in quick succession (each game finishing during a sync) are folded into one redraw.
+     */
+    @Synchronized
     fun update(context: Context) {
         val app = context.applicationContext
-        scope.launch { runCatching { draw(app) } }
+        pending?.cancel()
+        pending = scope.launch {
+            kotlinx.coroutines.delay(600)
+            runCatching { draw(app) }
+        }
     }
 
     private suspend fun draw(context: Context) {
         val container = (context as SteamTrackerApp).container
         val repo = container.repository
         val manager = AppWidgetManager.getInstance(context)
+        // No widget on the home screen: nothing to read or draw.
+        if (manager.getAppWidgetIds(ComponentName(context, NowPlayingWidget::class.java)).isEmpty() &&
+            manager.getAppWidgetIds(ComponentName(context, StatsWidget::class.java)).isEmpty()
+        ) return
         val games = repo.observeLibrary().first()
         val game = games.cardGame(repo.nowPlaying.value)
         val playing = game != null && game.appId == repo.nowPlaying.value
