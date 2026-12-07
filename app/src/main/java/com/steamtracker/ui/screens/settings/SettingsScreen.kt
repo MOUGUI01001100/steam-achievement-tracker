@@ -160,8 +160,6 @@ fun SettingsScreen(
             GroupDivider(59.dp)
             NavRow("Home and game list", "Home style and how games are shown", Icons.Rounded.Home, c.tileTeal) { onOpen("home") }
             GroupDivider(59.dp)
-            NavRow("Glass & blur", "Tab bar glass, menus and alerts", Icons.Rounded.Settings, c.tileGray, onNavBar)
-            GroupDivider(59.dp)
             val notifyOn by appContainer().notify.enabled.collectAsState()
             NavRow("Notifications", if (notifyOn) "Alerts on" else "Alerts off", Icons.Rounded.Notifications, c.tileOrange) { onOpen("notifications") }
             GroupDivider(59.dp)
@@ -169,21 +167,7 @@ fun SettingsScreen(
             NavRow("Profiles", if (profileCount > 1) "$profileCount profiles" else "Switch or add a Steam profile", Icons.Rounded.Person, c.tileIndigo) { onOpen("profiles") }
         }
 
-        Group(title = "Library data") {
-            val health by appContainer().syncHealth.report.collectAsState()
-            ListRow(
-                title = "Sync health",
-                subtitle = "What was read from Steam, and what Steam refused",
-                icon = Icons.Rounded.Refresh,
-                iconColor = c.tileTeal,
-                value = when {
-                    health?.offline == true -> "Offline"
-                    (health?.problems?.size ?: 0) > 0 -> "${health?.problems?.size} issues"
-                    else -> null
-                },
-                onClick = onSyncHealth,
-            )
-            GroupDivider(59.dp)
+        Group(title = "App") {
             val hiddenCount = appContainer().gameMarks.hidden.collectAsState().value.size
             ListRow(
                 title = "Hidden games",
@@ -191,16 +175,6 @@ fun SettingsScreen(
                 iconColor = c.tileGray,
                 value = if (hiddenCount > 0) "$hiddenCount" else "None",
                 onClick = onHidden,
-            )
-            GroupDivider(59.dp)
-            val context = androidx.compose.ui.platform.LocalContext.current
-            val crashCount = remember { com.steamtracker.data.health.CrashLog.list(context).size }
-            ListRow(
-                title = "Crash reports",
-                icon = Icons.Rounded.Warning,
-                iconColor = c.tileOrange,
-                value = if (crashCount > 0) "$crashCount" else "None",
-                onClick = onCrashes,
             )
             GroupDivider(59.dp)
             ListRow(
@@ -216,6 +190,39 @@ fun SettingsScreen(
                 },
                 onClick = viewModel::checkForUpdates,
             )
+        }
+
+        // Developer options: only after tapping the version below 7 times.
+        val prefsDev = appContainer().uiPrefs
+        val developer by prefsDev.developer.collectAsState()
+        if (developer) {
+            Group(title = "Developer", footer = "Tuning and diagnostics. Tap the version 7 times again to hide this.") {
+                ListRow(title = "Glass & blur", subtitle = "Tab bar glass, menus and alerts", icon = Icons.Rounded.Settings, iconColor = c.tileGray, onClick = onNavBar)
+                GroupDivider(59.dp)
+            val health by appContainer().syncHealth.report.collectAsState()
+            ListRow(
+                title = "Sync health",
+                subtitle = "What was read from Steam, and what Steam refused",
+                icon = Icons.Rounded.Refresh,
+                iconColor = c.tileTeal,
+                value = when {
+                    health?.offline == true -> "Offline"
+                    (health?.problems?.size ?: 0) > 0 -> "${health?.problems?.size} issues"
+                    else -> null
+                },
+                onClick = onSyncHealth,
+            )
+            GroupDivider(59.dp)
+                GroupDivider(59.dp)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val crashCount = remember { com.steamtracker.data.health.CrashLog.list(context).size }
+            ListRow(
+                title = "Crash reports",
+                icon = Icons.Rounded.Warning,
+                iconColor = c.tileOrange,
+                value = if (crashCount > 0) "$crashCount" else "None",
+                onClick = onCrashes,
+            )
             GroupDivider(59.dp)
             ListRow(
                 title = "Steam Web API key",
@@ -223,6 +230,9 @@ fun SettingsScreen(
                 iconColor = c.tileTeal,
                 onClick = { uriHandler.openUri("https://steamcommunity.com/dev/apikey") },
             )
+                GroupDivider(59.dp)
+                ListRow(title = "Turn off developer options", danger = true, chevron = false, onClick = { prefsDev.setDeveloper(false) })
+            }
         }
 
         Group {
@@ -235,12 +245,22 @@ fun SettingsScreen(
             )
         }
 
+        val versionCtx = androidx.compose.ui.platform.LocalContext.current
+        var taps by remember { mutableStateOf(0) }
         Text(
             "Steam Tracker ${BuildConfig.VERSION_NAME}\nData from the Steam Web API. Not affiliated with Valve.",
             style = AppTheme.type.footnote,
             color = c.muted,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().align(Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth().align(Alignment.CenterHorizontally).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {
+                taps++
+                if (taps >= 7) {
+                    taps = 0
+                    val on = !prefsDev.developer.value
+                    prefsDev.setDeveloper(on)
+                    android.widget.Toast.makeText(versionCtx, if (on) "Developer options on" else "Developer options off", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
         )
     }
 
@@ -355,20 +375,22 @@ private fun SettingsSearchResults(
     onUpdate: () -> Unit,
     onOpen: (String) -> Unit = {},
 ) {
-    val all = remember {
+    val dev by appContainer().uiPrefs.developer.collectAsState()
+    val all = remember(dev) {
         listOf(
             SettingHit("Home style", "Settings › Home and game list", "classic glass hero art tint cards ios harmony", { onOpen("home") }),
             SettingHit("Achievement notifications", "Settings › Notifications", "alert unlock notify 10 seconds weekly summary almost", { onOpen("notifications") }),
             SettingHit("Appearance", "Settings", "theme light dark amoled black accent colour icon language french arabic", { onOpen("appearance") }),
             SettingHit("Profiles", "Settings", "account switch add steam profile", { onOpen("profiles") }),
-            SettingHit("Glass & blur", "Settings", "liquid glass tab bar navbar blur", onNavBar),
             SettingHit("Game list", "Settings", "list layout art progress perfect animation", onGameList),
-            SettingHit("Sync health", "Settings", "missing games refused offline sync refresh", onSyncHealth),
-            SettingHit("Crash reports", "Settings", "crash bug error report", onCrashes),
             SettingHit("Software update", "Settings", "update version download apk", onUpdate),
         ) +
-            com.steamtracker.data.settings.ListSpecs.map { SettingHit(it.label, "Game list › ${it.section.title}", it.key, onGameList) } +
-            com.steamtracker.data.settings.TuneSpecs.map { SettingHit(it.label, "Glass & blur › ${it.section.title}", it.key, onNavBar) }
+            com.steamtracker.data.settings.ListSpecs.filter { dev || it.key in ListBasicKeys }.map { SettingHit(it.label, "Game list › ${it.section.title}", it.key, onGameList) } +
+            (if (dev) listOf(
+                SettingHit("Glass & blur", "Developer", "liquid glass tab bar navbar blur", onNavBar),
+                SettingHit("Sync health", "Developer", "missing games refused offline sync refresh", onSyncHealth),
+                SettingHit("Crash reports", "Developer", "crash bug error report", onCrashes),
+            ) + com.steamtracker.data.settings.TuneSpecs.map { SettingHit(it.label, "Glass & blur › ${it.section.title}", it.key, onNavBar) } else emptyList())
     }
     val q = query.trim().lowercase()
     val hits = all.filter { q in it.title.lowercase() || q in it.where.lowercase() || q in it.words.lowercase() }.take(40)
