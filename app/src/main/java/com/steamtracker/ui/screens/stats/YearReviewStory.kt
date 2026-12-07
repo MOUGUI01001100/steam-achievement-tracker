@@ -412,27 +412,14 @@ private fun MonthsSlide(r: YearReview) {
 
 @Composable
 private fun RarestSlide(a: com.steamtracker.data.local.AchievementWithGame) {
-    val pulse by rememberInfiniteTransition(label = "glow").animateFloat(0.85f, 1.15f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "p")
-    val spin by rememberInfiniteTransition(label = "rays").animateFloat(0f, 360f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "s")
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A2606), Color(0xFF120B02))))) {
         GameArt(a.appId, Modifier.fillMaxSize().blur(40.dp).graphicsLayer { alpha = 0.35f })
         SlideColumn {
             Enter(0) { Kicker("Your rarest unlock") }
             Enter(200) {
+                // The same rare shine as the achievement icons in the app.
                 Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin; scaleX = pulse; scaleY = pulse }) {
-                        val c = center
-                        for (k in 0 until 16) {
-                            val ang = Math.toRadians(k * 22.5).toFloat()
-                            drawLine(Color(0x55FFD36E), c, Offset(c.x + cos(ang) * size.minDimension / 2, c.y + sin(ang) * size.minDimension / 2), strokeWidth = 10f)
-                        }
-                        drawCircle(Brush.radialGradient(listOf(Color(0xAAFFC94A), Color.Transparent)), size.minDimension / 2.2f)
-                    }
-                    AsyncImage(
-                        a.iconUrl, a.displayName,
-                        Modifier.size(116.dp).shadow(24.dp, RoundedCornerShape(26.dp), spotColor = Color(0xFFFFC94A)).clip(RoundedCornerShape(26.dp))
-                            .border(2.dp, Brush.linearGradient(listOf(Color(0xFFFFF1B8), Color(0xFFE8A93A))), RoundedCornerShape(26.dp)),
-                    )
+                    com.steamtracker.ui.screens.game.RareGlowIcon(a.iconUrl, 150.dp, cornerRadius = 30.dp)
                 }
             }
             Enter(450) { Headline(a.displayName, 30) }
