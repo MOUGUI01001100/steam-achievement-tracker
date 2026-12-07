@@ -222,7 +222,7 @@ fun rememberArtTint(game: Game?, strength: Float): Color {
     val context = LocalContext.current
     var picked by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(game?.appId) {
-        picked = game?.let { g -> withContext(Dispatchers.IO) { dominantColor(context, g.headerUrl) } }
+        picked = game?.let { g -> withContext(Dispatchers.IO) { gameColor(context, g.appId) } }
     }
     val base = AppTheme.colors.bg
     val light = base.luminance() > 0.5f
@@ -231,21 +231,43 @@ fun rememberArtTint(game: Game?, strength: Float): Color {
 }
 
 internal suspend fun dominantColor(context: android.content.Context, url: String): Color? = runCatching {
-    val result = context.imageLoader.execute(ImageRequest.Builder(context).data(url).allowHardware(false).size(64).build())
+    val result = context.imageLoader.execute(ImageRequest.Builder(context).data(url).allowHardware(false).size(96).build())
     val bmp = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return null
-    val small = Bitmap.createScaledBitmap(bmp, 12, 12, true)
-    // The most colourful pixel that isn't too dark or too light.
-    var best = 0
-    var score = -1f
-    val hsv = FloatArray(3)
-    for (y in 0 until small.height) for (x in 0 until small.width) {
-        val p = small.getPixel(x, y)
-        android.graphics.Color.colorToHSV(p, hsv)
-        val s = hsv[1] * (if (hsv[2] in 0.25f..0.95f) 1f else 0.3f)
-        if (s > score) { score = s; best = p }
-    }
-    Color(best)
+    artColor(Bitmap.createScaledBitmap(bmp, 48, 48, true))
 }.getOrNull()
+
+/** The art's main colour: the hue the most colourful pixels share, averaged (not one random pixel). */
+internal suspend fun gameColor(context: android.content.Context, appId: Int): Color? {
+    val base = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$appId"
+    // The big home picture first (what you see), then the store header.
+    return dominantColor(context, "$base/library_hero.jpg") ?: dominantColor(context, "$base/header.jpg")
+}
+
+private fun artColor(bmp: Bitmap): Color? {
+    val bins = 36
+    val weight = FloatArray(bins)
+    val r = FloatArray(bins); val g = FloatArray(bins); val b = FloatArray(bins)
+    val hsv = FloatArray(3)
+    var colourful = 0
+    val total = bmp.width * bmp.height
+    for (y in 0 until bmp.height) for (x in 0 until bmp.width) {
+        val p = bmp.getPixel(x, y)
+        android.graphics.Color.colorToHSV(p, hsv)
+        // Skip greys, near-black and near-white: they say nothing about the art's colour.
+        if (hsv[1] < 0.2f || hsv[2] < 0.2f || (hsv[2] > 0.95f && hsv[1] < 0.3f)) continue
+        colourful++
+        val bin = ((hsv[0] / 360f) * bins).toInt().coerceIn(0, bins - 1)
+        val w = hsv[1] * hsv[2]
+        weight[bin] += w
+        r[bin] += android.graphics.Color.red(p) * w; g[bin] += android.graphics.Color.green(p) * w; b[bin] += android.graphics.Color.blue(p) * w
+    }
+    // Mostly grey art: no colour to take.
+    if (colourful < total * 0.04f) return null
+    // Neighbouring hues count together, so one colour split over two bins still wins.
+    val best = (0 until bins).maxBy { weight[(it + bins - 1) % bins] * 0.5f + weight[it] + weight[(it + 1) % bins] * 0.5f }
+    val w = weight[best].takeIf { it > 0f } ?: return null
+    return Color(android.graphics.Color.rgb((r[best] / w).toInt(), (g[best] / w).toInt(), (b[best] / w).toInt()))
+}
 
 /** Dark mode: a deep shade of the colour. Light mode: a pale one. */
 private fun shade(c: Color, light: Boolean): Color {
