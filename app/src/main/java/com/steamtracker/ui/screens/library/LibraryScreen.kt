@@ -1,5 +1,9 @@
 package com.steamtracker.ui.screens.library
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.rounded.ExitToApp
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.automirrored.rounded.List
 import com.steamtracker.ui.feel.cascade
@@ -437,8 +441,9 @@ private fun SkeletonRow() {
 }
 
 /**
- * Long-press on a game (iOS context menu): the page blurs, the game lifts out as a big card and a
- * glass menu appears under it: pin to top, hide, open on Steam, share.
+ * Long-press on a game (iOS context menu): the page softly blurs and dims, the game lifts out as a
+ * preview card (its art, name and progress), and a compact glass menu springs out under it:
+ * label on the left, icon on the right, "Hide" in red.
  */
 @Composable
 private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: () -> Unit, onHide: () -> Unit) {
@@ -450,54 +455,74 @@ private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: 
     val backdrop = com.steamtracker.ui.components.LocalGlassBackdrop.current
     val tune by appContainer().navTune.flow(c.isDark).collectAsState()
     LaunchedEffect(Unit) { haptic.strong() }
-    com.steamtracker.ui.feel.BlurPageBehind()
     androidx.activity.compose.BackHandler(onBack = onDismiss)
     com.steamtracker.ui.components.InAppOverlay {
-        val lift = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(Unit) { lift.animateTo(1f, com.steamtracker.ui.feel.Motion.bouncy()) }
+        val fade = remember { androidx.compose.animation.core.Animatable(0f) }
+        val card = remember { androidx.compose.animation.core.Animatable(0f) }
+        val menu = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(Unit) {
+            launch { fade.animateTo(1f, androidx.compose.animation.core.tween(220)) }
+            launch { card.animateTo(1f, com.steamtracker.ui.feel.Motion.bouncy()) }
+            kotlinx.coroutines.delay(70)
+            menu.animateTo(1f, com.steamtracker.ui.feel.Motion.bouncy())
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = lift.value.coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = fade.value }
+                // One soft blur (not blur on blur) and a light dim, so the page is still felt behind.
                 .then(
-                    if (backdrop != null) Modifier.liquidGlass(backdrop, 0.dp, tune.glassLook().copy(refraction = 0.dp, bezel = 1.dp, blur = 26.dp, zoom = 1f))
+                    if (backdrop != null) Modifier.liquidGlass(backdrop, 0.dp, tune.glassLook().copy(refraction = 0.dp, bezel = 1.dp, blur = 14.dp, zoom = 1f))
                     else Modifier,
                 )
-                .background(Color.Black.copy(alpha = 0.35f))
+                .background(Color.Black.copy(alpha = if (c.isDark) 0.28f else 0.16f))
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
-                Modifier.padding(horizontal = 28.dp).graphicsLayer {
-                    val v = lift.value
-                    scaleX = 0.88f + 0.12f * v
-                    scaleY = scaleX
-                },
-                horizontalAlignment = Alignment.Start,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // The lifted game
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(com.steamtracker.ui.components.Ui.Radius.l)).background(c.surface)
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // The lifted preview
+                val shape = RoundedCornerShape(22.dp)
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(16f / 10f)
+                        .graphicsLayer { scaleX = 0.92f + 0.08f * card.value; scaleY = scaleX }
+                        .shadow(28.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                        .clip(shape)
+                        .background(Color(0xFF1C1C1E))
                         .clickable(remember { MutableInteractionSource() }, indication = null) {},
                 ) {
-                    SteamImage(game.headerUrl, null, Modifier.fillMaxWidth().aspectRatio(460f / 215f), shape = RoundedCornerShape(0.dp))
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(game.name, style = AppTheme.type.headline, color = c.text, maxLines = 2)
-                        Text(
-                            if (game.totalAchievements > 0) "${game.unlockedAchievements} of ${game.totalAchievements} · ${(game.progress * 100).toInt()}%" else "",
-                            style = AppTheme.type.footnote, color = c.muted,
-                        )
-                        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.text.copy(alpha = 0.1f))) {
-                            Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(if (game.isPerfect) Color(0xFF1A9FFF) else c.successFill))
+                    SteamImage(game.headerUrl, null, Modifier.matchParentSize(), shape = RoundedCornerShape(0.dp))
+                    coil.compose.AsyncImage(game.heroUrl, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize())
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))))
+                    Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(game.name, style = AppTheme.type.title3.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        if (game.totalAchievements > 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.22f))) {
+                                    Box(Modifier.fillMaxHeight().fillMaxWidth(game.progress.coerceIn(0.02f, 1f)).clip(RoundedCornerShape(3.dp)).background(if (game.isPerfect) Color(0xFF1A9FFF) else c.successFill))
+                                }
+                                Text("${game.unlockedAchievements} / ${game.totalAchievements}", style = AppTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.85f))
+                            }
                         }
                     }
                 }
-                com.steamtracker.ui.components.GlassMenuPanel(backdrop) {
-                    MenuRow(if (pinned) "Unpin" else "Pin to top") { haptic.confirm(); onPin() }
-                    MenuRow("Hide from list") { onHide() }
-                    MenuRow("Open on Steam") { runCatching { uri.openUri("https://store.steampowered.com/app/${game.appId}") }; onDismiss() }
-                    MenuRow("Share") { scope.launch { runCatching { com.steamtracker.ui.share.ShareCard.shareGame(context, game, 0) } }; onDismiss() }
+                // The menu springs out of the card's top-left corner.
+                Box(
+                    Modifier.width(250.dp).graphicsLayer {
+                        val v = menu.value
+                        alpha = v.coerceIn(0f, 1f)
+                        scaleX = 0.6f + 0.4f * v; scaleY = scaleX
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    },
+                ) {
+                    com.steamtracker.ui.components.GlassMenuPanel(backdrop, Modifier.fillMaxWidth(), animate = false) {
+                        MenuRow(if (pinned) "Unpin" else "Pin to top", Icons.Rounded.Star) { haptic.confirm(); onPin() }
+                        MenuDivider()
+                        MenuRow("Open on Steam", Icons.AutoMirrored.Rounded.ExitToApp) { runCatching { uri.openUri("https://store.steampowered.com/app/${game.appId}") }; onDismiss() }
+                        MenuDivider()
+                        MenuRow("Share", Icons.Rounded.Share) { scope.launch { runCatching { com.steamtracker.ui.share.ShareCard.shareGame(context, game, 0) } }; onDismiss() }
+                        Box(Modifier.fillMaxWidth().height(8.dp).background(Color.Black.copy(alpha = 0.18f)))
+                        MenuRow("Hide from list", Icons.Rounded.Delete, destructive = true) { onHide() }
+                    }
                 }
             }
         }
@@ -505,9 +530,19 @@ private fun GameMenu(game: Game, pinned: Boolean, onDismiss: () -> Unit, onPin: 
 }
 
 @Composable
-private fun MenuRow(label: String, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(tr(label), color = AppTheme.colors.text) }, onClick = onClick)
+private fun MenuRow(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, destructive: Boolean = false, onClick: () -> Unit) {
+    val color = if (destructive) Color(0xFFFF453A) else AppTheme.colors.text
+    Row(
+        Modifier.fillMaxWidth().pressable(onClickLabel = tr(label), onClick = onClick).padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(tr(label), style = AppTheme.type.body, color = color, modifier = Modifier.weight(1f))
+        Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
+    }
 }
+
+@Composable
+private fun MenuDivider() = Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppTheme.colors.divider))
 
 /**
  * Filter & sort as a sheet with two stops: half height (the usual filters and sort) and full height
